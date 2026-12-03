@@ -1,4 +1,4 @@
-import { AggregateRoot } from '../../../server/kernel/domain/aggregate-root.js';
+import { AggregateRoot } from '../../../kernel/domain/aggregate-root.js';
 
 export enum Environment {
   PRODUCTION = 'production',

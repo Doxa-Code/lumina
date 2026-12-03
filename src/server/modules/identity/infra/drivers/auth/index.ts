@@ -1,3 +1,3 @@
 export * from './password.js';
 export * from './jwt.js';
-export * from './apiKey.js';
+export * from './api-key.js';

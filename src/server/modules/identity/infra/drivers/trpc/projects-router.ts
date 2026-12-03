@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
-import { router, protectedProcedure } from '../../../server/kernel/infra/drivers/trpc/trpc.js';
-import { db } from '../../../infrastructure/database/connection.js';
+import { router, protectedProcedure } from '../../../../../kernel/infra/drivers/trpc/trpc.js';
+import { db } from '../../../../../../infrastructure/database/connection.js';
 import {
   projects,
   organizationMembers,
@@ -12,10 +12,10 @@ import {
   logs,
   metrics,
   serviceDependencies,
-} from '../../../infrastructure/database/schema/index.js';
+} from '../../../../../../infrastructure/database/schema/index.js';
 import { eq, and, or, like, count, sql } from 'drizzle-orm';
-import { hashApiKey } from '../../../infrastructure/auth/index.js';
-import { ApiKey } from '../../../domain/identity/entities/ApiKey.js';
+import { hashApiKey } from '../auth/index.js';
+import { ApiKey } from '../../../domain/api-key.js';
 
 export const projectsRouter = router({
   list: protectedProcedure

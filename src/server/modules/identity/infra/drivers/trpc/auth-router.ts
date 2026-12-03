@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
-import { router, publicProcedure, protectedProcedure } from '../../../server/kernel/infra/drivers/trpc/trpc.js';
-import { db } from '../../../infrastructure/database/connection.js';
-import { users, organizations, organizationMembers, projects } from '../../../infrastructure/database/schema/index.js';
-import { hashPassword, verifyPassword, generateToken } from '../../../infrastructure/auth/index.js';
+import { router, publicProcedure, protectedProcedure } from '../../../../../kernel/infra/drivers/trpc/trpc.js';
+import { db } from '../../../../../../infrastructure/database/connection.js';
+import { users, organizations, organizationMembers, projects } from '../../../../../../infrastructure/database/schema/index.js';
+import { hashPassword, verifyPassword, generateToken } from '../auth/index.js';
 import { eq } from 'drizzle-orm';
 
 export const authRouter = router({

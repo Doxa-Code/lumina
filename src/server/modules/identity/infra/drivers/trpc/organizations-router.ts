@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
-import { router, protectedProcedure } from '../../../server/kernel/infra/drivers/trpc/trpc.js';
-import { db } from '../../../infrastructure/database/connection.js';
-import { organizations, organizationMembers, projects, users } from '../../../infrastructure/database/schema/index.js';
+import { router, protectedProcedure } from '../../../../../kernel/infra/drivers/trpc/trpc.js';
+import { db } from '../../../../../../infrastructure/database/connection.js';
+import { organizations, organizationMembers, projects, users } from '../../../../../../infrastructure/database/schema/index.js';
 import { eq, and, or, like } from 'drizzle-orm';
 
 export const organizationsRouter = router({

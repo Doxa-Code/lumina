@@ -10,7 +10,7 @@ import {
   index,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { projects } from './identity';
+import { projects } from '../../../server/modules/identity/infra/db/schema';
 
 export const spans = pgTable(
   'spans',

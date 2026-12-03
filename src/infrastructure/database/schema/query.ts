@@ -8,7 +8,7 @@ import {
   boolean,
   integer,
 } from 'drizzle-orm/pg-core';
-import { projects, users } from './identity';
+import { projects, users } from '../../../server/modules/identity/infra/db/schema';
 
 export const savedQueries = pgTable('saved_queries', {
   id: uuid('id').primaryKey().defaultRandom(),

@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
-import type { Context, ContextProject } from '../../server/kernel/infra/drivers/trpc/context.js';
-import { db } from '../../infrastructure/database/connection.js';
-import { projects, organizationMembers } from '../../infrastructure/database/schema/index.js';
+import type { Context, ContextProject } from '../../../../../kernel/infra/drivers/trpc/context.js';
+import { db } from '../../../../../../infrastructure/database/connection.js';
+import { projects, organizationMembers } from '../../../../../../infrastructure/database/schema/index.js';
 import { eq, and } from 'drizzle-orm';
 
 export async function createContext({

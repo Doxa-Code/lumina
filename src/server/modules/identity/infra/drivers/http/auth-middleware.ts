@@ -1,9 +1,9 @@
 import type { Request, Response, NextFunction } from 'express';
-import { db } from '../../../infrastructure/database/connection.js';
-import { users } from '../../../infrastructure/database/schema/index.js';
-import { verifyToken, extractTokenFromHeader } from '../../../infrastructure/auth/index.js';
-import { User } from '../../../domain/identity/entities/User.js';
-import { Email } from '../../../domain/identity/value-objects/Email.js';
+import { db } from '../../../../../../infrastructure/database/connection.js';
+import { users } from '../../../../../../infrastructure/database/schema/index.js';
+import { verifyToken, extractTokenFromHeader } from '../auth/index.js';
+import { User } from '../../../domain/user.js';
+import { Email } from '../../../domain/email.js';
 import { eq } from 'drizzle-orm';
 
 declare global {

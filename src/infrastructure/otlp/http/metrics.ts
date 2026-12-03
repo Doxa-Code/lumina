@@ -2,7 +2,7 @@ import type { Request, Response, Router } from 'express';
 import { Router as createRouter } from 'express';
 import { db } from '../../database/connection.js';
 import { metrics, apiKeys, projects } from '../../database/schema/index.js';
-import { verifyApiKey, extractApiKeyFromHeader } from '../../auth/index.js';
+import { verifyApiKey, extractApiKeyFromHeader } from '../../../server/modules/identity/infra/drivers/auth/index.js';
 import { eq } from 'drizzle-orm';
 
 interface OTLPAttribute {

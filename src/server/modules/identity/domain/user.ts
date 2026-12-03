@@ -1,5 +1,5 @@
-import { AggregateRoot } from '../../../server/kernel/domain/aggregate-root.js';
-import { Email } from '../value-objects/Email.js';
+import { AggregateRoot } from '../../../kernel/domain/aggregate-root.js';
+import { Email } from './email.js';
 
 export interface UserProps {
   id: string;

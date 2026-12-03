@@ -1,4 +1,4 @@
-import { ValueObject } from '../../../server/kernel/domain/value-object.js';
+import { ValueObject } from '../../../kernel/domain/value-object.js';
 
 interface EmailProps {
   value: string;
