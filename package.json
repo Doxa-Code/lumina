@@ -12,7 +12,8 @@
     "db:studio": "drizzle-kit studio",
     "lint": "eslint src --ext .ts,.tsx",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:int": "vitest run --config vitest.int.config.ts"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.1",

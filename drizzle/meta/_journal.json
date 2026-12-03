@@ -22,6 +22,13 @@
       "when": 1786987408522,
       "tag": "0002_uneven_calypso",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796303108433,
+      "tag": "0003_jittery_goliath",
+      "breakpoints": true
     }
   ]
 }

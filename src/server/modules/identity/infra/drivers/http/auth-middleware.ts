@@ -2,8 +2,8 @@ import type { Request, Response, NextFunction } from 'express';
 import { db } from '../../../../../../infrastructure/database/connection.js';
 import { users } from '../../../../../../infrastructure/database/schema/index.js';
 import { verifyToken, extractTokenFromHeader } from '../auth/index.js';
-import { User } from '../../../domain/user.js';
-import { Email } from '../../../domain/email.js';
+import type { User } from '../../../domain/user.js';
+import { rowToUser } from '../../db/user-mapper.js';
 import { eq } from 'drizzle-orm';
 
 declare global {
@@ -38,16 +38,7 @@ export async function authMiddleware(
     });
 
     if (dbUser) {
-      req.user = User.reconstitute({
-        id: dbUser.id,
-        email: Email.restore(dbUser.email),
-        passwordHash: dbUser.passwordHash,
-        name: dbUser.name,
-        avatarUrl: dbUser.avatarUrl || undefined,
-        emailVerified: dbUser.emailVerified,
-        createdAt: dbUser.createdAt,
-        updatedAt: dbUser.updatedAt,
-      });
+      req.user = rowToUser(dbUser);
     }
   } catch (error) {
     console.error('Auth middleware error:', error);

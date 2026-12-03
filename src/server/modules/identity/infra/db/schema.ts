@@ -9,16 +9,28 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 
-export const users = pgTable('users', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  email: varchar('email', { length: 255 }).notNull().unique(),
-  passwordHash: varchar('password_hash', { length: 255 }).notNull(),
-  name: varchar('name', { length: 255 }).notNull(),
-  avatarUrl: text('avatar_url'),
-  emailVerified: boolean('email_verified').default(false).notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-});
+export const users = pgTable(
+  'users',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    email: varchar('email', { length: 255 }).notNull().unique(),
+    passwordHash: varchar('password_hash', { length: 255 }).notNull(),
+    name: varchar('name', { length: 255 }).notNull(),
+    avatarUrl: text('avatar_url'),
+    emailVerified: boolean('email_verified').default(false).notNull(),
+    // The pending password reset: all three are set together, or all three are null.
+    passwordResetTokenHash: varchar('password_reset_token_hash', { length: 64 }),
+    passwordResetRequestedAt: timestamp('password_reset_requested_at', { withTimezone: true }),
+    passwordResetExpiresAt: timestamp('password_reset_expires_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => ({
+    passwordResetTokenHashIdx: uniqueIndex('users_password_reset_token_hash_idx').on(
+      table.passwordResetTokenHash
+    ),
+  })
+);
 
 export const organizations = pgTable('organizations', {
   id: uuid('id').primaryKey().defaultRandom(),
