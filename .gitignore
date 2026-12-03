@@ -25,5 +25,3 @@ npm-debug.log*
 # Test
 coverage/
 
-# Drizzle
-drizzle/meta/

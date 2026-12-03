@@ -7,8 +7,12 @@ if (!databaseUrl) {
 }
 
 export default defineConfig({
-  schema: './src/infrastructure/database/schema/index.ts',
-  out: './src/infrastructure/database/migrations',
+  schema: [
+    './src/server/modules/*/infra/db/schema.ts',
+    './src/infrastructure/database/schema/telemetry.ts',
+    './src/infrastructure/database/schema/query.ts',
+  ],
+  out: './drizzle',
   dialect: 'postgresql',
   dbCredentials: {
     url: databaseUrl,
