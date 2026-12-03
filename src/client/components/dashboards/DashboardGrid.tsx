@@ -1,25 +1,12 @@
-import React, { useState, useMemo } from 'react';
-import GridLayout, { Layout } from 'react-grid-layout';
+import React, { useState } from 'react';
+import GridLayout, { type Layout } from 'react-grid-layout/legacy';
 import 'react-grid-layout/css/styles.css';
 import { WidgetContainer } from './WidgetContainer';
 import { trpc } from '../../lib/trpc';
-
-interface Widget {
-  id: string;
-  type: string;
-  title: string | null;
-  description: string | null;
-  config: Record<string, any>;
-  position: {
-    x: number;
-    y: number;
-    w: number;
-    h: number;
-  };
-}
+import type { DashboardWidget } from './widget-content';
 
 interface DashboardGridProps {
-  widgets: Widget[];
+  widgets: DashboardWidget[];
   isEditMode: boolean;
   dashboardId: string;
   timeBounds: {
@@ -29,7 +16,7 @@ interface DashboardGridProps {
 }
 
 export function DashboardGrid({ widgets, isEditMode, dashboardId, timeBounds }: DashboardGridProps) {
-  const [layouts, setLayouts] = useState<Layout[]>(() =>
+  const [layouts, setLayouts] = useState<Layout>(() =>
     widgets.map((widget) => ({
       i: widget.id,
       x: widget.position.x,
@@ -43,7 +30,7 @@ export function DashboardGrid({ widgets, isEditMode, dashboardId, timeBounds }: 
 
   const updateLayoutMutation = trpc.dashboards.updateLayout.useMutation();
 
-  const handleLayoutChange = (newLayout: Layout[]) => {
+  const handleLayoutChange = (newLayout: Layout) => {
     if (!isEditMode) return;
 
     setLayouts(newLayout);

@@ -47,104 +47,52 @@ const timeRangeSchema = z.union([
   }),
 ]);
 
-// Widget config schemas for different types
-const metricTimeseriesConfigSchema = z.object({
-  metricName: z.string(),
-  aggregation: z.enum(['avg', 'sum', 'min', 'max', 'count']).default('avg'),
-  groupBy: z.array(z.string()).optional(),
-  filters: z.record(z.string()).optional(),
-});
+/**
+ * What each widget type reads from its stored config. Nothing checks the config when a widget is saved,
+ * so every key may be missing.
+ */
+type MetricWidgetConfig = {
+  metricName: string;
+};
 
-const metricGaugeConfigSchema = z.object({
-  metricName: z.string(),
-  aggregation: z.enum(['avg', 'sum', 'min', 'max', 'count']).default('avg'),
-  thresholds: z.array(z.object({
-    value: z.number(),
-    color: z.string(),
-  })).optional(),
-});
+interface TraceListWidgetConfig {
+  serviceName?: string;
+  statusCode?: 'UNSET' | 'OK' | 'ERROR';
+  minDuration?: number;
+  maxDuration?: number;
+  limit?: number;
+}
 
-const metricStatConfigSchema = z.object({
-  metricName: z.string(),
-  aggregation: z.enum(['avg', 'sum', 'min', 'max', 'count']).default('avg'),
-  unit: z.string().optional(),
-  format: z.string().optional(),
-});
+interface TraceLatencyWidgetConfig {
+  serviceName?: string;
+  percentiles?: number[];
+}
 
-const traceListConfigSchema = z.object({
-  serviceName: z.string().optional(),
-  statusCode: z.enum(['UNSET', 'OK', 'ERROR']).optional(),
-  minDuration: z.number().optional(),
-  maxDuration: z.number().optional(),
-  limit: z.number().min(1).max(100).default(50),
-  filters: z.record(z.string()).optional(),
-});
+interface LogStreamWidgetConfig {
+  serviceName?: string;
+  severityNumber?: string;
+  limit?: number;
+}
 
-const traceLatencyConfigSchema = z.object({
-  serviceName: z.string().optional(),
-  percentiles: z.array(z.number().min(0).max(100)).default([50, 95, 99]),
-  groupBy: z.string().optional(),
-});
+interface LogSeverityWidgetConfig {
+  serviceName?: string;
+  groupBy?: 'severity' | 'service' | 'time';
+}
 
-const logStreamConfigSchema = z.object({
-  serviceName: z.string().optional(),
-  severityNumber: z.string().optional(),
-  search: z.string().optional(),
-  limit: z.number().min(1).max(1000).default(100),
-  filters: z.record(z.string()).optional(),
-});
+interface ErrorRateWidgetConfig {
+  serviceName?: string;
+  interval?: string;
+}
 
-const logSeverityConfigSchema = z.object({
-  serviceName: z.string().optional(),
-  groupBy: z.enum(['severity', 'service', 'time']).default('severity'),
-});
+interface AlertListWidgetConfig {
+  states?: string[];
+  severities?: string[];
+  limit?: number;
+}
 
-const errorRateConfigSchema = z.object({
-  serviceName: z.string().optional(),
-  interval: z.enum(['1m', '5m', '15m', '1h']).default('5m'),
-});
-
-const serviceMapConfigSchema = z.object({
-  services: z.array(z.string()).optional(),
-  showMetrics: z.boolean().default(true),
-});
-
-const heatmapConfigSchema = z.object({
-  metricName: z.string(),
-  xAxis: z.string(),
-  yAxis: z.string(),
-});
-
-const sloStatusConfigSchema = z.object({
-  sloIds: z.array(z.string()).optional(),
-  showErrorBudget: z.boolean().default(true),
-});
-
-const alertListConfigSchema = z.object({
-  states: z.array(z.enum(['ok', 'pending', 'firing', 'silenced'])).optional(),
-  severities: z.array(z.enum(['info', 'warning', 'critical'])).optional(),
-  limit: z.number().min(1).max(100).default(20),
-});
-
-const markdownConfigSchema = z.object({
-  content: z.string(),
-});
-
-const widgetConfigSchema = z.union([
-  metricTimeseriesConfigSchema,
-  metricGaugeConfigSchema,
-  metricStatConfigSchema,
-  traceListConfigSchema,
-  traceLatencyConfigSchema,
-  logStreamConfigSchema,
-  logSeverityConfigSchema,
-  errorRateConfigSchema,
-  serviceMapConfigSchema,
-  heatmapConfigSchema,
-  sloStatusConfigSchema,
-  alertListConfigSchema,
-  markdownConfigSchema,
-]);
+interface MarkdownWidgetConfig {
+  content?: string;
+}
 
 // ============================================
 // DASHBOARD CRUD
@@ -236,7 +184,8 @@ export const dashboardsRouter = router({
         widgets: widgets.map((w) => ({
           ...w,
           createdAt: w.createdAt.toISOString(),
-          updatedAt: (w as any).updatedAt?.toISOString() ?? w.createdAt.toISOString(),
+          // A widget keeps no update date of its own: the API answers its creation date here.
+          updatedAt: w.createdAt.toISOString(),
         })),
       };
     }),
@@ -297,7 +246,7 @@ export const dashboardsRouter = router({
       const projectId = ctx.project!.id;
       const { id, ...updateData } = input;
 
-      const updateValues: any = {
+      const updateValues: Partial<typeof dashboardsExtended.$inferInsert> = {
         updatedAt: new Date(),
       };
 
@@ -466,12 +415,13 @@ export const dashboardsRouter = router({
         .values({
           dashboardId: input.dashboardId,
           type: input.type,
-          title: input.title,
+          // The column is required; a markdown widget is added without a title.
+          title: input.title ?? '',
           description: input.description ?? null,
           config: input.config,
           position: input.position,
           queryId: input.queryId ?? null,
-        } as any)
+        })
         .returning();
 
       // Update dashboard's updatedAt
@@ -483,7 +433,7 @@ export const dashboardsRouter = router({
       return {
         ...widget,
         createdAt: widget.createdAt.toISOString(),
-        updatedAt: (widget as any).updatedAt?.toISOString() ?? widget.createdAt.toISOString(),
+        updatedAt: widget.createdAt.toISOString(),
       };
     }),
 
@@ -525,9 +475,7 @@ export const dashboardsRouter = router({
         throw new Error('Widget not found');
       }
 
-      const updateValues: any = {
-        updatedAt: new Date(),
-      };
+      const updateValues: Partial<typeof dashboardWidgetsExtended.$inferInsert> = {};
 
       if (updateData.title !== undefined) updateValues.title = updateData.title;
       if (updateData.description !== undefined) updateValues.description = updateData.description;
@@ -550,7 +498,7 @@ export const dashboardsRouter = router({
       return {
         ...updated,
         createdAt: updated.createdAt.toISOString(),
-        updatedAt: (updated as any).updatedAt?.toISOString() ?? updated.createdAt.toISOString(),
+        updatedAt: updated.createdAt.toISOString(),
       };
     }),
 
@@ -692,7 +640,7 @@ export const dashboardsRouter = router({
       }
 
       const { type, config } = widget.widget;
-      const timeRange = widget.dashboard.timeRange as any;
+      const timeRange = widget.dashboard.timeRange;
 
       // Calculate time bounds
       let from: Date;
@@ -736,7 +684,7 @@ export const dashboardsRouter = router({
         case 'metric_timeseries':
         case 'metric_gauge':
         case 'metric_stat': {
-          const cfg = config as z.infer<typeof metricTimeseriesConfigSchema>;
+          const cfg = config as MetricWidgetConfig;
           const conditions = [
             eq(metrics.projectId, projectId),
             eq(metrics.metricName, cfg.metricName),
@@ -760,7 +708,7 @@ export const dashboardsRouter = router({
         }
 
         case 'trace_list': {
-          const cfg = config as z.infer<typeof traceListConfigSchema>;
+          const cfg = config as TraceListWidgetConfig;
           const conditions = [
             eq(spans.projectId, projectId),
             gte(spans.startTime, from),
@@ -801,7 +749,7 @@ export const dashboardsRouter = router({
         }
 
         case 'trace_latency': {
-          const cfg = config as z.infer<typeof traceLatencyConfigSchema>;
+          const cfg = config as TraceLatencyWidgetConfig;
           const conditions = [
             eq(spans.projectId, projectId),
             gte(spans.startTime, from),
@@ -832,7 +780,7 @@ export const dashboardsRouter = router({
         }
 
         case 'log_stream': {
-          const cfg = config as z.infer<typeof logStreamConfigSchema>;
+          const cfg = config as LogStreamWidgetConfig;
           const conditions = [
             eq(logs.projectId, projectId),
             gte(logs.timestamp, from),
@@ -865,7 +813,7 @@ export const dashboardsRouter = router({
         }
 
         case 'log_severity': {
-          const cfg = config as z.infer<typeof logSeverityConfigSchema>;
+          const cfg = config as LogSeverityWidgetConfig;
           const conditions = [
             eq(logs.projectId, projectId),
             gte(logs.timestamp, from),
@@ -912,7 +860,7 @@ export const dashboardsRouter = router({
         }
 
         case 'error_rate': {
-          const cfg = config as z.infer<typeof errorRateConfigSchema>;
+          const cfg = config as ErrorRateWidgetConfig;
           const conditions = [
             eq(spans.projectId, projectId),
             gte(spans.startTime, from),
@@ -930,7 +878,7 @@ export const dashboardsRouter = router({
             '1h': '1 hour',
           };
 
-          const interval = intervalMap[cfg.interval] || '5 minutes';
+          const interval = intervalMap[cfg.interval ?? ''] || '5 minutes';
 
           const result = await db.execute(sql`
             SELECT
@@ -952,7 +900,7 @@ export const dashboardsRouter = router({
         }
 
         case 'alert_list': {
-          const cfg = config as z.infer<typeof alertListConfigSchema>;
+          const cfg = config as AlertListWidgetConfig;
           const conditions = [eq(alertsExtended.projectId, projectId)];
 
           if (cfg.states && cfg.states.length > 0) {
@@ -985,7 +933,7 @@ export const dashboardsRouter = router({
         }
 
         case 'markdown': {
-          const cfg = config as z.infer<typeof markdownConfigSchema>;
+          const cfg = config as MarkdownWidgetConfig;
           return { content: cfg.content };
         }
 

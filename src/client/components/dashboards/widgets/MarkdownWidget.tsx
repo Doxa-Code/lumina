@@ -3,17 +3,10 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
 interface MarkdownWidgetProps {
-  data: {
-    content: string;
-  };
-  config: {
-    content: string;
-  };
+  content: string;
 }
 
-export function MarkdownWidget({ data, config }: MarkdownWidgetProps) {
-  const content = data.content || config.content || '';
-
+export function MarkdownWidget({ content }: MarkdownWidgetProps) {
   if (!content) {
     return (
       <div className="flex items-center justify-center h-full">

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { MoreVertical, Trash2, Settings } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
@@ -12,17 +12,10 @@ import { LogStreamWidget } from './widgets/LogStreamWidget';
 import { AlertListWidget } from './widgets/AlertListWidget';
 import { MarkdownWidget } from './widgets/MarkdownWidget';
 import { WidgetConfigDialog } from './WidgetConfigDialog';
-
-interface Widget {
-  id: string;
-  type: string;
-  title: string | null;
-  description: string | null;
-  config: Record<string, any>;
-}
+import { widgetContentOf, type DashboardWidget } from './widget-content';
 
 interface WidgetContainerProps {
-  widget: Widget;
+  widget: DashboardWidget;
   timeBounds: {
     from: string;
     to: string;
@@ -45,6 +38,8 @@ export function WidgetContainer({ widget, timeBounds, isEditMode }: WidgetContai
       refetchInterval: 30000, // Refetch every 30 seconds
     }
   );
+
+  const content = useMemo(() => widgetContentOf(widget, data), [widget, data]);
 
   const removeWidgetMutation = trpc.dashboards.removeWidget.useMutation({
     onSuccess: () => {
@@ -88,25 +83,31 @@ export function WidgetContainer({ widget, timeBounds, isEditMode }: WidgetContai
       );
     }
 
-    switch (widget.type) {
+    switch (content.kind) {
       case 'metric_timeseries':
-        return <MetricTimeseriesWidget data={data} config={widget.config} />;
+        return <MetricTimeseriesWidget points={content.points} chartType={content.chartType} />;
       case 'metric_stat':
-        return <MetricStatWidget data={data} config={widget.config} />;
+        return <MetricStatWidget points={content.points} unit={content.unit} format={content.format} />;
       case 'trace_list':
-        return <TraceListWidget data={data} config={widget.config} />;
+        return <TraceListWidget traces={content.traces} />;
       case 'log_stream':
-        return <LogStreamWidget data={data} config={widget.config} />;
+        return <LogStreamWidget logs={content.logs} />;
       case 'alert_list':
-        return <AlertListWidget data={data} config={widget.config} />;
+        return <AlertListWidget alerts={content.alerts} />;
       case 'markdown':
-        return <MarkdownWidget data={data} config={widget.config} />;
-      default:
+        return <MarkdownWidget content={content.content} />;
+      case 'not_implemented':
         return (
           <div className="flex items-center justify-center h-full">
             <p className="text-sm text-muted-foreground">
               Widget type "{widget.type}" not implemented
             </p>
+          </div>
+        );
+      case 'unexpected':
+        return (
+          <div className="flex items-center justify-center h-full">
+            <p className="text-sm text-muted-foreground">This widget received data it cannot show</p>
           </div>
         );
     }
@@ -159,11 +160,14 @@ export function WidgetContainer({ widget, timeBounds, isEditMode }: WidgetContai
         {renderWidget()}
       </CardContent>
 
-      <WidgetConfigDialog
-        open={isConfigOpen}
-        onOpenChange={setIsConfigOpen}
-        widget={widget}
-      />
+      {/* Mounted only while open, so the form starts from the widget as it is each time. */}
+      {isConfigOpen && (
+        <WidgetConfigDialog
+          open={isConfigOpen}
+          onOpenChange={setIsConfigOpen}
+          widget={widget}
+        />
+      )}
 
       <ConfirmDialog
         open={isRemoveDialogOpen}

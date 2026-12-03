@@ -2,23 +2,13 @@ import React from 'react';
 import { AlertCircle, AlertTriangle, Info } from 'lucide-react';
 import { timeAgo } from '../../../lib/utils';
 
+import type { AlertRow } from '../widget-content';
+
 interface AlertListWidgetProps {
-  data: Array<{
-    id: string;
-    name: string;
-    severity: 'info' | 'warning' | 'critical';
-    state: 'ok' | 'pending' | 'firing' | 'silenced';
-    lastTriggeredAt: string | null;
-    lastEvaluatedAt: string | null;
-  }>;
-  config: {
-    states?: Array<'ok' | 'pending' | 'firing' | 'silenced'>;
-    severities?: Array<'info' | 'warning' | 'critical'>;
-    limit?: number;
-  };
+  alerts: AlertRow[];
 }
 
-export function AlertListWidget({ data, config }: AlertListWidgetProps) {
+export function AlertListWidget({ alerts: data }: AlertListWidgetProps) {
   if (data.length === 0) {
     return (
       <div className="flex items-center justify-center h-full">

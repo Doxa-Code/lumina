@@ -28,7 +28,6 @@ export function DashboardViewPage() {
   const { currentProject } = useProjectStore();
   const [timeRange, setTimeRange] = useState<string>('24h');
   const [refreshInterval, setRefreshInterval] = useState<number>(0);
-  const [isEditMode, setIsEditMode] = useState(false);
 
   const { data: dashboard, isLoading } = trpc.dashboards.get.useQuery(
     { id: id! },
@@ -199,7 +198,7 @@ export function DashboardViewPage() {
       {dashboard.widgets && dashboard.widgets.length > 0 ? (
         <DashboardGrid
           widgets={dashboard.widgets}
-          isEditMode={isEditMode}
+          isEditMode={false}
           dashboardId={dashboard.id}
           timeBounds={timeBounds}
         />

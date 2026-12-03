@@ -3,24 +3,13 @@ import { Link } from 'react-router-dom';
 import { ExternalLink } from 'lucide-react';
 import { formatDuration, getStatusColor } from '../../../lib/utils';
 
+import type { TraceRow } from '../widget-content';
+
 interface TraceListWidgetProps {
-  data: Array<{
-    id: string;
-    traceId: string;
-    serviceName: string;
-    name: string;
-    statusCode: string;
-    startTime: string;
-    endTime: string;
-    durationMs: number;
-  }>;
-  config: {
-    serviceName?: string;
-    limit?: number;
-  };
+  traces: TraceRow[];
 }
 
-export function TraceListWidget({ data, config }: TraceListWidgetProps) {
+export function TraceListWidget({ traces: data }: TraceListWidgetProps) {
   if (data.length === 0) {
     return (
       <div className="flex items-center justify-center h-full">
@@ -54,7 +43,7 @@ export function TraceListWidget({ data, config }: TraceListWidgetProps) {
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <span className="text-sm font-mono">
-                {formatDuration(trace.durationMs)}
+                {trace.durationMs === null ? '—' : formatDuration(trace.durationMs)}
               </span>
               <ExternalLink className="h-3 w-3 text-muted-foreground" />
             </div>

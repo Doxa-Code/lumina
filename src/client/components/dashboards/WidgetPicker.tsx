@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   LineChart,
-  BarChart3,
   Activity,
   FileText,
   AlertTriangle,
@@ -18,23 +17,18 @@ import {
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '../ui/select';
+import { WidgetConfigFields } from './widget-config-fields';
+import type { WidgetConfig, WidgetType } from './widget-content';
 
-interface WidgetType {
-  id: string;
+interface WidgetOption {
+  id: WidgetType;
   name: string;
   description: string;
   icon: React.ReactNode;
   category: 'metrics' | 'traces' | 'logs' | 'alerts' | 'other';
 }
 
-const WIDGET_TYPES: WidgetType[] = [
+const WIDGET_TYPES: WidgetOption[] = [
   {
     id: 'metric_timeseries',
     name: 'Metric Timeseries',
@@ -82,207 +76,24 @@ const WIDGET_TYPES: WidgetType[] = [
 interface WidgetPickerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSelect: (type: string, config: Record<string, any>) => void;
+  onSelect: (widget: { type: WidgetType; title: string; config: WidgetConfig }) => void;
 }
 
 export function WidgetPicker({ open, onOpenChange, onSelect }: WidgetPickerProps) {
-  const [selectedType, setSelectedType] = useState<string | null>(null);
+  const [selectedType, setSelectedType] = useState<WidgetType | null>(null);
   const [widgetTitle, setWidgetTitle] = useState('');
-  const [widgetConfig, setWidgetConfig] = useState<Record<string, any>>({});
+  const [widgetConfig, setWidgetConfig] = useState<WidgetConfig>({});
 
   const handleSelect = () => {
     if (!selectedType) return;
 
-    onSelect(selectedType, {
-      ...widgetConfig,
-      title: widgetTitle,
-    });
+    onSelect({ type: selectedType, title: widgetTitle, config: widgetConfig });
 
     // Reset
     setSelectedType(null);
     setWidgetTitle('');
     setWidgetConfig({});
     onOpenChange(false);
-  };
-
-  const renderConfigForm = () => {
-    if (!selectedType) return null;
-
-    switch (selectedType) {
-      case 'metric_timeseries':
-        return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="metricName">Metric Name</Label>
-              <Input
-                id="metricName"
-                value={widgetConfig.metricName || ''}
-                onChange={(e) =>
-                  setWidgetConfig({ ...widgetConfig, metricName: e.target.value })
-                }
-                placeholder="e.g., http.server.duration"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="aggregation">Aggregation</Label>
-              <Select
-                value={widgetConfig.aggregation || 'avg'}
-                onValueChange={(value) =>
-                  setWidgetConfig({ ...widgetConfig, aggregation: value })
-                }
-              >
-                <SelectTrigger id="aggregation">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="avg">Average</SelectItem>
-                  <SelectItem value="sum">Sum</SelectItem>
-                  <SelectItem value="min">Min</SelectItem>
-                  <SelectItem value="max">Max</SelectItem>
-                  <SelectItem value="count">Count</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        );
-
-      case 'metric_stat':
-        return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="metricName">Metric Name</Label>
-              <Input
-                id="metricName"
-                value={widgetConfig.metricName || ''}
-                onChange={(e) =>
-                  setWidgetConfig({ ...widgetConfig, metricName: e.target.value })
-                }
-                placeholder="e.g., http.server.active_requests"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="unit">Unit (Optional)</Label>
-              <Input
-                id="unit"
-                value={widgetConfig.unit || ''}
-                onChange={(e) =>
-                  setWidgetConfig({ ...widgetConfig, unit: e.target.value })
-                }
-                placeholder="e.g., ms, req/s, %"
-              />
-            </div>
-          </div>
-        );
-
-      case 'trace_list':
-        return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="serviceName">Service Name (Optional)</Label>
-              <Input
-                id="serviceName"
-                value={widgetConfig.serviceName || ''}
-                onChange={(e) =>
-                  setWidgetConfig({ ...widgetConfig, serviceName: e.target.value })
-                }
-                placeholder="Filter by service name"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="limit">Limit</Label>
-              <Input
-                id="limit"
-                type="number"
-                value={widgetConfig.limit || 20}
-                onChange={(e) =>
-                  setWidgetConfig({
-                    ...widgetConfig,
-                    limit: parseInt(e.target.value),
-                  })
-                }
-                min={1}
-                max={100}
-              />
-            </div>
-          </div>
-        );
-
-      case 'log_stream':
-        return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="serviceName">Service Name (Optional)</Label>
-              <Input
-                id="serviceName"
-                value={widgetConfig.serviceName || ''}
-                onChange={(e) =>
-                  setWidgetConfig({ ...widgetConfig, serviceName: e.target.value })
-                }
-                placeholder="Filter by service name"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="limit">Limit</Label>
-              <Input
-                id="limit"
-                type="number"
-                value={widgetConfig.limit || 50}
-                onChange={(e) =>
-                  setWidgetConfig({
-                    ...widgetConfig,
-                    limit: parseInt(e.target.value),
-                  })
-                }
-                min={1}
-                max={1000}
-              />
-            </div>
-          </div>
-        );
-
-      case 'alert_list':
-        return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="limit">Limit</Label>
-              <Input
-                id="limit"
-                type="number"
-                value={widgetConfig.limit || 20}
-                onChange={(e) =>
-                  setWidgetConfig({
-                    ...widgetConfig,
-                    limit: parseInt(e.target.value),
-                  })
-                }
-                min={1}
-                max={100}
-              />
-            </div>
-          </div>
-        );
-
-      case 'markdown':
-        return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="content">Markdown Content</Label>
-              <textarea
-                id="content"
-                className="w-full h-64 px-3 py-2 border-2 border-input bg-background font-mono text-sm rounded resize-y"
-                value={widgetConfig.content || ''}
-                onChange={(e) =>
-                  setWidgetConfig({ ...widgetConfig, content: e.target.value })
-                }
-                placeholder="# Title&#10;&#10;Your markdown content here...&#10;&#10;Supports GFM:&#10;- [ ] Task lists&#10;- Tables&#10;- ~~Strikethrough~~"
-              />
-            </div>
-          </div>
-        );
-
-      default:
-        return null;
-    }
   };
 
   return (
@@ -341,7 +152,7 @@ export function WidgetPicker({ open, onOpenChange, onSelect }: WidgetPickerProps
                 </div>
               )}
 
-              {renderConfigForm()}
+              <WidgetConfigFields type={selectedType} config={widgetConfig} onChange={setWidgetConfig} />
 
               <div className="flex justify-end gap-2 pt-4">
                 <Button variant="outline" onClick={() => onOpenChange(false)}>

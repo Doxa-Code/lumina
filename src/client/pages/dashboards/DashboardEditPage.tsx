@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, Save } from 'lucide-react';
 import { Button } from '../../components/ui/button';
@@ -8,14 +8,21 @@ import { trpc } from '../../lib/trpc';
 import { useProjectStore } from '../../stores/projectStore';
 import { DashboardGrid } from '../../components/dashboards/DashboardGrid';
 import { WidgetPicker } from '../../components/dashboards/WidgetPicker';
+import type { WidgetConfig, WidgetType } from '../../components/dashboards/widget-content';
 
 export function DashboardEditPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { currentProject } = useProjectStore();
   const [showWidgetPicker, setShowWidgetPicker] = useState(false);
-  const [dashboardName, setDashboardName] = useState('');
-  const [dashboardDescription, setDashboardDescription] = useState('');
+  // What the form holds once the user types; until then it shows the dashboard as it is.
+  const [typedName, setDashboardName] = useState<string | null>(null);
+  const [typedDescription, setDashboardDescription] = useState<string | null>(null);
+  // The widgets show the 24 hours before the page was opened.
+  const [timeBounds] = useState(() => ({
+    from: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+    to: new Date().toISOString(),
+  }));
 
   const utils = trpc.useUtils();
 
@@ -26,12 +33,8 @@ export function DashboardEditPage() {
     }
   );
 
-  useEffect(() => {
-    if (dashboard) {
-      setDashboardName(dashboard.name);
-      setDashboardDescription(dashboard.description || '');
-    }
-  }, [dashboard]);
+  const dashboardName = typedName ?? dashboard?.name ?? '';
+  const dashboardDescription = typedDescription ?? dashboard?.description ?? '';
 
   const updateMutation = trpc.dashboards.update.useMutation({
     onSuccess: () => {
@@ -56,10 +59,8 @@ export function DashboardEditPage() {
     });
   };
 
-  const handleAddWidget = (type: string, config: Record<string, any>) => {
+  const handleAddWidget = ({ type, title, config }: { type: WidgetType; title: string; config: WidgetConfig }) => {
     if (!id) return;
-
-    const { title, ...widgetConfig } = config;
 
     // Calculate next position (simple stacking)
     const widgets = dashboard?.widgets || [];
@@ -71,7 +72,7 @@ export function DashboardEditPage() {
       dashboardId: id,
       type,
       title: title || undefined,
-      config: widgetConfig,
+      config,
       position: {
         x: 0,
         y: nextY,
@@ -194,10 +195,7 @@ export function DashboardEditPage() {
           widgets={dashboard.widgets}
           isEditMode={true}
           dashboardId={dashboard.id}
-          timeBounds={{
-            from: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-            to: new Date().toISOString(),
-          }}
+          timeBounds={timeBounds}
         />
       ) : (
         <div className="flex items-center justify-center h-[400px] border-2 border-dashed border-border rounded">

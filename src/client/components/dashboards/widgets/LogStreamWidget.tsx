@@ -1,23 +1,13 @@
 import React from 'react';
 import { getSeverityColor } from '../../../lib/utils';
 
+import type { LogRow } from '../widget-content';
+
 interface LogStreamWidgetProps {
-  data: Array<{
-    id: string;
-    timestamp: string;
-    severityNumber: number;
-    severityText: string | null;
-    body: string | null;
-    serviceName: string;
-    attributes: Record<string, any>;
-  }>;
-  config: {
-    serviceName?: string;
-    limit?: number;
-  };
+  logs: LogRow[];
 }
 
-export function LogStreamWidget({ data, config }: LogStreamWidgetProps) {
+export function LogStreamWidget({ logs: data }: LogStreamWidgetProps) {
   if (data.length === 0) {
     return (
       <div className="flex items-center justify-center h-full">

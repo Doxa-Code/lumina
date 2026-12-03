@@ -1,22 +1,15 @@
 import React from 'react';
 import { LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
+import type { MetricPoint } from '../widget-content';
+
 interface MetricTimeseriesWidgetProps {
-  data: Array<{
-    timestamp: string;
-    value: number;
-  }>;
-  config: {
-    metricName: string;
-    aggregation?: 'avg' | 'sum' | 'min' | 'max' | 'count';
-    chartType?: 'line' | 'area';
-  };
+  points: MetricPoint[];
+  chartType: 'line' | 'area';
 }
 
-export function MetricTimeseriesWidget({ data, config }: MetricTimeseriesWidgetProps) {
-  const chartType = config.chartType || 'line';
-
-  const chartData = data.map((point) => ({
+export function MetricTimeseriesWidget({ points, chartType }: MetricTimeseriesWidgetProps) {
+  const chartData = points.map((point) => ({
     time: new Date(point.timestamp).toLocaleTimeString([], {
       hour: '2-digit',
       minute: '2-digit',

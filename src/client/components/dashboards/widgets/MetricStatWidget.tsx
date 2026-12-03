@@ -2,20 +2,15 @@ import React, { useMemo } from 'react';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { LineChart, Line, ResponsiveContainer } from 'recharts';
 
+import type { MetricPoint } from '../widget-content';
+
 interface MetricStatWidgetProps {
-  data: Array<{
-    timestamp: string;
-    value: number;
-  }>;
-  config: {
-    metricName: string;
-    aggregation?: 'avg' | 'sum' | 'min' | 'max' | 'count';
-    unit?: string;
-    format?: string;
-  };
+  points: MetricPoint[];
+  unit: string;
+  format: string | null;
 }
 
-export function MetricStatWidget({ data, config }: MetricStatWidgetProps) {
+export function MetricStatWidget({ points: data, unit, format }: MetricStatWidgetProps) {
   const stats = useMemo(() => {
     if (data.length === 0) {
       return { current: 0, previous: 0, trend: 0, trendDirection: 'neutral' as const };
@@ -30,16 +25,14 @@ export function MetricStatWidget({ data, config }: MetricStatWidgetProps) {
   }, [data]);
 
   const formatValue = (value: number): string => {
-    const unit = config.unit || '';
-
-    if (config.format === 'bytes') {
+    if (format === 'bytes') {
       if (value < 1024) return `${value.toFixed(0)}${unit}`;
       if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)}K${unit}`;
       if (value < 1024 * 1024 * 1024) return `${(value / (1024 * 1024)).toFixed(1)}M${unit}`;
       return `${(value / (1024 * 1024 * 1024)).toFixed(1)}G${unit}`;
     }
 
-    if (config.format === 'percentage') {
+    if (format === 'percentage') {
       return `${value.toFixed(1)}%`;
     }
 
