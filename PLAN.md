@@ -454,9 +454,14 @@ CREATE TABLE users (
     name VARCHAR(255) NOT NULL,
     avatar_url TEXT,
     email_verified BOOLEAN DEFAULT FALSE,
+    -- Redefinição de senha pendente (no máximo uma por usuário). Só o hash do token é guardado.
+    password_reset_token_hash VARCHAR(64),
+    password_reset_requested_at TIMESTAMPTZ,
+    password_reset_expires_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE UNIQUE INDEX users_password_reset_token_hash_idx ON users (password_reset_token_hash);
 
 -- Organizações
 CREATE TABLE organizations (
@@ -684,6 +689,28 @@ CREATE INDEX idx_metrics_service ON metrics (project_id, service_name, timestamp
 3. Métricas internas
 4. Documentação
 5. Testes E2E
+
+### Fase 9: Recuperação de senha (concluída em 2026-12-03)
+
+Fluxo "esqueci minha senha", no módulo `identity`. Vocabulário em `docs/glossary.md`.
+
+1. [x] Domínio: o agregado `User` guarda a redefinição pendente (`PasswordReset`): validade de 60 minutos, uso único, um pedido novo substitui o anterior, intervalo de 60 segundos entre pedidos
+2. [x] Token de 256 bits enviado por e-mail; o banco guarda só o SHA-256 (migração `0003`)
+3. [x] Casos de uso `RequestPasswordReset` e `CompletePasswordReset`, com erros como `Either` e status por tipo de erro na borda tRPC
+4. [x] Procedures públicas `passwordReset.request` e `passwordReset.complete`; a resposta do pedido é a mesma, exista ou não a conta
+5. [x] E-mail pelo Resend; em desenvolvimento sem Resend, o link sai no log do servidor; em produção sem configuração, nada é enviado nem logado
+6. [x] Telas `/password-reset` e `/password-reset/complete` e o link "Forgot your password?" no login
+7. [x] Testes: unitários, contrato do repositório no fake e no Postgres (`npm run test`, `npm run test:int`), regras de arquitetura e de idioma
+
+Para valer em produção:
+
+- [ ] Publicar a master (o deploy aplica a migração `0003`)
+- [ ] Definir no Dokploy `APP_URL` (endereço público do app) e `RESEND_FROM_EMAIL` (remetente de um domínio verificado no Resend). Sem as duas, o pedido de redefinição responde erro e nenhum e-mail sai
+
+Fica para depois:
+
+- [ ] Encerrar as sessões abertas quando a senha muda (o JWT atual é stateless e vale até expirar)
+- [ ] Levar o cadastro e o login legados (`auth-router`) para o mesmo padrão: casos de uso, `Either` e a política de senha compartilhada
 
 ## Decisões Técnicas Importantes
 
