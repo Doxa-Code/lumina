@@ -1,0 +1,32 @@
+# Changelog
+
+Todas as mudanças relevantes do Lumina ficam registradas aqui. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
+
+## [1.1.0] - 2026-12-03
+
+### Adicionado
+
+- **Recuperação de senha.** Na tela de login, "Forgot your password?" envia por e-mail um link para criar uma senha nova. O link vale por 60 minutos e funciona uma única vez. A resposta é a mesma exista ou não uma conta com o e-mail informado, para não revelar quem tem conta.
+- Mensagens de erro claras para cada falha conhecida do servidor, nas telas de login, cadastro e redefinição de senha.
+- Validação dos formulários de redefinição de senha antes do envio (senha nova de 8 a 72 caracteres).
+
+### Alterado
+
+- Ao concluir a redefinição de senha, todas as sessões abertas antes da troca são encerradas, inclusive em outros dispositivos.
+- Telas de login e cadastro refeitas com os componentes do design system.
+
+### Corrigido
+
+- Pedidos de redefinição de senha limitados a 10 por endereço a cada 15 minutos. Acima disso, a tela pede para tentar de novo em alguns minutos.
+- Dois pedidos de redefinição feitos ao mesmo tempo geram um único e-mail, e o mesmo link não troca a senha duas vezes.
+- A resposta ao pedido de redefinição leva o mesmo tempo exista ou não a conta, inclusive quando o e-mail não pôde ser enviado.
+- Salvar a recuperação de senha não apaga mais alterações feitas no perfil do usuário ao mesmo tempo.
+- O grid do dashboard salva o layout só quando um widget muda de lugar, em vez de salvar a cada abertura da tela.
+- Telas de alertas e widgets do dashboard alinhadas aos dados que o servidor envia, sem quebrar com um widget de tipo inesperado.
+- Login de usuário sem avatar.
+
+### Deploy
+
+- **Migrações aplicadas no boot** (`drizzle-kit migrate`): `0003` acrescenta à tabela `users` as colunas da redefinição de senha e um índice único no hash do token; `0004` acrescenta `password_changed_at`. As duas só acrescentam colunas. As migrações mudaram de pasta (`src/infrastructure/database/migrations` → `drizzle/`), mas as já aplicadas continuam reconhecidas.
+- **Passo manual:** defina `APP_URL` (endereço público, ex.: `https://lumina.doxacode.com.br`) e `RESEND_FROM_EMAIL` no ambiente de produção. Sem elas o servidor sobe normalmente, mas o e-mail de redefinição de senha não é enviado e a falha aparece no log.
+- `DATABASE_URL` agora é lido só do ambiente, sem valor padrão no código.

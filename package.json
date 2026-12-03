@@ -1,6 +1,6 @@
 {
   "name": "observability",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "drizzle-kit generate && drizzle-kit migrate && tsx watch src/server/main.ts",
