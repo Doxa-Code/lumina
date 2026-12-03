@@ -163,7 +163,6 @@ export function CodeBlock({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const lines = code.split('\n');
   const highlightedCode = highlightCode(code, language);
   const highlightedLines = highlightedCode.split('\n');
 

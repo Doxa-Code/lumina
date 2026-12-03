@@ -331,7 +331,7 @@ export const organizationsRouter = router({
         organizationId: z.string().uuid(),
       })
     )
-    .query(async ({ ctx, input }) => {
+    .query(async ({ input }) => {
       // Get existing member IDs to exclude
       const existingMembers = await db
         .select({ userId: organizationMembers.userId })

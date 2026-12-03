@@ -1,20 +1,16 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../../components/ui/card';
-import { Button } from '../../components/ui/button';
 import {
   Activity,
   AlertTriangle,
   Clock,
   Server,
   ArrowRight,
-  TrendingUp,
-  TrendingDown,
   Zap,
   AlertCircle,
   CheckCircle2,
   XCircle,
-  ExternalLink,
 } from 'lucide-react';
 import { useProjectStore } from '../../stores/projectStore';
 import { trpc } from '../../lib/trpc';
@@ -269,7 +265,7 @@ export function HomePage() {
                   <p className="text-sm text-muted-foreground text-center py-4">No data yet</p>
                 ) : (
                   <div className="space-y-2">
-                    {slowestEndpoints.map((endpoint, i) => (
+                    {slowestEndpoints.map((endpoint) => (
                       <div
                         key={`${endpoint.serviceName}-${endpoint.name}`}
                         className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 cursor-pointer transition-colors"

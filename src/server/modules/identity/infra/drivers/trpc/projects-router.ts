@@ -13,7 +13,7 @@ import {
   metrics,
   serviceDependencies,
 } from '../../../../../../infrastructure/database/schema/index.js';
-import { eq, and, or, like, count, sql } from 'drizzle-orm';
+import { eq, and, or, like, count } from 'drizzle-orm';
 import { hashApiKey } from '../auth/index.js';
 import { ApiKey } from '../../../domain/api-key.js';
 
@@ -650,7 +650,7 @@ export const projectsRouter = router({
         projectId: z.string().uuid(),
       })
     )
-    .query(async ({ ctx, input }) => {
+    .query(async ({ input }) => {
       const project = await db.query.projects.findFirst({
         where: eq(projects.id, input.projectId),
       });

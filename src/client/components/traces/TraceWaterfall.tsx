@@ -107,7 +107,7 @@ export function TraceWaterfall({
   traceStartTime,
   traceDurationMs,
 }: TraceWaterfallProps) {
-  const { tree, flatList } = useMemo(() => {
+  const flatList = useMemo(() => {
     const spanMap = new Map<string, Span>();
     const childrenMap = new Map<string, Span[]>();
 
@@ -145,7 +145,7 @@ export function TraceWaterfall({
     };
     tree.forEach(flatten);
 
-    return { tree, flatList };
+    return flatList;
   }, [spans]);
 
   const traceStart = new Date(traceStartTime).getTime();

@@ -14,12 +14,13 @@ import { createLogsRouter } from '../infrastructure/otlp/http/logs.js';
 import { createMetricsRouter } from '../infrastructure/otlp/http/metrics.js';
 import { startScheduler, stopScheduler } from '../infrastructure/jobs/scheduler.js';
 import { db } from '../infrastructure/database/connection.js';
+import type { ViteDevServer } from 'vite';
 
 const PORT = process.env.PORT || 3000;
 const isDev = process.env.NODE_ENV !== 'production';
 
 let mainServer: Server | null = null;
-let vite: any = null;
+let vite: ViteDevServer | null = null;
 
 async function shutdown() {
   console.log('\nShutting down gracefully...');

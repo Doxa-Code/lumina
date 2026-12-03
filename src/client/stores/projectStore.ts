@@ -5,6 +5,8 @@ interface Project {
   id: string;
   name: string;
   slug: string;
+  /** Missing in a project stored before the API answered it. */
+  environment?: string;
   retentionDays?: number;
 }
 

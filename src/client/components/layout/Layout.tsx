@@ -7,7 +7,7 @@ import { useAuthStore } from '../../stores/authStore';
 import { useProjectStore } from '../../stores/projectStore';
 
 export function Layout() {
-  const { currentOrganization, setOrganizations, setCurrentOrganization, organizations } = useAuthStore();
+  const { currentOrganization, setOrganizations, setCurrentOrganization } = useAuthStore();
   const { setProjects, setCurrentProject, currentProject, clearProject } = useProjectStore();
   const previousOrgId = useRef<string | null>(null);
   const utils = trpc.useUtils();
@@ -29,7 +29,8 @@ export function Layout() {
   }, [orgsData, currentOrganization, setOrganizations, setCurrentOrganization]);
 
   const { data: projects } = trpc.projects.list.useQuery(
-    { organizationId: currentOrganization?.id! },
+    // The query only runs with an organization: `enabled` below.
+    { organizationId: currentOrganization?.id ?? '' },
     { enabled: !!currentOrganization?.id }
   );
 

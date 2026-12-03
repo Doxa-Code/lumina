@@ -22,18 +22,17 @@ export function ServiceMapPage() {
   const { currentProject } = useProjectStore();
   const [timeRange, setTimeRange] = useState('15m');
   const [selectedService, setSelectedService] = useState<ServiceNode | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
+  // The instant the period ends at: when the page opened, the period changed or the user refreshed.
+  const [now, setNow] = useState(() => Date.now());
 
   // Stabilize time range values to avoid infinite re-renders
   const { from, to } = useMemo(() => {
     const timeRangeMs = TIME_RANGES.find(r => r.value === timeRange)?.ms || (15 * 60 * 1000);
-    const now = Date.now();
     return {
       from: new Date(now - timeRangeMs).toISOString(),
       to: new Date(now).toISOString(),
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [timeRange, refreshKey]);
+  }, [timeRange, now]);
 
   // Fetch service statistics for the selected time range
   const { data: services, isLoading, isError, error, refetch } = trpc.traces.services.useQuery(
@@ -42,7 +41,7 @@ export function ServiceMapPage() {
   );
 
   const handleRefresh = () => {
-    setRefreshKey(k => k + 1);
+    setNow(Date.now());
     refetch();
   };
 
@@ -116,7 +115,10 @@ export function ServiceMapPage() {
             <Clock className="h-4 w-4 text-muted-foreground" />
             <select
               value={timeRange}
-              onChange={(e) => setTimeRange(e.target.value)}
+              onChange={(e) => {
+                setTimeRange(e.target.value);
+                setNow(Date.now());
+              }}
               className="border-2 border-border rounded px-3 py-1 text-sm bg-background"
             >
               {TIME_RANGES.map(range => (

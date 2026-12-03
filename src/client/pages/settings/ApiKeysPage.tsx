@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Key, Plus, Copy, Trash2, Check, Eye, EyeOff, BookOpen, ArrowRight } from 'lucide-react';
+import { Key, Plus, Copy, Trash2, Check, BookOpen, ArrowRight } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
 import { CodeBlock } from '../../components/ui/code-block';
 import { Button } from '../../components/ui/button';
@@ -19,7 +19,8 @@ export function ApiKeysPage() {
   const utils = trpc.useUtils();
 
   const { data: apiKeys, isLoading } = trpc.projects.listApiKeys.useQuery(
-    { projectId: currentProject?.id! },
+    // The query only runs with a project: `enabled` below.
+    { projectId: currentProject?.id ?? '' },
     { enabled: !!currentProject }
   );
 

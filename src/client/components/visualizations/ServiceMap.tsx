@@ -32,6 +32,8 @@ interface D3Node extends d3.SimulationNodeDatum {
   avgLatency: number;
 }
 
+type NodeDragEvent = d3.D3DragEvent<SVGGElement, D3Node, D3Node>;
+
 interface D3Link extends d3.SimulationLinkDatum<D3Node> {
   requestCount: number;
 }
@@ -144,14 +146,14 @@ export function ServiceMap({ nodes, edges, onNodeClick, className }: ServiceMapP
 
     // Create node groups
     const node = g.append('g')
-      .selectAll('g')
+      .selectAll<SVGGElement, D3Node>('g')
       .data(d3Nodes)
       .join('g')
       .style('cursor', 'pointer')
       .call(d3.drag<SVGGElement, D3Node>()
         .on('start', dragstarted)
         .on('drag', dragged)
-        .on('end', dragended) as any);
+        .on('end', dragended));
 
     // Add circles for nodes
     node.append('circle')
@@ -220,18 +222,18 @@ export function ServiceMap({ nodes, edges, onNodeClick, className }: ServiceMapP
       node.attr('transform', d => `translate(${d.x},${d.y})`);
     });
 
-    function dragstarted(event: any, d: D3Node) {
+    function dragstarted(event: NodeDragEvent, d: D3Node) {
       if (!event.active) simulation.alphaTarget(0.3).restart();
       d.fx = d.x;
       d.fy = d.y;
     }
 
-    function dragged(event: any, d: D3Node) {
+    function dragged(event: NodeDragEvent, d: D3Node) {
       d.fx = event.x;
       d.fy = event.y;
     }
 
-    function dragended(event: any, d: D3Node) {
+    function dragended(event: NodeDragEvent, d: D3Node) {
       if (!event.active) simulation.alphaTarget(0);
       d.fx = null;
       d.fy = null;

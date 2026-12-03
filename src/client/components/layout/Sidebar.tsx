@@ -14,7 +14,6 @@ import {
   Network,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { useProjectStore } from '../../stores/projectStore';
 
 const navigation = [
   { name: 'Home', href: '/', icon: Home, exact: true },
@@ -35,7 +34,6 @@ const settingsNavigation = [
 
 export function Sidebar() {
   const location = useLocation();
-  const { currentProject } = useProjectStore();
 
   return (
     <div className="flex h-full w-16 flex-col bg-card border-r">

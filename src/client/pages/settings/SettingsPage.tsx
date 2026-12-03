@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Settings, Key, Users, Bell, Shield, Database, Trash2, Save, AlertTriangle, ExternalLink } from 'lucide-react';
+import { Settings, Key, Users, Bell, Shield, Database, Trash2, Save, AlertTriangle } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -60,6 +60,13 @@ const settingsSections = [
 ];
 
 export function SettingsPage() {
+  const projectId = useProjectStore((state) => state.currentProject?.id);
+
+  // A new form for each project, so it starts from the project it shows.
+  return <ProjectSettings key={projectId ?? 'no-project'} />;
+}
+
+function ProjectSettings() {
   const navigate = useNavigate();
   const { currentProject, setCurrentProject, clearProject } = useProjectStore();
   const [projectName, setProjectName] = useState(currentProject?.name || '');
@@ -68,14 +75,6 @@ export function SettingsPage() {
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
 
   const utils = trpc.useUtils();
-
-  // Update local state when currentProject changes
-  useEffect(() => {
-    if (currentProject) {
-      setProjectName(currentProject.name);
-      setEnvironment(currentProject.environment || 'production');
-    }
-  }, [currentProject]);
 
   // Update project mutation
   const updateProjectMutation = trpc.projects.update.useMutation({

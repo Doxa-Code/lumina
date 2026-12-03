@@ -43,6 +43,68 @@ interface CombinedDataPoint {
   percentChange: number;
 }
 
+
+interface ComparisonTooltipProps {
+  /** Filled in by recharts while the pointer is over the chart. */
+  active?: boolean;
+  payload?: ReadonlyArray<{ payload?: CombinedDataPoint }>;
+  chartMode: 'overlay' | 'side-by-side' | 'difference';
+  current: ComparisonDataset;
+  baseline: ComparisonDataset;
+  formatValue: (value: number) => string;
+}
+
+function ComparisonTooltip({ active, payload, chartMode, current, baseline, formatValue }: ComparisonTooltipProps) {
+  if (!active || !payload || !payload.length) return null;
+
+  const data = payload[0].payload;
+  if (!data) return null;
+
+  return (
+    <div className="bg-black/90 text-white px-3 py-2 rounded text-sm border border-gray-700">
+      <div className="font-bold mb-2">
+        {new Date(data.timestamp).toLocaleString()}
+      </div>
+      <div className="space-y-1">
+        {chartMode !== 'difference' && (
+          <>
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 rounded" style={{ backgroundColor: current.color || '#3b82f6' }} />
+              <span className="text-gray-300">{current.label}:</span>
+              <span className="font-mono">{formatValue(data.current)}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 rounded" style={{ backgroundColor: baseline.color || '#94a3b8' }} />
+              <span className="text-gray-300">{baseline.label}:</span>
+              <span className="font-mono">{formatValue(data.baseline)}</span>
+            </div>
+          </>
+        )}
+        <div className="pt-1 border-t border-gray-700 mt-1">
+          <div className="flex items-center gap-2">
+            <span className="text-gray-300">Difference:</span>
+            <span className={cn(
+              'font-mono font-bold',
+              data.difference > 0 ? 'text-red-400' : data.difference < 0 ? 'text-green-400' : 'text-gray-400'
+            )}>
+              {data.difference > 0 ? '+' : ''}{formatValue(data.difference)}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-gray-300">Change:</span>
+            <span className={cn(
+              'font-mono font-bold',
+              data.percentChange > 0 ? 'text-red-400' : data.percentChange < 0 ? 'text-green-400' : 'text-gray-400'
+            )}>
+              {data.percentChange > 0 ? '+' : ''}{data.percentChange.toFixed(1)}%
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ComparisonChart({
   current,
   baseline,
@@ -94,55 +156,6 @@ export function ComparisonChart({
     return new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   };
 
-  const CustomTooltip = ({ active, payload }: any) => {
-    if (!active || !payload || !payload.length) return null;
-
-    const data = payload[0].payload;
-
-    return (
-      <div className="bg-black/90 text-white px-3 py-2 rounded text-sm border border-gray-700">
-        <div className="font-bold mb-2">
-          {new Date(data.timestamp).toLocaleString()}
-        </div>
-        <div className="space-y-1">
-          {chartMode !== 'difference' && (
-            <>
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded" style={{ backgroundColor: current.color || '#3b82f6' }} />
-                <span className="text-gray-300">{current.label}:</span>
-                <span className="font-mono">{formatValue(data.current)}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded" style={{ backgroundColor: baseline.color || '#94a3b8' }} />
-                <span className="text-gray-300">{baseline.label}:</span>
-                <span className="font-mono">{formatValue(data.baseline)}</span>
-              </div>
-            </>
-          )}
-          <div className="pt-1 border-t border-gray-700 mt-1">
-            <div className="flex items-center gap-2">
-              <span className="text-gray-300">Difference:</span>
-              <span className={cn(
-                'font-mono font-bold',
-                data.difference > 0 ? 'text-red-400' : data.difference < 0 ? 'text-green-400' : 'text-gray-400'
-              )}>
-                {data.difference > 0 ? '+' : ''}{formatValue(data.difference)}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-gray-300">Change:</span>
-              <span className={cn(
-                'font-mono font-bold',
-                data.percentChange > 0 ? 'text-red-400' : data.percentChange < 0 ? 'text-green-400' : 'text-gray-400'
-              )}>
-                {data.percentChange > 0 ? '+' : ''}{data.percentChange.toFixed(1)}%
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  };
 
   return (
     <Card className={cn('overflow-hidden', className)}>
@@ -218,7 +231,7 @@ export function ComparisonChart({
                 tickFormatter={formatValue}
                 style={{ fontSize: '12px' }}
               />
-              <Tooltip content={<CustomTooltip />} />
+              <Tooltip content={<ComparisonTooltip chartMode={chartMode} current={current} baseline={baseline} formatValue={formatValue} />} />
               <Legend
                 wrapperStyle={{ fontSize: '12px' }}
               />
@@ -254,7 +267,7 @@ export function ComparisonChart({
                 tickFormatter={formatValue}
                 style={{ fontSize: '12px' }}
               />
-              <Tooltip content={<CustomTooltip />} />
+              <Tooltip content={<ComparisonTooltip chartMode={chartMode} current={current} baseline={baseline} formatValue={formatValue} />} />
               <Legend
                 wrapperStyle={{ fontSize: '12px' }}
               />

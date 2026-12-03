@@ -54,7 +54,7 @@ const FORBIDDEN_ORMS = ['@prisma/client', 'prisma', 'typeorm', 'knex', 'sequeliz
 const IGNORED_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage', '.git'])
 const IMPORT_PATTERN = /^\s*(import|export)\s+(type\s+)?[^'"]*?from\s+['"]([^'"]+)['"]/gm
 const KEBAB_CASE = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*$/
-const MEMBER_LINE = /^  (?![\s/*})\].])(?:(?:public|private|protected|readonly|static|async|get|set|override|abstract|declare)\s+)*(?:constructor\b|\*?[#\w$]+\s*[(<:=?!;])/
+const MEMBER_LINE = /^ {2}(?![\s/*})\].])(?:(?:public|private|protected|readonly|static|async|get|set|override|abstract|declare)\s+)*(?:constructor\b|\*?[#\w$]+\s*[(<:=?!;])/
 
 interface ImportRef {
   file: string

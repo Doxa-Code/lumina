@@ -6,11 +6,9 @@ import type { User } from '../../../domain/user.js';
 import { rowToUser } from '../../db/user-mapper.js';
 import { eq } from 'drizzle-orm';
 
-declare global {
-  namespace Express {
-    interface Request {
-      user?: User;
-    }
+declare module 'express-serve-static-core' {
+  interface Request {
+    user?: User;
   }
 }
 

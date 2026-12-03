@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { cn } from '../../lib/utils';
 import { formatDuration } from '../../lib/utils';
-import { Globe, Database, Server, MessageSquare, Cog, Box, ChevronDown, ChevronRight, Zap, Cloud } from 'lucide-react';
+import { Globe, Database, Server, MessageSquare, Cog, Box, ChevronDown, ChevronRight } from 'lucide-react';
 
 interface Span {
   id: string;

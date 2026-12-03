@@ -12,7 +12,7 @@ import {
   Database,
   Cloud
 } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { CodeBlock } from '../../components/ui/code-block';
 import { cn } from '../../lib/utils';
 

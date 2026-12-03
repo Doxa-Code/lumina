@@ -25,7 +25,10 @@ export class DrizzleUserRepository implements UserRepository {
 
   async save(user: User): Promise<void> {
     const row = userToRow(user);
-    const { id: _id, createdAt: _createdAt, ...changes } = row;
+    // An existing user keeps its id and its creation date.
+    const changes: Partial<typeof row> = { ...row };
+    delete changes.id;
+    delete changes.createdAt;
     await this.db.insert(users).values(row).onConflictDoUpdate({ target: users.id, set: changes });
   }
 }

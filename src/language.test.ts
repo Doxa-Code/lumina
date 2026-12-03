@@ -72,7 +72,7 @@ describe('language', () => {
       .flatMap((file) =>
         readFileSync(file, 'utf8')
           .split('\n')
-          .flatMap((line, index) => (/[^\x00-\x7F]/.test(line) ? [`${rel(file)}:${index + 1}`] : [])),
+          .flatMap((line, index) => (/[^\p{ASCII}]/u.test(line) ? [`${rel(file)}:${index + 1}`] : [])),
       )
     expect(violations).toEqual([])
   })
@@ -80,7 +80,7 @@ describe('language', () => {
   it('names files and folders in English', () => {
     const violations = CODE_DIRS.flatMap(walk)
       .map((file) => path.basename(file))
-      .filter((name) => portugueseWords(name).length > 0 || /[^\x00-\x7F]/.test(name))
+      .filter((name) => portugueseWords(name).length > 0 || /[^\p{ASCII}]/u.test(name))
     expect([...new Set(violations)].sort()).toEqual([])
   })
 
@@ -89,7 +89,7 @@ describe('language', () => {
       .filter(isCode)
       .flatMap((file) =>
         namesIn(file)
-          .filter((name) => portugueseWords(name).length > 0 || /[^\x00-\x7F]/.test(name))
+          .filter((name) => portugueseWords(name).length > 0 || /[^\p{ASCII}]/u.test(name))
           .map((name) => `${rel(file)}: ${name}`),
       )
     expect(violations).toEqual([])

@@ -31,10 +31,11 @@ export async function sendNotification(
       case 'pagerduty':
         return await sendPagerDutyNotification(channel.config, payload);
 
-      default:
+      default: {
         // TypeScript should ensure this never happens
         const exhaustiveCheck: never = channel;
         throw new Error(`Unknown channel type: ${JSON.stringify(exhaustiveCheck)}`);
+      }
     }
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
@@ -70,7 +71,7 @@ export async function sendNotificationsWithRetry(
   payload: AlertPayload,
   maxRetries = 2
 ): Promise<NotificationResult[]> {
-  let results = await sendNotifications(channels, payload);
+  const results = await sendNotifications(channels, payload);
 
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     const failedIndices = results

@@ -1,4 +1,4 @@
-import { parseAsString, parseAsStringEnum, parseAsBoolean, parseAsInteger, useQueryStates, createSerializer } from 'nuqs';
+import { parseAsString, parseAsStringLiteral, parseAsBoolean, parseAsInteger, useQueryStates, createSerializer } from 'nuqs';
 
 export const statusOptions = ['UNSET', 'OK', 'ERROR'] as const;
 export type StatusCode = typeof statusOptions[number];
@@ -8,7 +8,7 @@ export const PAGE_SIZE = 25;
 export const tracesFiltersParsers = {
   search: parseAsString.withDefault(''),
   serviceName: parseAsString,
-  status: parseAsStringEnum<StatusCode>(statusOptions),
+  status: parseAsStringLiteral(statusOptions),
   from: parseAsString,
   to: parseAsString,
   live: parseAsBoolean.withDefault(false),
