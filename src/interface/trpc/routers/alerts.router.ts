@@ -3,7 +3,7 @@ import { Resend } from 'resend';
 import { router, projectProcedure } from '../../../server/kernel/infra/drivers/trpc/trpc.js';
 import { db } from '../../../infrastructure/database/connection.js';
 import { alertsExtended, alertHistory, alertSilences, notificationChannels, spans, logs, metrics } from '../../../infrastructure/database/schema';
-import { eq, and, desc, sql, inArray, gte, lte, count } from 'drizzle-orm';
+import { eq, and, desc, sql, inArray, gte, lte } from 'drizzle-orm';
 import { TRPCError } from '@trpc/server';
 
 // Lazy-initialized Resend client
@@ -91,7 +91,7 @@ const opsgenieConfigSchema = z.object({
 });
 
 // Function to validate channel config based on type
-function validateChannelConfig(type: string, config: Record<string, any>): { valid: boolean; error?: string } {
+function validateChannelConfig(type: string, config: Record<string, unknown>): { valid: boolean; error?: string } {
   try {
     switch (type) {
       case 'slack':
@@ -137,9 +137,9 @@ export interface EvaluationResult {
 async function evaluateAlert(
   projectId: string,
   dataSource: string,
-  queryConfig: Record<string, any>,
+  queryConfig: Record<string, unknown>,
   conditionType: string,
-  threshold: Record<string, any>
+  threshold: Record<string, unknown>
 ): Promise<EvaluationResult> {
   const now = new Date();
   const duration = threshold.duration || '5m';
@@ -163,7 +163,7 @@ async function evaluateAlert(
         ];
 
         if (serviceName) {
-          conditions.push(eq(spans.serviceName, serviceName));
+          conditions.push(eq(spans.serviceName, String(serviceName)));
         }
 
         if (queryConfig.metricType === 'error_rate') {
@@ -182,7 +182,7 @@ async function evaluateAlert(
           dataPoints = total;
         } else if (queryConfig.metricType === 'latency' || queryConfig.metricType === 'p99') {
           // Calculate latency percentile
-          const percentile = queryConfig.percentile || 99;
+          const percentile = Number(queryConfig.percentile || 99);
           const result = await db
             .select({
               percentileValue: sql<number>`percentile_cont(${percentile / 100}) within group (order by ${spans.durationMs})`,
@@ -217,11 +217,11 @@ async function evaluateAlert(
         ];
 
         if (serviceName) {
-          conditions.push(eq(logs.serviceName, serviceName));
+          conditions.push(eq(logs.serviceName, String(serviceName)));
         }
 
         if (severityNumber) {
-          conditions.push(eq(logs.severityNumber, severityNumber));
+          conditions.push(eq(logs.severityNumber, String(severityNumber)));
         }
 
         const result = await db
@@ -245,7 +245,7 @@ async function evaluateAlert(
         ];
 
         if (metricName) {
-          conditions.push(eq(metrics.metricName, metricName));
+          conditions.push(eq(metrics.metricName, String(metricName)));
         }
 
         let aggregationSql;
@@ -290,7 +290,7 @@ async function evaluateAlert(
         ];
 
         if (serviceName) {
-          conditions.push(eq(spans.serviceName, serviceName));
+          conditions.push(eq(spans.serviceName, String(serviceName)));
         }
 
         const result = await db
@@ -334,9 +334,7 @@ async function evaluateAlert(
         break;
 
       case 'change_percent':
-        // For change percent, we need historical data to compare
-        // Simplified: compare with previous period
-        const previousFrom = new Date(from.getTime() - durationMs);
+        // For change percent, we need historical data to compare with the previous period.
         // This is simplified - in production you'd run another query
         triggered = Math.abs(value) > thresholdValue;
         message = triggered
@@ -345,9 +343,8 @@ async function evaluateAlert(
         break;
 
       case 'anomaly':
-        // Simplified anomaly detection using standard deviation
+        // Simplified anomaly detection using standard deviation (3 sigma when no threshold is given)
         // In production, you'd use ML-based anomaly detection
-        const stdDevThreshold = thresholdValue || 3; // Default 3 sigma
         triggered = false; // Would need historical data to compute
         message = 'Anomaly detection evaluated';
         break;
@@ -383,8 +380,8 @@ async function evaluateAlert(
   }
 }
 
-function parseDuration(duration: string): number {
-  const match = duration.match(/^(\d+)(s|m|h|d)$/);
+function parseDuration(duration: unknown): number {
+  const match = typeof duration === 'string' ? duration.match(/^(\d+)(s|m|h|d)$/) : null;
   if (!match) return 5 * 60 * 1000; // Default 5 minutes
 
   const value = parseInt(match[1]);
@@ -421,9 +418,21 @@ export interface NotificationResult {
   timestamp: string;
 }
 
+/** The custom headers of a webhook channel, as fetch takes them; a config without a headers object adds none. */
+function webhookHeadersOf(headers: unknown): Record<string, string> {
+  if (typeof headers !== 'object' || headers === null) return {};
+  return Object.fromEntries(Object.entries(headers).map(([name, value]) => [name, String(value)]));
+}
+
+/** The recipients of an email channel: the stored list, or a single address stored as text. */
+function recipientsOf(recipients: unknown): string[] {
+  if (typeof recipients === 'string') return [recipients];
+  return Array.isArray(recipients) ? recipients.map(String) : [];
+}
+
 async function sendNotification(
   channelType: string,
-  config: Record<string, any>,
+  config: Record<string, unknown>,
   payload: NotificationPayload
 ): Promise<NotificationResult> {
   const timestamp = new Date().toISOString();
@@ -452,7 +461,7 @@ async function sendNotification(
           }],
         };
 
-        const response = await fetch(webhookUrl, {
+        const response = await fetch(String(webhookUrl), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(slackPayload),
@@ -469,7 +478,7 @@ async function sendNotification(
         const { url, method, headers, bodyTemplate } = config;
 
         let body: string;
-        if (bodyTemplate) {
+        if (typeof bodyTemplate === 'string' && bodyTemplate) {
           // Replace template variables
           body = bodyTemplate
             .replace(/\{\{alertName\}\}/g, payload.alertName)
@@ -482,11 +491,11 @@ async function sendNotification(
           body = JSON.stringify(payload);
         }
 
-        const response = await fetch(url, {
-          method: method || 'POST',
+        const response = await fetch(String(url), {
+          method: typeof method === 'string' && method ? method : 'POST',
           headers: {
             'Content-Type': 'application/json',
-            ...headers,
+            ...webhookHeadersOf(headers),
           },
           body,
         });
@@ -573,8 +582,12 @@ async function sendNotification(
       }
 
       case 'email': {
-        const { recipients, fromName, fromEmail, subject } = config;
+        const { fromName, fromEmail, subject } = config;
+        const recipients = recipientsOf(config.recipients);
         console.log('[Email Debug] Config received:', JSON.stringify(config, null, 2));
+        if (recipients.length === 0) {
+          throw new Error('Email channel without recipients');
+        }
 
         const resendClient = getResend();
         if (!resendClient) {
@@ -640,7 +653,7 @@ async function sendNotification(
         const { error } = await resendClient.emails.send({
           from: `${senderName} <${fromAddress}>`,
           to: recipients,
-          subject: subject || `[${payload.severity.toUpperCase()}] ${payload.alertName}`,
+          subject: typeof subject === 'string' && subject ? subject : `[${payload.severity.toUpperCase()}] ${payload.alertName}`,
           html: emailHtml,
         });
 
@@ -777,26 +790,25 @@ export const alertsRouter = router({
 
       const alertData = alert[0];
 
-      let history: any[] = [];
-      if (input.includeHistory) {
-        const historyRecords = await db
-          .select()
-          .from(alertHistory)
-          .where(eq(alertHistory.alertId, input.id))
-          .orderBy(desc(alertHistory.timestamp))
-          .limit(input.historyLimit);
+      const historyRecords = input.includeHistory
+        ? await db
+            .select()
+            .from(alertHistory)
+            .where(eq(alertHistory.alertId, input.id))
+            .orderBy(desc(alertHistory.timestamp))
+            .limit(input.historyLimit)
+        : [];
 
-        history = historyRecords.map((h) => ({
-          id: h.id,
-          event: h.event,
-          previousState: h.previousState,
-          newState: h.newState,
-          value: h.value ? parseFloat(h.value) : null,
-          threshold: h.threshold ? parseFloat(h.threshold) : null,
-          message: h.message,
-          timestamp: h.timestamp.toISOString(),
-        }));
-      }
+      const history = historyRecords.map((h) => ({
+        id: h.id,
+        event: h.event,
+        previousState: h.previousState,
+        newState: h.newState,
+        value: h.value ? parseFloat(h.value) : null,
+        threshold: h.threshold ? parseFloat(h.threshold) : null,
+        message: h.message,
+        timestamp: h.timestamp.toISOString(),
+      }));
 
       return {
         id: alertData.id,
@@ -926,7 +938,7 @@ export const alertsRouter = router({
         }
       }
 
-      const updateData: any = {
+      const updateData: Partial<typeof alertsExtended.$inferInsert> = {
         updatedAt: new Date(),
       };
 
@@ -1094,9 +1106,9 @@ export const alertsRouter = router({
       const evaluationResult = await evaluateAlert(
         projectId,
         alertData.dataSource,
-        alertData.queryConfig as Record<string, any>,
+        alertData.queryConfig,
         alertData.conditionType,
-        alertData.threshold as Record<string, any>
+        alertData.threshold
       );
 
       // Update alert state based on evaluation
@@ -1302,7 +1314,7 @@ export const alertsRouter = router({
         id: channel.id,
         type: channel.type,
         name: channel.name,
-        config: channel.config as Record<string, any>,
+        config: channel.config,
         enabled: channel.enabled,
         lastTestedAt: channel.lastTestedAt?.toISOString() || null,
         lastTestResult: channel.lastTestResult,
@@ -1374,7 +1386,7 @@ export const alertsRouter = router({
         });
       }
 
-      const updateData: any = {
+      const updateData: Partial<typeof notificationChannels.$inferInsert> = {
         updatedAt: new Date(),
       };
 
@@ -1495,7 +1507,7 @@ export const alertsRouter = router({
 
       const testResult = await sendNotification(
         channelData.type,
-        channelData.config as Record<string, any>,
+        channelData.config,
         testPayload
       );
 

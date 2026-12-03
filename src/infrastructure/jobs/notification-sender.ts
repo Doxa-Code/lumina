@@ -34,9 +34,21 @@ export interface NotificationResult {
   timestamp: string;
 }
 
+/** The custom headers of a webhook channel, as fetch takes them; a config without a headers object adds none. */
+function webhookHeadersOf(headers: unknown): Record<string, string> {
+  if (typeof headers !== 'object' || headers === null) return {};
+  return Object.fromEntries(Object.entries(headers).map(([name, value]) => [name, String(value)]));
+}
+
+/** The recipients of an email channel: the stored list, or a single address stored as text. */
+function recipientsOf(recipients: unknown): string[] {
+  if (typeof recipients === 'string') return [recipients];
+  return Array.isArray(recipients) ? recipients.map(String) : [];
+}
+
 export async function sendNotification(
   channelType: string,
-  config: Record<string, any>,
+  config: Record<string, unknown>,
   payload: NotificationPayload
 ): Promise<NotificationResult> {
   const timestamp = new Date().toISOString();
@@ -65,7 +77,7 @@ export async function sendNotification(
           }],
         };
 
-        const response = await fetch(webhookUrl, {
+        const response = await fetch(String(webhookUrl), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(slackPayload),
@@ -82,7 +94,7 @@ export async function sendNotification(
         const { url, method, headers, bodyTemplate } = config;
 
         let body: string;
-        if (bodyTemplate) {
+        if (typeof bodyTemplate === 'string' && bodyTemplate) {
           body = bodyTemplate
             .replace(/\{\{alertName\}\}/g, payload.alertName)
             .replace(/\{\{severity\}\}/g, payload.severity)
@@ -94,11 +106,11 @@ export async function sendNotification(
           body = JSON.stringify(payload);
         }
 
-        const response = await fetch(url, {
-          method: method || 'POST',
+        const response = await fetch(String(url), {
+          method: typeof method === 'string' && method ? method : 'POST',
           headers: {
             'Content-Type': 'application/json',
-            ...headers,
+            ...webhookHeadersOf(headers),
           },
           body,
         });
@@ -185,7 +197,11 @@ export async function sendNotification(
       }
 
       case 'email': {
-        const { recipients, fromName, fromEmail, subject } = config;
+        const { fromName, fromEmail, subject } = config;
+        const recipients = recipientsOf(config.recipients);
+        if (recipients.length === 0) {
+          throw new Error('Email channel without recipients');
+        }
 
         const resendClient = getResend();
         if (!resendClient) {
@@ -256,7 +272,7 @@ export async function sendNotification(
         const { error } = await resendClient.emails.send({
           from: `${senderName} <${fromAddress}>`,
           to: recipients,
-          subject: subject || `[${payload.severity.toUpperCase()}] ${payload.alertName}`,
+          subject: typeof subject === 'string' && subject ? subject : `[${payload.severity.toUpperCase()}] ${payload.alertName}`,
           html: emailHtml,
         });
 

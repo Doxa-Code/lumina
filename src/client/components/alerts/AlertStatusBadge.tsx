@@ -1,4 +1,4 @@
-import { CheckCircle, XCircle, Bell, BellOff, Clock } from 'lucide-react';
+import { CheckCircle, XCircle, BellOff, Clock } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 export type AlertState = 'ok' | 'firing' | 'silenced' | 'pending';

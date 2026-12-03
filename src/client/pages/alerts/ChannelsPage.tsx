@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
-import { Plus, Edit, Trash2, Send, Mail, MessageSquare, Webhook, AlertCircle } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
+import { useState } from 'react';
+import { Plus, Edit, Trash2, Send, Mail, MessageSquare, Webhook, AlertCircle, BellRing } from 'lucide-react';
+import { Card, CardContent } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
@@ -8,18 +8,25 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { ConfirmDialog } from '../../components/ui/confirm-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
 import { trpc } from '../../lib/trpc';
+import { fieldTextOf } from '../../lib/field-text';
 import { useProjectStore } from '../../stores/projectStore';
 import { useToast } from '../../hooks/useToast';
+import {
+  editableConfigOf,
+  storedConfigOf,
+  type Channel,
+  type ChannelFormData,
+  type ChannelType,
+} from './channel-config';
 
-type ChannelType = 'slack' | 'email' | 'webhook' | 'pagerduty';
-
-interface Channel {
-  id: string;
+interface ConfigField {
   name: string;
-  type: ChannelType;
-  config: Record<string, any>;
-  enabled: boolean;
-  createdAt: string;
+  label: string;
+  type: string;
+  placeholder: string;
+  required: boolean;
+  /** The choices of a field of type `select`. */
+  options?: ReadonlyArray<{ value: string; label: string }>;
 }
 
 const CHANNEL_TYPES: Record<
@@ -28,13 +35,7 @@ const CHANNEL_TYPES: Record<
     label: string;
     icon: typeof Mail;
     description: string;
-    configFields: Array<{
-      name: string;
-      label: string;
-      type: string;
-      placeholder: string;
-      required: boolean;
-    }>;
+    configFields: ConfigField[];
   }
 > = {
   slack: {
@@ -118,67 +119,89 @@ const CHANNEL_TYPES: Record<
         type: 'select',
         placeholder: 'error',
         required: false,
+        options: [
+          { value: 'critical', label: 'Critical' },
+          { value: 'error', label: 'Error' },
+          { value: 'warning', label: 'Warning' },
+          { value: 'info', label: 'Info' },
+        ],
+      },
+    ],
+  },
+  opsgenie: {
+    label: 'Opsgenie',
+    icon: BellRing,
+    description: 'Create alerts in Opsgenie',
+    configFields: [
+      {
+        name: 'apiKey',
+        label: 'API Key',
+        type: 'password',
+        placeholder: 'Your Opsgenie API key',
+        required: true,
+      },
+      {
+        name: 'region',
+        label: 'Region',
+        type: 'select',
+        placeholder: 'us',
+        required: false,
+        options: [
+          { value: 'us', label: 'US' },
+          { value: 'eu', label: 'EU' },
+        ],
+      },
+      {
+        name: 'priority',
+        label: 'Default Priority',
+        type: 'select',
+        placeholder: 'P3',
+        required: false,
+        options: ['P1', 'P2', 'P3', 'P4', 'P5'].map((priority) => ({ value: priority, label: priority })),
       },
     ],
   },
 };
+
+const CHANNEL_TYPE_NAMES = Object.keys(CHANNEL_TYPES).filter((name): name is ChannelType => name in CHANNEL_TYPES);
+
+const EMPTY_CHANNEL_FORM: ChannelFormData = { name: '', type: 'slack', config: {}, enabled: true };
+
+/** The form that edits a channel, filled from what the channel holds. */
+function channelFormOf(channel: Channel): ChannelFormData {
+  return {
+    name: channel.name,
+    type: channel.type,
+    config: editableConfigOf(channel.type, channel.config),
+    enabled: channel.enabled,
+  };
+}
 
 function CreateChannelDialog({
   editChannel,
   onSubmit,
 }: {
   editChannel?: Channel | null;
-  onSubmit: (channel: Partial<Channel>) => void | Promise<void>;
+  onSubmit: (channel: ChannelFormData) => void | Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [selectedType, setSelectedType] = useState<ChannelType>(
-    editChannel?.type || 'slack'
+  const [formData, setFormData] = useState<ChannelFormData>(
+    editChannel ? channelFormOf(editChannel) : EMPTY_CHANNEL_FORM
   );
 
-  // Transform config for editing (convert arrays back to strings for form inputs)
-  const getInitialConfig = () => {
-    if (!editChannel?.config) return {};
-    const config = { ...editChannel.config };
-
-    // Convert recipients array to comma-separated string for email channels
-    if (editChannel.type === 'email' && Array.isArray(config.recipients)) {
-      config.recipients = config.recipients.join(', ');
-    }
-
-    // Convert headers object to JSON string for webhook channels
-    if (editChannel.type === 'webhook' && typeof config.headers === 'object') {
-      config.headers = JSON.stringify(config.headers, null, 2);
-    }
-
-    return config;
+  const handleOpenChange = (nextOpen: boolean) => {
+    // An edit always starts from what the channel holds now, also after an edit that was cancelled.
+    if (nextOpen && editChannel) setFormData(channelFormOf(editChannel));
+    setOpen(nextOpen);
   };
 
-  const [formData, setFormData] = useState({
-    name: editChannel?.name || '',
-    type: editChannel?.type || 'slack',
-    config: getInitialConfig(),
-    enabled: editChannel?.enabled !== false,
-  });
-
-  // Reset form when dialog opens for editing
-  useEffect(() => {
-    if (open && editChannel) {
-      setSelectedType(editChannel.type);
-      setFormData({
-        name: editChannel.name,
-        type: editChannel.type,
-        config: getInitialConfig(),
-        enabled: editChannel.enabled !== false,
-      });
-    }
-  }, [open, editChannel]);
-
+  const selectedType = formData.type;
   const typeConfig = CHANNEL_TYPES[selectedType];
 
-  const handleTypeChange = (type: ChannelType) => {
-    setSelectedType(type);
-    setFormData((prev) => ({ ...prev, type, config: {} }));
+  const handleTypeChange = (value: string) => {
+    const type = CHANNEL_TYPE_NAMES.find((name) => name === value);
+    if (type) setFormData((prev) => ({ ...prev, type, config: {} }));
   };
 
   const handleConfigChange = (field: string, value: string) => {
@@ -192,35 +215,10 @@ function CreateChannelDialog({
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      // Transform config based on channel type
-      let transformedConfig = { ...formData.config };
-
-      if (selectedType === 'email' && typeof transformedConfig.recipients === 'string') {
-        // Convert comma-separated string to array of trimmed emails
-        transformedConfig.recipients = transformedConfig.recipients
-          .split(',')
-          .map((email: string) => email.trim())
-          .filter((email: string) => email.length > 0);
-      }
-
-      if (selectedType === 'webhook' && typeof transformedConfig.headers === 'string') {
-        // Parse JSON headers if provided as string
-        try {
-          transformedConfig.headers = transformedConfig.headers
-            ? JSON.parse(transformedConfig.headers)
-            : undefined;
-        } catch {
-          // Keep as undefined if invalid JSON
-          transformedConfig.headers = undefined;
-        }
-      }
-
-      const submitData = { ...formData, config: transformedConfig };
-      console.log('[CreateChannelDialog] Submitting:', JSON.stringify(submitData, null, 2));
-      await onSubmit(submitData);
+      await onSubmit({ ...formData, config: storedConfigOf(selectedType, formData.config) });
       setOpen(false);
       if (!editChannel) {
-        setFormData({ name: '', type: 'slack', config: {}, enabled: true });
+        setFormData(EMPTY_CHANNEL_FORM);
       }
     } finally {
       setIsSubmitting(false);
@@ -228,7 +226,7 @@ function CreateChannelDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         {editChannel ? (
           <Button variant="outline" size="sm">
@@ -263,12 +261,14 @@ function CreateChannelDialog({
 
             <div className="space-y-2">
               <Label htmlFor="type">Channel Type</Label>
-              <Select value={selectedType} onValueChange={handleTypeChange}>
+              {/* The type of an existing channel cannot be changed: its settings belong to that type */}
+              <Select value={selectedType} onValueChange={handleTypeChange} disabled={!!editChannel}>
                 <SelectTrigger id="type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {Object.entries(CHANNEL_TYPES).map(([type, config]) => {
+                  {CHANNEL_TYPE_NAMES.map((type) => {
+                    const config = CHANNEL_TYPES[type];
                     const Icon = config.icon;
                     return (
                       <SelectItem key={type} value={type}>
@@ -297,23 +297,24 @@ function CreateChannelDialog({
                       id={field.name}
                       className="w-full min-h-[80px] px-3 py-2 border rounded-md text-sm font-mono"
                       placeholder={field.placeholder}
-                      value={formData.config[field.name] || ''}
+                      value={fieldTextOf(formData.config[field.name])}
                       onChange={(e) => handleConfigChange(field.name, e.target.value)}
                       required={field.required}
                     />
                   ) : field.type === 'select' ? (
                     <Select
-                      value={formData.config[field.name] || ''}
+                      value={fieldTextOf(formData.config[field.name])}
                       onValueChange={(value) => handleConfigChange(field.name, value)}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger id={field.name}>
                         <SelectValue placeholder={field.placeholder} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="critical">Critical</SelectItem>
-                        <SelectItem value="error">Error</SelectItem>
-                        <SelectItem value="warning">Warning</SelectItem>
-                        <SelectItem value="info">Info</SelectItem>
+                        {(field.options ?? []).map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   ) : (
@@ -321,7 +322,7 @@ function CreateChannelDialog({
                       id={field.name}
                       type={field.type}
                       placeholder={field.placeholder}
-                      value={formData.config[field.name] || ''}
+                      value={fieldTextOf(formData.config[field.name])}
                       onChange={(e) => handleConfigChange(field.name, e.target.value)}
                       required={field.required}
                     />
@@ -374,7 +375,7 @@ function ChannelCard({
   onTest,
 }: {
   channel: Channel;
-  onUpdate: (channelData: Partial<Channel> & { id: string }) => Promise<void>;
+  onUpdate: (channelData: ChannelFormData) => Promise<void>;
   onDelete: (channelId: string) => void;
   onTest: (channelId: string) => void;
 }) {
@@ -447,7 +448,7 @@ function ChannelCard({
               <Send className="h-3 w-3 mr-1" />
               {isTesting ? 'Testing...' : 'Test'}
             </Button>
-            <CreateChannelDialog editChannel={channel} onSubmit={(data) => onUpdate({ id: channel.id, ...data })} />
+            <CreateChannelDialog editChannel={channel} onSubmit={onUpdate} />
             <Button
               variant="outline"
               size="sm"
@@ -507,7 +508,7 @@ export function ChannelsPage() {
 
   const testMutation = trpc.alerts.testChannel.useMutation();
 
-  const handleCreate = async (channelData: Partial<Channel>) => {
+  const handleCreate = async (channelData: ChannelFormData) => {
     await createMutation.mutateAsync(channelData);
   };
 
@@ -540,8 +541,9 @@ export function ChannelsPage() {
         <CreateChannelDialog onSubmit={handleCreate} />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        {Object.entries(CHANNEL_TYPES).map(([type, config]) => {
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+        {CHANNEL_TYPE_NAMES.map((type) => {
+          const config = CHANNEL_TYPES[type];
           const Icon = config.icon;
           const count = channels?.filter((c) => c.type === type).length || 0;
           return (
@@ -604,8 +606,9 @@ export function ChannelsPage() {
             <ChannelCard
               key={channel.id}
               channel={channel}
-              onUpdate={async (data) => {
-                await updateMutation.mutateAsync(data);
+              onUpdate={async ({ name, config, enabled }) => {
+                // The type is not sent: the API does not change the type of a channel.
+                await updateMutation.mutateAsync({ id: channel.id, name, config, enabled });
               }}
               onDelete={handleDelete}
               onTest={handleTest}

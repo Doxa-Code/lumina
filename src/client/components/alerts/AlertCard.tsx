@@ -1,35 +1,21 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, Edit, Trash2, BellOff, Bell, Clock } from 'lucide-react';
+import { AlertTriangle, Trash2, BellOff, Bell, Clock } from 'lucide-react';
 import { Card, CardContent } from '../ui/card';
 import { Button } from '../ui/button';
 import { ConfirmDialog } from '../ui/confirm-dialog';
-import { AlertStatusBadge, type AlertState } from './AlertStatusBadge';
+import { AlertStatusBadge } from './AlertStatusBadge';
+import type { AlertSeverity, AlertSummary } from './alert-form';
 import { timeAgo } from '../../lib/utils';
 
-export interface Alert {
-  id: string;
-  name: string;
-  state: AlertState;
-  severity: 'critical' | 'warning' | 'info';
-  description?: string;
-  lastTriggered?: string;
-  enabled: boolean;
-  query?: string;
-  threshold?: number;
-  channel?: string;
-}
-
 interface AlertCardProps {
-  alert: Alert;
-  onEdit?: (alert: Alert) => void;
+  alert: AlertSummary;
   onDelete?: (alertId: string) => void;
   onToggleEnabled?: (alertId: string, enabled: boolean) => void;
-  onSilence?: (alertId: string) => void;
 }
 
 const SEVERITY_CONFIG: Record<
-  Alert['severity'],
+  AlertSeverity,
   { bgClass: string; textClass: string; icon: typeof AlertTriangle }
 > = {
   critical: {
@@ -51,10 +37,8 @@ const SEVERITY_CONFIG: Record<
 
 export function AlertCard({
   alert,
-  onEdit,
   onDelete,
   onToggleEnabled,
-  onSilence,
 }: AlertCardProps) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -105,61 +89,15 @@ export function AlertCard({
               <SeverityIcon className="h-3 w-3" />
               {alert.severity.toUpperCase()}
             </span>
-            {alert.lastTriggered && (
+            {alert.lastTriggeredAt && (
               <span className="flex items-center gap-1">
                 <Clock className="h-3 w-3" />
-                Last triggered {timeAgo(alert.lastTriggered)}
+                Last triggered {timeAgo(alert.lastTriggeredAt)}
               </span>
             )}
           </div>
 
-          {(alert.query || alert.threshold !== undefined || alert.channel) && (
-            <div className="pt-3 border-t space-y-1 text-xs">
-              {alert.query && (
-                <div className="flex gap-2">
-                  <span className="text-muted-foreground">Query:</span>
-                  <code className="font-mono text-xs bg-muted px-1 rounded truncate">
-                    {alert.query}
-                  </code>
-                </div>
-              )}
-              {alert.threshold !== undefined && (
-                <div className="flex gap-2">
-                  <span className="text-muted-foreground">Threshold:</span>
-                  <span className="font-mono">{alert.threshold}</span>
-                </div>
-              )}
-              {alert.channel && (
-                <div className="flex gap-2">
-                  <span className="text-muted-foreground">Channel:</span>
-                  <span>{alert.channel}</span>
-                </div>
-              )}
-            </div>
-          )}
-
           <div className="flex items-center gap-2 pt-2">
-            {onEdit && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => onEdit(alert)}
-                className="flex-1"
-              >
-                <Edit className="h-3 w-3 mr-1" />
-                Edit
-              </Button>
-            )}
-            {onSilence && alert.state === 'firing' && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => onSilence(alert.id)}
-              >
-                <BellOff className="h-3 w-3 mr-1" />
-                Silence
-              </Button>
-            )}
             {onToggleEnabled && (
               <Button
                 variant="outline"

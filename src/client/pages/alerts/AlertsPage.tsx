@@ -5,13 +5,12 @@ import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { trpc } from '../../lib/trpc';
 import { useProjectStore } from '../../stores/projectStore';
-import { AlertCard, type Alert } from '../../components/alerts/AlertCard';
+import { AlertCard } from '../../components/alerts/AlertCard';
 import { CreateAlertDialog } from '../../components/alerts/CreateAlertDialog';
-import type { AlertState } from '../../components/alerts/AlertStatusBadge';
-import type { AlertFormData } from '../../components/alerts/CreateAlertDialog';
+import { newAlertOf, type AlertForm, type AlertSeverity, type AlertState } from '../../components/alerts/alert-form';
 
 type StateFilter = 'all' | AlertState;
-type SeverityFilter = 'all' | Alert['severity'];
+type SeverityFilter = 'all' | AlertSeverity;
 
 export function AlertsPage() {
   const { currentProject } = useProjectStore();
@@ -32,24 +31,17 @@ export function AlertsPage() {
   );
 
   // Fetch stats for overview cards
-  const { data: stats } = trpc.alerts.stats.useQuery(undefined, {
+  const { data: stats } = trpc.alerts.stats.useQuery({}, {
     enabled: !!currentProject,
   });
 
   // Fetch available channels
-  const { data: channels } = trpc.alerts.listChannels.useQuery(undefined, {
+  const { data: channels } = trpc.alerts.listChannels.useQuery({}, {
     enabled: !!currentProject,
   });
 
   // Mutations
   const createMutation = trpc.alerts.create.useMutation({
-    onSuccess: () => {
-      utils.alerts.list.invalidate();
-      utils.alerts.stats.invalidate();
-    },
-  });
-
-  const updateMutation = trpc.alerts.update.useMutation({
     onSuccess: () => {
       utils.alerts.list.invalidate();
       utils.alerts.stats.invalidate();
@@ -77,15 +69,8 @@ export function AlertsPage() {
     },
   });
 
-  const silenceMutation = trpc.alerts.silence.useMutation({
-    onSuccess: () => {
-      utils.alerts.list.invalidate();
-      utils.alerts.stats.invalidate();
-    },
-  });
-
-  const handleCreate = async (alertData: AlertFormData) => {
-    await createMutation.mutateAsync(alertData);
+  const handleCreate = async (form: AlertForm) => {
+    await createMutation.mutateAsync(newAlertOf(form));
   };
 
   const handleDelete = async (alertId: string) => {
@@ -100,10 +85,6 @@ export function AlertsPage() {
     }
   };
 
-  const handleSilence = async (alertId: string) => {
-    await silenceMutation.mutateAsync({ id: alertId });
-  };
-
   const filteredAlerts = alerts || [];
 
   if (!currentProject) {
@@ -114,10 +95,10 @@ export function AlertsPage() {
     );
   }
 
-  const firingCount = stats?.firing || 0;
-  const totalAlerts = stats?.total || 0;
-  const silencedCount = stats?.silenced || 0;
-  const okCount = stats?.ok || 0;
+  const firingCount = stats?.byState.firing ?? 0;
+  const totalAlerts = stats?.byState.total ?? 0;
+  const silencedCount = stats?.byState.silenced ?? 0;
+  const okCount = stats?.byState.ok ?? 0;
 
   return (
     <div className="space-y-6">
@@ -286,7 +267,6 @@ export function AlertsPage() {
               alert={alert}
               onDelete={handleDelete}
               onToggleEnabled={handleToggleEnabled}
-              onSilence={handleSilence}
             />
           ))}
         </div>

@@ -10,6 +10,10 @@ import {
 } from '../database/schema/index.js';
 import { sendNotification, type NotificationPayload } from './notification-sender.js';
 
+type Alert = typeof alertsExtended.$inferSelect;
+/** An alert's query is stored as received: each evaluation reads the keys it knows. */
+type QueryConfig = Alert['queryConfig'];
+
 interface AlertEvaluationResult {
   alertId: string;
   triggered: boolean;
@@ -54,13 +58,12 @@ export async function evaluateAlerts(): Promise<void> {
   }
 }
 
-async function evaluateAlert(alert: any): Promise<AlertEvaluationResult> {
+async function evaluateAlert(alert: Alert): Promise<AlertEvaluationResult> {
   const { queryConfig, conditionType, threshold: thresholdConfig } = alert;
 
   // Extract evaluation parameters
-  const thresholdValue = thresholdConfig.value || 0;
+  const thresholdValue = Number(thresholdConfig.value || 0);
   const duration = thresholdConfig.duration || '5m';
-  const evaluationPeriod = thresholdConfig.evaluationPeriod || '1m';
 
   // Calculate time range
   const durationMs = parseDuration(duration);
@@ -123,16 +126,16 @@ async function evaluateAlert(alert: any): Promise<AlertEvaluationResult> {
       triggered = currentValue < thresholdValue;
       break;
 
-    case 'change_percent':
-      const previousValue = await getPreviousValue(alert, startTime);
+    case 'change_percent': {
+      const previousValue = await getPreviousValue();
       const changePercent =
         previousValue > 0 ? ((currentValue - previousValue) / previousValue) * 100 : 0;
       triggered = Math.abs(changePercent) > thresholdValue;
       break;
+    }
 
     case 'anomaly':
-      const isAnomaly = await detectAnomalyForAlert(alert, currentValue);
-      triggered = isAnomaly;
+      triggered = await detectAnomalyForAlert(currentValue);
       break;
 
     case 'absence':
@@ -156,11 +159,14 @@ async function evaluateAlert(alert: any): Promise<AlertEvaluationResult> {
 
 async function evaluateMetricAlert(
   projectId: string,
-  queryConfig: any,
+  queryConfig: QueryConfig,
   startTime: Date,
   endTime: Date
 ): Promise<number> {
-  const { metricName, aggregation = 'avg', filters = {} } = queryConfig;
+  const { metricName, aggregation = 'avg' } = queryConfig;
+  if (typeof metricName !== 'string') {
+    throw new Error('Metric alert without a metric name');
+  }
 
   const result = await db
     .select({
@@ -190,11 +196,12 @@ async function evaluateMetricAlert(
 
 async function evaluateTraceAlert(
   projectId: string,
-  queryConfig: any,
+  queryConfig: QueryConfig,
   startTime: Date,
   endTime: Date
 ): Promise<number> {
-  const { metric = 'error_rate', service, filters = {} } = queryConfig;
+  const { metric = 'error_rate' } = queryConfig;
+  const service = serviceOf(queryConfig);
 
   if (metric === 'error_rate') {
     const result = await db
@@ -241,11 +248,12 @@ async function evaluateTraceAlert(
 
 async function evaluateLogAlert(
   projectId: string,
-  queryConfig: any,
+  queryConfig: QueryConfig,
   startTime: Date,
   endTime: Date
 ): Promise<number> {
-  const { severity, pattern, service } = queryConfig;
+  const { severity, pattern } = queryConfig;
+  const service = serviceOf(queryConfig);
 
   const conditions = [
     eq(logs.projectId, projectId),
@@ -254,7 +262,7 @@ async function evaluateLogAlert(
   ];
 
   if (severity) {
-    conditions.push(eq(logs.severityText, severity));
+    conditions.push(eq(logs.severityText, String(severity)));
   }
 
   if (service) {
@@ -277,11 +285,11 @@ async function evaluateLogAlert(
 
 async function evaluateErrorAlert(
   projectId: string,
-  queryConfig: any,
+  queryConfig: QueryConfig,
   startTime: Date,
   endTime: Date
 ): Promise<number> {
-  const { service } = queryConfig;
+  const service = serviceOf(queryConfig);
 
   const result = await db
     .select({
@@ -301,8 +309,13 @@ async function evaluateErrorAlert(
   return result[0]?.count || 0;
 }
 
+/** The service an alert is limited to, or undefined when it reads every service. */
+function serviceOf(queryConfig: QueryConfig): string | undefined {
+  return queryConfig.service ? String(queryConfig.service) : undefined;
+}
+
 async function updateAlertState(
-  alert: any,
+  alert: Alert,
   result: AlertEvaluationResult
 ): Promise<void> {
   const now = new Date();
@@ -330,7 +343,7 @@ async function updateAlertState(
   }
 
   // Update alert state
-  const updates: any = {
+  const updates: Partial<typeof alertsExtended.$inferInsert> = {
     lastEvaluatedAt: now,
     state: newState,
   };
@@ -372,10 +385,10 @@ async function updateAlertState(
 }
 
 async function sendAlertNotifications(
-  alert: any,
+  alert: Alert,
   result: AlertEvaluationResult
 ): Promise<void> {
-  const channelIds = alert.notificationChannelIds as string[];
+  const channelIds = alert.notificationChannelIds;
 
   if (!channelIds || channelIds.length === 0) {
     console.log(`[AlertEngine] No notification channels configured for alert ${alert.name}`);
@@ -419,7 +432,7 @@ async function sendAlertNotifications(
       try {
         const notificationResult = await sendNotification(
           channel.type,
-          channel.config as Record<string, any>,
+          channel.config,
           payload
         );
 
@@ -444,20 +457,17 @@ async function sendAlertNotifications(
   );
 }
 
-async function getPreviousValue(alert: any, startTime: Date): Promise<number> {
-  // Get the value from the previous evaluation period
-  const duration = parseDuration(alert.threshold.duration || '5m');
-  const previousStartTime = new Date(startTime.getTime() - duration);
-
+async function getPreviousValue(): Promise<number> {
+  // The value from the previous evaluation period.
   // This is a simplified implementation
   // In production, you might want to store historical values
   return 0;
 }
 
-async function detectAnomalyForAlert(alert: any, currentValue: number): Promise<boolean> {
+async function detectAnomalyForAlert(currentValue: number): Promise<boolean> {
   // Simple Z-score based anomaly detection
   // In production, this should use more sophisticated algorithms
-  const historicalValues = await getHistoricalValues(alert);
+  const historicalValues = await getHistoricalValues();
 
   if (historicalValues.length < 10) {
     return false; // Not enough data
@@ -475,14 +485,14 @@ async function detectAnomalyForAlert(alert: any, currentValue: number): Promise<
   return zScore > 3;
 }
 
-async function getHistoricalValues(alert: any): Promise<number[]> {
+async function getHistoricalValues(): Promise<number[]> {
   // Get last 24 hours of data
   // This is a simplified implementation
   return [];
 }
 
-function parseDuration(duration: string): number {
-  const match = duration.match(/^(\d+)([smhd])$/);
+function parseDuration(duration: unknown): number {
+  const match = typeof duration === 'string' ? duration.match(/^(\d+)([smhd])$/) : null;
   if (!match) {
     throw new Error(`Invalid duration format: ${duration}`);
   }

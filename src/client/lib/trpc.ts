@@ -1,9 +1,14 @@
 import { createTRPCReact } from '@trpc/react-query';
 import { httpBatchLink } from '@trpc/client';
 import superjson from 'superjson';
+import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '../../server/router.js';
 
 export const trpc = createTRPCReact<AppRouter>();
+
+/** What each procedure receives and answers, so a screen names the API's types instead of copying them. */
+export type RouterInputs = inferRouterInputs<AppRouter>;
+export type RouterOutputs = inferRouterOutputs<AppRouter>;
 
 export function createTRPCClient(getProjectId: () => string | null) {
   return trpc.createClient({

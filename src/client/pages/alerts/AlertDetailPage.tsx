@@ -6,6 +6,7 @@ import {
   Trash2,
   BellOff,
   Bell,
+  CheckCircle,
   Clock,
   AlertTriangle,
   TrendingUp,
@@ -18,40 +19,36 @@ import { trpc } from '../../lib/trpc';
 import { useProjectStore } from '../../stores/projectStore';
 import { AlertStatusBadge } from '../../components/alerts/AlertStatusBadge';
 import { CreateAlertDialog } from '../../components/alerts/CreateAlertDialog';
+import { alertChangesOf, type AlertDetails, type AlertForm, type AlertSeverity } from '../../components/alerts/alert-form';
+import { channelNamesOf, queryTextOf, thresholdTextOf } from '../../components/alerts/alert-text';
 import { timeAgo } from '../../lib/utils';
 
-interface AlertEvent {
-  id: string;
-  timestamp: string;
-  state: 'triggered' | 'resolved' | 'silenced';
-  value?: number;
-  message?: string;
-}
+type AlertEvent = AlertDetails['history'][number];
+
+const SEVERITY_COLORS: Record<AlertSeverity, string> = {
+  critical: 'text-red-500',
+  warning: 'text-yellow-500',
+  info: 'text-blue-500',
+};
+
+const EVENT_STYLES: Record<AlertEvent['event'], { icon: typeof AlertTriangle; boxClass: string; iconClass: string }> = {
+  triggered: { icon: AlertTriangle, boxClass: 'bg-red-500/10', iconClass: 'text-red-500' },
+  resolved: { icon: TrendingUp, boxClass: 'bg-green-500/10', iconClass: 'text-green-500' },
+  acknowledged: { icon: CheckCircle, boxClass: 'bg-blue-500/10', iconClass: 'text-blue-500' },
+  silenced: { icon: BellOff, boxClass: 'bg-gray-500/10', iconClass: 'text-gray-500' },
+};
 
 export function AlertDetailPage() {
   const { alertId } = useParams<{ alertId: string }>();
   const navigate = useNavigate();
   const { currentProject } = useProjectStore();
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
   const utils = trpc.useUtils();
 
-  // Fetch alert details
+  // Fetch alert details, with the history of its events
   const { data: alert, isLoading } = trpc.alerts.get.useQuery(
     { id: alertId! },
-    { enabled: !!currentProject && !!alertId }
-  );
-
-  // Fetch alert event history
-  const { data: events } = trpc.alerts.events.useQuery(
-    { alertId: alertId! },
-    { enabled: !!currentProject && !!alertId }
-  );
-
-  // Fetch related insights
-  const { data: insights } = trpc.alerts.insights.useQuery(
-    { alertId: alertId! },
     { enabled: !!currentProject && !!alertId }
   );
 
@@ -61,13 +58,15 @@ export function AlertDetailPage() {
   });
 
   // Mutations
-  const updateMutation = trpc.alerts.update.useMutation({
-    onSuccess: () => {
-      utils.alerts.get.invalidate({ id: alertId });
-      utils.alerts.list.invalidate();
-      setIsEditDialogOpen(false);
-    },
-  });
+  const refreshAlert = () => {
+    utils.alerts.get.invalidate({ id: alertId });
+    utils.alerts.list.invalidate();
+    utils.alerts.stats.invalidate();
+  };
+
+  const updateMutation = trpc.alerts.update.useMutation({ onSuccess: refreshAlert });
+  const enableMutation = trpc.alerts.enable.useMutation({ onSuccess: refreshAlert });
+  const disableMutation = trpc.alerts.disable.useMutation({ onSuccess: refreshAlert });
 
   const deleteMutation = trpc.alerts.delete.useMutation({
     onSuccess: () => {
@@ -75,29 +74,8 @@ export function AlertDetailPage() {
     },
   });
 
-  const toggleEnabledMutation = trpc.alerts.toggleEnabled.useMutation({
-    onSuccess: () => {
-      utils.alerts.get.invalidate({ id: alertId });
-    },
-  });
-
-  const handleUpdate = async (alertData: any) => {
-    await updateMutation.mutateAsync({
-      id: alertId!,
-      ...alertData,
-    });
-  };
-
   const handleDelete = async () => {
     await deleteMutation.mutateAsync({ id: alertId! });
-  };
-
-  const handleToggleEnabled = async () => {
-    if (!alert) return;
-    await toggleEnabledMutation.mutateAsync({
-      id: alertId!,
-      enabled: !alert.enabled,
-    });
   };
 
   if (!currentProject) {
@@ -152,11 +130,17 @@ export function AlertDetailPage() {
     );
   }
 
-  const severityColors = {
-    critical: 'text-red-500',
-    warning: 'text-yellow-500',
-    info: 'text-blue-500',
+  const handleUpdate = async (form: AlertForm) => {
+    await updateMutation.mutateAsync(alertChangesOf(alert, form));
   };
+
+  const handleToggleEnabled = async () => {
+    const toggle = alert.enabled ? disableMutation : enableMutation;
+    await toggle.mutateAsync({ id: alert.id });
+  };
+
+  const isToggling = enableMutation.isPending || disableMutation.isPending;
+  const channelNames = channelNamesOf(alert.notificationChannelIds, channels ?? []);
 
   return (
     <div className="space-y-6">
@@ -183,7 +167,7 @@ export function AlertDetailPage() {
           </div>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={handleToggleEnabled}>
+          <Button variant="outline" onClick={handleToggleEnabled} disabled={isToggling}>
             {alert.enabled ? (
               <>
                 <BellOff className="h-4 w-4 mr-2" />
@@ -197,7 +181,7 @@ export function AlertDetailPage() {
             )}
           </Button>
           <CreateAlertDialog
-            channels={channels?.map((c) => c.name) || []}
+            channels={channels?.map((c) => ({ id: c.id, name: c.name, type: c.type })) || []}
             onSubmit={handleUpdate}
             editAlert={alert}
             trigger={
@@ -229,7 +213,7 @@ export function AlertDetailPage() {
           <CardContent className="pt-6">
             <div className="space-y-1">
               <div className="text-sm text-muted-foreground">Severity</div>
-              <div className={`text-xl font-semibold ${severityColors[alert.severity]}`}>
+              <div className={`text-xl font-semibold ${SEVERITY_COLORS[alert.severity]}`}>
                 {alert.severity.toUpperCase()}
               </div>
             </div>
@@ -239,7 +223,7 @@ export function AlertDetailPage() {
           <CardContent className="pt-6">
             <div className="space-y-1">
               <div className="text-sm text-muted-foreground">Threshold</div>
-              <div className="text-xl font-semibold">{alert.threshold}</div>
+              <div className="text-xl font-semibold">{thresholdTextOf(alert)}</div>
             </div>
           </CardContent>
         </Card>
@@ -248,7 +232,7 @@ export function AlertDetailPage() {
             <div className="space-y-1">
               <div className="text-sm text-muted-foreground">Last Triggered</div>
               <div className="text-xl font-semibold">
-                {alert.lastTriggered ? timeAgo(alert.lastTriggered) : 'Never'}
+                {alert.lastTriggeredAt ? timeAgo(alert.lastTriggeredAt) : 'Never'}
               </div>
             </div>
           </CardContent>
@@ -264,12 +248,14 @@ export function AlertDetailPage() {
             <div>
               <div className="text-sm text-muted-foreground mb-1">Query</div>
               <code className="text-sm bg-muted px-2 py-1 rounded block font-mono">
-                {alert.query || 'N/A'}
+                {queryTextOf(alert)}
               </code>
             </div>
             <div>
               <div className="text-sm text-muted-foreground mb-1">Notification Channel</div>
-              <div className="text-sm">{alert.channel || 'Not configured'}</div>
+              <div className="text-sm">
+                {channelNames.length > 0 ? channelNames.join(', ') : 'Not configured'}
+              </div>
             </div>
             <div>
               <div className="text-sm text-muted-foreground mb-1">Alert ID</div>
@@ -295,83 +281,52 @@ export function AlertDetailPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {!events || events.length === 0 ? (
+          {alert.history.length === 0 ? (
             <div className="py-8 text-center text-muted-foreground">
               <Activity className="h-8 w-8 mx-auto mb-2 opacity-50" />
               <p className="text-sm">No events recorded yet</p>
             </div>
           ) : (
             <div className="space-y-3">
-              {events.map((event) => (
-                <div
-                  key={event.id}
-                  className="flex items-start gap-4 p-3 rounded border hover:bg-muted/50 transition-colors"
-                >
-                  <div className="flex-shrink-0">
-                    {event.state === 'triggered' && (
-                      <div className="p-2 bg-red-500/10 rounded">
-                        <AlertTriangle className="h-4 w-4 text-red-500" />
+              {alert.history.map((event) => {
+                const style = EVENT_STYLES[event.event];
+                const EventIcon = style.icon;
+
+                return (
+                  <div
+                    key={event.id}
+                    className="flex items-start gap-4 p-3 rounded border hover:bg-muted/50 transition-colors"
+                  >
+                    <div className="flex-shrink-0">
+                      <div className={`p-2 rounded ${style.boxClass}`}>
+                        <EventIcon className={`h-4 w-4 ${style.iconClass}`} />
                       </div>
-                    )}
-                    {event.state === 'resolved' && (
-                      <div className="p-2 bg-green-500/10 rounded">
-                        <TrendingUp className="h-4 w-4 text-green-500" />
-                      </div>
-                    )}
-                    {event.state === 'silenced' && (
-                      <div className="p-2 bg-gray-500/10 rounded">
-                        <BellOff className="h-4 w-4 text-gray-500" />
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="font-medium text-sm capitalize">
-                        {event.state}
-                      </span>
-                      {event.value !== undefined && (
-                        <span className="text-xs text-muted-foreground">
-                          Value: {event.value}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="font-medium text-sm capitalize">
+                          {event.event}
                         </span>
+                        {event.value !== null && (
+                          <span className="text-xs text-muted-foreground">
+                            Value: {event.value}
+                          </span>
+                        )}
+                      </div>
+                      {event.message && (
+                        <p className="text-sm text-muted-foreground">{event.message}</p>
                       )}
                     </div>
-                    {event.message && (
-                      <p className="text-sm text-muted-foreground">{event.message}</p>
-                    )}
+                    <div className="text-xs text-muted-foreground whitespace-nowrap">
+                      {timeAgo(event.timestamp)}
+                    </div>
                   </div>
-                  <div className="text-xs text-muted-foreground whitespace-nowrap">
-                    {timeAgo(event.timestamp)}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </CardContent>
       </Card>
-
-      {insights && insights.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <TrendingUp className="h-5 w-5" />
-              Related Insights
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              {insights.map((insight: any) => (
-                <div
-                  key={insight.id}
-                  className="p-3 rounded border hover:bg-muted/50 transition-colors"
-                >
-                  <div className="font-medium text-sm mb-1">{insight.title}</div>
-                  <p className="text-sm text-muted-foreground">{insight.description}</p>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
     </div>
   );
 }

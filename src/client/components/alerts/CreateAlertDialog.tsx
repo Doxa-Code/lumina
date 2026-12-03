@@ -5,6 +5,17 @@ import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Plus, Info } from 'lucide-react';
+import {
+  CONDITION_OPTIONS,
+  DATA_SOURCE_OPTIONS,
+  EMPTY_ALERT_FORM,
+  SEVERITY_OPTIONS,
+  alertFormOf,
+  optionValueOf,
+  type AlertForm,
+  type AlertSeverity,
+  type EditableAlert,
+} from './alert-form';
 
 interface Channel {
   id: string;
@@ -14,86 +25,53 @@ interface Channel {
 
 interface CreateAlertDialogProps {
   channels?: Channel[];
-  onSubmit: (alert: AlertFormData) => void | Promise<void>;
+  /** When given, the dialog edits this alert instead of creating one. */
+  editAlert?: EditableAlert;
+  onSubmit: (form: AlertForm) => void | Promise<void>;
   trigger?: React.ReactNode;
 }
 
-export interface AlertFormData {
-  name: string;
-  description?: string;
-  dataSource: 'metric' | 'trace' | 'log' | 'error';
-  queryConfig: Record<string, any>;
-  conditionType: 'above' | 'below' | 'change_percent' | 'anomaly' | 'absence';
-  threshold: { value: number; duration?: string };
-  severity: 'info' | 'warning' | 'critical';
-  notificationChannelIds: string[];
-  enabled: boolean;
-}
+const SEVERITY_DOT: Record<AlertSeverity, string> = {
+  critical: 'bg-red-500',
+  warning: 'bg-yellow-500',
+  info: 'bg-blue-500',
+};
 
 export function CreateAlertDialog({
   channels = [],
+  editAlert,
   onSubmit,
   trigger,
 }: CreateAlertDialogProps) {
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [formData, setFormData] = useState({
-    name: '',
-    description: '',
-    dataSource: 'trace' as const,
-    metricName: '',
-    serviceName: '',
-    conditionType: 'above' as const,
-    thresholdValue: 100,
-    severity: 'warning' as const,
-    channelId: '',
-    enabled: true,
-  });
+  const [formData, setFormData] = useState<AlertForm>(editAlert ? alertFormOf(editAlert) : EMPTY_ALERT_FORM);
+  const isEditing = editAlert !== undefined;
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    // An edit always starts from what the alert holds now, also after an edit that was cancelled.
+    if (nextOpen && editAlert) setFormData(alertFormOf(editAlert));
+    setOpen(nextOpen);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      const alertData: AlertFormData = {
-        name: formData.name,
-        description: formData.description || undefined,
-        dataSource: formData.dataSource,
-        queryConfig: {
-          metricName: formData.metricName || undefined,
-          serviceName: formData.serviceName || undefined,
-        },
-        conditionType: formData.conditionType,
-        threshold: {
-          value: formData.thresholdValue,
-          duration: '5m',
-        },
-        severity: formData.severity,
-        notificationChannelIds: formData.channelId ? [formData.channelId] : [],
-        enabled: formData.enabled,
-      };
-
-      await onSubmit(alertData);
+      await onSubmit(formData);
       setOpen(false);
-      // Reset form
-      setFormData({
-        name: '',
-        description: '',
-        dataSource: 'trace',
-        metricName: '',
-        serviceName: '',
-        conditionType: 'above',
-        thresholdValue: 100,
-        severity: 'warning',
-        channelId: '',
-        enabled: true,
-      });
+      if (!isEditing) setFormData(EMPTY_ALERT_FORM);
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const submitLabel = isEditing
+    ? isSubmitting ? 'Saving...' : 'Save Changes'
+    : isSubmitting ? 'Creating...' : 'Create Alert';
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         {trigger || (
           <Button>
@@ -104,9 +82,9 @@ export function CreateAlertDialog({
       </DialogTrigger>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Create Alert</DialogTitle>
+          <DialogTitle>{isEditing ? 'Edit Alert' : 'Create Alert'}</DialogTitle>
           <DialogDescription>
-            Configure an alert to monitor your telemetry data
+            {isEditing ? 'Change what this alert monitors' : 'Configure an alert to monitor your telemetry data'}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -139,18 +117,28 @@ export function CreateAlertDialog({
               <Label htmlFor="dataSource">Data Source *</Label>
               <Select
                 value={formData.dataSource}
-                onValueChange={(value: any) => setFormData({ ...formData, dataSource: value })}
+                disabled={isEditing}
+                onValueChange={(value) => {
+                  const dataSource = optionValueOf(DATA_SOURCE_OPTIONS, value);
+                  if (dataSource) setFormData({ ...formData, dataSource });
+                }}
               >
                 <SelectTrigger id="dataSource">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="trace">Traces (Latency, Errors)</SelectItem>
-                  <SelectItem value="metric">Metrics</SelectItem>
-                  <SelectItem value="log">Logs</SelectItem>
-                  <SelectItem value="error">Error Groups</SelectItem>
+                  {DATA_SOURCE_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
+              {isEditing && (
+                <p className="text-xs text-muted-foreground">
+                  The data source of an alert cannot be changed
+                </p>
+              )}
             </div>
 
             {/* Conditional fields based on data source */}
@@ -186,17 +174,20 @@ export function CreateAlertDialog({
                 <Label htmlFor="conditionType">Condition *</Label>
                 <Select
                   value={formData.conditionType}
-                  onValueChange={(value: any) => setFormData({ ...formData, conditionType: value })}
+                  onValueChange={(value) => {
+                    const conditionType = optionValueOf(CONDITION_OPTIONS, value);
+                    if (conditionType) setFormData({ ...formData, conditionType });
+                  }}
                 >
                   <SelectTrigger id="conditionType">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="above">Above threshold</SelectItem>
-                    <SelectItem value="below">Below threshold</SelectItem>
-                    <SelectItem value="change_percent">Change % from baseline</SelectItem>
-                    <SelectItem value="anomaly">Anomaly detected</SelectItem>
-                    <SelectItem value="absence">Data absent</SelectItem>
+                    {CONDITION_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -220,30 +211,23 @@ export function CreateAlertDialog({
               <Label htmlFor="severity">Severity *</Label>
               <Select
                 value={formData.severity}
-                onValueChange={(value: any) => setFormData({ ...formData, severity: value })}
+                onValueChange={(value) => {
+                  const severity = optionValueOf(SEVERITY_OPTIONS, value);
+                  if (severity) setFormData({ ...formData, severity });
+                }}
               >
                 <SelectTrigger id="severity">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="critical">
-                    <span className="flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-red-500" />
-                      Critical
-                    </span>
-                  </SelectItem>
-                  <SelectItem value="warning">
-                    <span className="flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-yellow-500" />
-                      Warning
-                    </span>
-                  </SelectItem>
-                  <SelectItem value="info">
-                    <span className="flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-blue-500" />
-                      Info
-                    </span>
-                  </SelectItem>
+                  {SEVERITY_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      <span className="flex items-center gap-2">
+                        <span className={`h-2 w-2 rounded-full ${SEVERITY_DOT[option.value]}`} />
+                        {option.label}
+                      </span>
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -278,19 +262,21 @@ export function CreateAlertDialog({
               )}
             </div>
 
-            {/* Enable immediately */}
-            <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                id="enabled"
-                checked={formData.enabled}
-                onChange={(e) => setFormData({ ...formData, enabled: e.target.checked })}
-                className="h-4 w-4 rounded border-gray-300"
-              />
-              <Label htmlFor="enabled" className="font-normal cursor-pointer">
-                Enable alert immediately
-              </Label>
-            </div>
+            {/* Enable immediately: an existing alert is enabled and disabled on its own page */}
+            {!isEditing && (
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="enabled"
+                  checked={formData.enabled}
+                  onChange={(e) => setFormData({ ...formData, enabled: e.target.checked })}
+                  className="h-4 w-4 rounded border-gray-300"
+                />
+                <Label htmlFor="enabled" className="font-normal cursor-pointer">
+                  Enable alert immediately
+                </Label>
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end gap-2 pt-4 border-t">
@@ -303,7 +289,7 @@ export function CreateAlertDialog({
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting || !formData.name}>
-              {isSubmitting ? 'Creating...' : 'Create Alert'}
+              {submitLabel}
             </Button>
           </div>
         </form>
