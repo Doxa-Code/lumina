@@ -5,6 +5,8 @@ const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 
 export interface TokenPayload {
   userId: string;
+  /** Set by jsonwebtoken when the token is signed: seconds since the epoch. */
+  iat?: number;
 }
 
 export function generateToken(payload: TokenPayload): string {
@@ -20,6 +22,11 @@ export function verifyToken(token: string): TokenPayload | null {
   } catch {
     return null;
   }
+}
+
+/** When the session of this token started. A token without the date counts as the oldest possible session. */
+export function sessionIssuedAt(payload: TokenPayload): Date {
+  return new Date((payload.iat ?? 0) * 1000);
 }
 
 export function extractTokenFromHeader(authHeader?: string): string | null {

@@ -25,6 +25,7 @@ export function rowToUser(row: UserRow): User {
     avatarUrl: row.avatarUrl ?? undefined,
     emailVerified: row.emailVerified,
     passwordReset: rowToPasswordReset(row),
+    passwordChangedAt: row.passwordChangedAt ?? undefined,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   });
@@ -42,6 +43,7 @@ export function userToRow(user: User): UserRow {
     passwordResetTokenHash: passwordReset?.tokenHash ?? null,
     passwordResetRequestedAt: passwordReset?.requestedAt ?? null,
     passwordResetExpiresAt: passwordReset?.expiresAt ?? null,
+    passwordChangedAt: user.passwordChangedAt ?? null,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
   };

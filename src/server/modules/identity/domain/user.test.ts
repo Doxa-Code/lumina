@@ -153,6 +153,32 @@ describe('User', () => {
     });
   });
 
+  describe('accepting a session', () => {
+    it('accepts any session while the password was never changed', () => {
+      expect(registeredUser().acceptsSessionIssuedAt(REGISTERED_AT)).toBe(true);
+    });
+
+    it('ends the sessions started before the password was reset', () => {
+      const user = registeredUser();
+      user.requestPasswordReset('token-hash', NOW);
+      user.completePasswordReset('token-hash', 'new-password-hash', minutesLater(5));
+
+      expect(user.passwordChangedAt).toEqual(minutesLater(5));
+      expect(user.acceptsSessionIssuedAt(minutesLater(4))).toBe(false);
+      expect(user.acceptsSessionIssuedAt(secondsLater(5 * 60 - 1))).toBe(false);
+    });
+
+    it('accepts a session started in the same second as the new password or after it', () => {
+      const user = registeredUser();
+      user.requestPasswordReset('token-hash', NOW);
+      user.completePasswordReset('token-hash', 'new-password-hash', new Date(minutesLater(5).getTime() + 400));
+
+      // A session token tells its start in whole seconds.
+      expect(user.acceptsSessionIssuedAt(minutesLater(5))).toBe(true);
+      expect(user.acceptsSessionIssuedAt(minutesLater(6))).toBe(true);
+    });
+  });
+
   it('never exposes the password or the reset token in its public shape', () => {
     const user = registeredUser();
     user.requestPasswordReset('token-hash', NOW);

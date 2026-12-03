@@ -48,6 +48,7 @@ export function describeUserRepositoryContract(name: string, createRepository: (
       expect(found?.avatarUrl).toBe('https://example.com/grace.png');
       expect(found?.emailVerified).toBe(true);
       expect(found?.passwordReset).toBeUndefined();
+      expect(found?.passwordChangedAt).toBeUndefined();
       expect(found?.createdAt).toEqual(REGISTERED_AT);
       expect(found?.updatedAt).toEqual(REGISTERED_AT);
     });
@@ -100,6 +101,7 @@ export function describeUserRepositoryContract(name: string, createRepository: (
       const found = await repository.findByEmail(Email.restore('ada@example.com'));
       expect(found?.passwordHash).toBe('new-password-hash');
       expect(found?.passwordReset).toBeUndefined();
+      expect(found?.passwordChangedAt).toEqual(minutesLater(5));
       expect(found?.updatedAt).toEqual(minutesLater(5));
       expect(found?.createdAt).toEqual(REGISTERED_AT);
       expect(await repository.findByPasswordResetTokenHash('token-hash')).toBeNull();

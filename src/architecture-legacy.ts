@@ -26,7 +26,6 @@ export const LEGACY = {
     'src/server/modules/identity/domain/organization.ts': 1,
     'src/server/modules/identity/domain/project.ts': 2,
     'src/server/modules/identity/domain/role.ts': 1,
-    'src/server/modules/identity/domain/user.ts': 1,
     'src/server/modules/identity/infra/drivers/trpc/auth-router.ts': 3,
     'src/server/modules/identity/infra/drivers/trpc/organizations-router.ts': 11,
     'src/server/modules/identity/infra/drivers/trpc/projects-router.ts': 30,

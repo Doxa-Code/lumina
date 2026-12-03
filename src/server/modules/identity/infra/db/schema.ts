@@ -22,6 +22,7 @@ export const users = pgTable(
     passwordResetTokenHash: varchar('password_reset_token_hash', { length: 64 }),
     passwordResetRequestedAt: timestamp('password_reset_requested_at', { withTimezone: true }),
     passwordResetExpiresAt: timestamp('password_reset_expires_at', { withTimezone: true }),
+    passwordChangedAt: timestamp('password_changed_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },

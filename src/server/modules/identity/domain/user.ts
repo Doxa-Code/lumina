@@ -16,6 +16,8 @@ export interface UserProps {
   avatarUrl?: string;
   emailVerified: boolean;
   passwordReset?: PasswordReset;
+  /** When the password was last replaced; sessions started before it no longer count. */
+  passwordChangedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -27,6 +29,7 @@ export class User extends AggregateRoot<string> {
   private _avatarUrl?: string;
   private _emailVerified: boolean;
   private _passwordReset?: PasswordReset;
+  private _passwordChangedAt?: Date;
   private readonly _createdAt: Date;
   private _updatedAt: Date;
 
@@ -38,6 +41,7 @@ export class User extends AggregateRoot<string> {
     this._avatarUrl = props.avatarUrl;
     this._emailVerified = props.emailVerified;
     this._passwordReset = props.passwordReset;
+    this._passwordChangedAt = props.passwordChangedAt;
     this._createdAt = props.createdAt;
     this._updatedAt = props.updatedAt;
   }
@@ -67,20 +71,25 @@ export class User extends AggregateRoot<string> {
     return this._passwordReset;
   }
 
+  get passwordChangedAt(): Date | undefined {
+    return this._passwordChangedAt;
+  }
+
+  /**
+   * Whether a session started at this instant still counts: a new password ends every session started before it.
+   * A session token tells its start in whole seconds, so the comparison is made in seconds.
+   */
+  acceptsSessionIssuedAt(issuedAt: Date): boolean {
+    if (!this._passwordChangedAt) return true;
+    return Math.floor(issuedAt.getTime() / 1000) >= Math.floor(this._passwordChangedAt.getTime() / 1000);
+  }
+
   get createdAt(): Date {
     return this._createdAt;
   }
 
   get updatedAt(): Date {
     return this._updatedAt;
-  }
-
-  updateName(name: string): void {
-    if (!name || name.trim().length === 0) {
-      throw new Error('Name cannot be empty');
-    }
-    this._name = name.trim();
-    this._updatedAt = new Date();
   }
 
   updateAvatar(avatarUrl: string | undefined): void {
@@ -135,6 +144,7 @@ export class User extends AggregateRoot<string> {
 
     this._passwordHash = newPasswordHash;
     this._passwordReset = undefined;
+    this._passwordChangedAt = now;
     this._updatedAt = now;
     return right();
   }
