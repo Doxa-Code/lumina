@@ -15,16 +15,20 @@ import {
   ValidationError,
 } from '../../../../../shared/app-error.js';
 import { left, right } from '../../../../../shared/either.js';
+import type { ErrorCode } from '../../../../../shared/error-codes.js';
 import { appErrorOf, unwrap } from './to-transport-error.js';
 
-const ERRORS: Record<Exclude<ErrorKind, 'UNEXPECTED'>, AppError> = {
+/** Stands for the code of a kind that no use case answers yet (the edge only takes codes of the catalog). */
+const someCode = (code: string) => code as ErrorCode;
+
+const ERRORS: Record<Exclude<ErrorKind, 'UNEXPECTED'>, AppError<ErrorCode>> = {
   VALIDATION: new ValidationError('EMAIL_INVALID', 'The email address is not valid.'),
-  UNAUTHENTICATED: new UnauthenticatedError('SESSION_EXPIRED', 'The session has expired.'),
-  FORBIDDEN: new ForbiddenError('PROJECT_ACCESS_DENIED', 'The user has no access to the project.'),
-  NOT_FOUND: new NotFoundError('PROJECT_NOT_FOUND', 'The project does not exist.'),
-  CONFLICT: new ConflictError('EMAIL_ALREADY_REGISTERED', 'The email is already registered.'),
+  UNAUTHENTICATED: new UnauthenticatedError(someCode('SESSION_EXPIRED'), 'The session has expired.'),
+  FORBIDDEN: new ForbiddenError(someCode('PROJECT_ACCESS_DENIED'), 'The user has no access to the project.'),
+  NOT_FOUND: new NotFoundError(someCode('PROJECT_NOT_FOUND'), 'The project does not exist.'),
+  CONFLICT: new ConflictError(someCode('EMAIL_ALREADY_REGISTERED'), 'The email is already registered.'),
   BUSINESS_RULE: new BusinessRuleError('PASSWORD_RESET_TOKEN_EXPIRED', 'The password reset token has expired.'),
-  RATE_LIMITED: new RateLimitedError('PASSWORD_RESET_REQUESTED_TOO_RECENTLY', 'Requested moments ago.', { retryAfterSeconds: 40 }),
+  RATE_LIMITED: new RateLimitedError(someCode('TOO_MANY_ATTEMPTS'), 'Too many attempts.', { retryAfterSeconds: 40 }),
   EXTERNAL_SERVICE: new ExternalServiceError('PASSWORD_RESET_EMAIL_NOT_SENT', 'The password reset email could not be sent.'),
 };
 

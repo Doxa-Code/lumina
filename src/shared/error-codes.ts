@@ -1,10 +1,10 @@
 /**
- * Stable codes of the application errors, shared by the server (which returns them) and the client
- * (which shows one message per code, see src/client/lib/error-messages.ts).
+ * Stable codes of the application errors the server can answer with. The transport edge only accepts
+ * errors with a code listed here, and the client has one message for each of them
+ * (src/client/lib/error-messages.ts).
  */
 export const ERROR_CODES = [
   'EMAIL_INVALID',
-  'PASSWORD_RESET_REQUESTED_TOO_RECENTLY',
   'PASSWORD_RESET_TOKEN_INVALID',
   'PASSWORD_RESET_TOKEN_EXPIRED',
   'PASSWORD_RESET_EMAIL_NOT_SENT',
