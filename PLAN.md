@@ -712,6 +712,15 @@ Fica para depois:
 - [ ] Encerrar as sessões abertas quando a senha muda (o JWT atual é stateless e vale até expirar)
 - [ ] Levar o cadastro e o login legados (`auth-router`) para o mesmo padrão: casos de uso, `Either` e a política de senha compartilhada
 
+### Fase 10: Typecheck e lint limpos (concluída em 2026-12-03)
+
+- [x] ESLint 8 configurado (`.eslintrc.cjs`) com `eslint:recommended`, `@typescript-eslint/recommended` e `react-hooks/recommended` (v7, inclui as regras do React Compiler); nenhuma regra desligada
+- [x] `npm run typecheck` e `npm run lint` sem erros (antes: 52 erros de tipo e 124 de lint, todos antigos)
+- [x] Colunas enum e jsonb tipadas no schema (só tipos, sem migração); client usa `RouterInputs`/`RouterOutputs`
+- [x] Alertas: detalhe não quebra mais, edição abre preenchida, Opsgenie no form de canais, tipo do canal travado na edição, botão Silence removido (ver pendências)
+- [x] Dashboards: dados do widget validados por tipo (`widget-content.ts`), formulário de config compartilhado
+- [ ] Pendências: nada encerra um silêncio de alerta (por isso o botão saiu); `createChannel`/`updateChannel` logam segredos dos canais; engine e "test" do alerta leem chaves diferentes da query; `src/infrastructure/notifications/` não é usado
+
 ## Decisões Técnicas Importantes
 
 ### 1. OpenTelemetry Protocol (OTLP)
