@@ -1,0 +1,73 @@
+import { Resend } from 'resend';
+import type { Database } from './kernel/infra/db/client.js';
+import type { Env } from './kernel/infra/drivers/env/env.js';
+import type { Clock } from './modules/identity/application/usecases/clock.js';
+import { CompletePasswordReset } from './modules/identity/application/usecases/complete-password-reset.js';
+import type { PasswordHasher } from './modules/identity/application/usecases/password-hasher.js';
+import type { PasswordResetMailer } from './modules/identity/application/usecases/password-reset-mailer.js';
+import type { PasswordResetTokens } from './modules/identity/application/usecases/password-reset-tokens.js';
+import { RequestPasswordReset } from './modules/identity/application/usecases/request-password-reset.js';
+import type { UserRepository } from './modules/identity/application/usecases/user-repository.js';
+import { DrizzleUserRepository } from './modules/identity/infra/db/drizzle-user-repository.js';
+import { BcryptPasswordHasher } from './modules/identity/infra/drivers/auth/bcrypt-password-hasher.js';
+import { CryptoPasswordResetTokens } from './modules/identity/infra/drivers/auth/crypto-password-reset-tokens.js';
+import { SystemClock } from './modules/identity/infra/drivers/clock/system-clock.js';
+import { ConsolePasswordResetMailer } from './modules/identity/infra/drivers/email/console-password-reset-mailer.js';
+import { ResendPasswordResetMailer } from './modules/identity/infra/drivers/email/resend-password-reset-mailer.js';
+import { UnavailablePasswordResetMailer } from './modules/identity/infra/drivers/email/unavailable-password-reset-mailer.js';
+
+/** The composition root: the only place that picks the implementation of each port. */
+export interface Adapters {
+  users: UserRepository;
+  passwordHasher: PasswordHasher;
+  passwordResetTokens: PasswordResetTokens;
+  passwordResetMailer: PasswordResetMailer;
+  clock: Clock;
+}
+
+const reportPasswordResetEmailNotSent = (reason: string) => console.error(`Password reset email not sent: ${reason}`);
+
+function passwordResetMailer(env: Env): PasswordResetMailer {
+  if (env.appUrl && env.resend) {
+    return new ResendPasswordResetMailer(
+      new Resend(env.resend.apiKey).emails,
+      env.resend.fromEmail,
+      env.appUrl,
+      reportPasswordResetEmailNotSent,
+    );
+  }
+  // The link is a credential: it may show up in a development log, never in a production one.
+  if (env.appUrl && !env.production) {
+    return new ConsolePasswordResetMailer(env.appUrl, (line) => console.log(line));
+  }
+  return new UnavailablePasswordResetMailer(reportPasswordResetEmailNotSent);
+}
+
+export function createAdapters(database: Database, env: Env): Adapters {
+  return {
+    users: new DrizzleUserRepository(database),
+    passwordHasher: new BcryptPasswordHasher(),
+    passwordResetTokens: new CryptoPasswordResetTokens(),
+    passwordResetMailer: passwordResetMailer(env),
+    clock: new SystemClock(),
+  };
+}
+
+export function createContainer(adapters: Adapters) {
+  return {
+    requestPasswordReset: new RequestPasswordReset(
+      adapters.users,
+      adapters.passwordResetTokens,
+      adapters.passwordResetMailer,
+      adapters.clock,
+    ),
+    completePasswordReset: new CompletePasswordReset(
+      adapters.users,
+      adapters.passwordResetTokens,
+      adapters.passwordHasher,
+      adapters.clock,
+    ),
+  };
+}
+
+export type Container = ReturnType<typeof createContainer>;

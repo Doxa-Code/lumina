@@ -3,13 +3,17 @@ import express from 'express';
 import cors from 'cors';
 import type { Server } from 'http';
 import { createExpressMiddleware } from '@trpc/server/adapters/express';
-import { appRouter } from './router.js';
+import { isLeft } from '../shared/either.js';
+import { createAdapters, createContainer } from './container.js';
+import { loadEnv } from './kernel/infra/drivers/env/env.js';
+import { createAppRouter } from './router.js';
 import { createContext } from './modules/identity/infra/drivers/trpc/create-context.js';
 import { authMiddleware } from './modules/identity/infra/drivers/http/auth-middleware.js';
 import { createTracesRouter } from '../infrastructure/otlp/http/traces.js';
 import { createLogsRouter } from '../infrastructure/otlp/http/logs.js';
 import { createMetricsRouter } from '../infrastructure/otlp/http/metrics.js';
 import { startScheduler, stopScheduler } from '../infrastructure/jobs/scheduler.js';
+import { db } from '../infrastructure/database/connection.js';
 
 const PORT = process.env.PORT || 3000;
 const isDev = process.env.NODE_ENV !== 'production';
@@ -45,6 +49,13 @@ process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 
 async function main() {
+  const env = loadEnv(process.env);
+  if (isLeft(env)) {
+    console.error(`Failed to start server: ${env.error.message}`);
+    process.exit(1);
+  }
+  const appRouter = createAppRouter(createContainer(createAdapters(db, env.value)));
+
   const app = express();
 
   app.use(cors());
