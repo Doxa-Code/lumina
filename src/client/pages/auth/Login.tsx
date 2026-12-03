@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { PASSWORD_RESET_REQUEST_PATH } from '../../../shared/password-reset-link';
 import { AuthShell } from '../../components/layout/auth-shell';
 import { Button } from '../../components/ui/button';
 import { FormField } from '../../components/ui/form-field';
@@ -68,6 +69,9 @@ export function LoginPage() {
             />
           )}
         </FormField>
+        <p className="text-right text-sm">
+          <TextLink to={PASSWORD_RESET_REQUEST_PATH}>Forgot your password?</TextLink>
+        </p>
         <Button type="submit" className="w-full" disabled={loginMutation.isPending}>
           {loginMutation.isPending ? 'Signing in...' : 'Sign in'}
         </Button>

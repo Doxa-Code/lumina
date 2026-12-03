@@ -6,6 +6,8 @@ import { trpc, createTRPCClient } from './lib/trpc';
 import { Layout } from './components/layout/Layout';
 import { LoginPage } from './pages/auth/Login';
 import { RegisterPage } from './pages/auth/Register';
+import { PasswordResetRequestPage } from './pages/auth/password-reset-request-page';
+import { PasswordResetCompletionPage } from './pages/auth/password-reset-completion-page';
 import { HomePage } from './pages/dashboard/Home';
 import { TracesPage } from './pages/traces/TracesPage';
 import { TraceDetailPage } from './pages/traces/TraceDetailPage';
@@ -29,6 +31,7 @@ import { DashboardEditPage } from './pages/dashboards/DashboardEditPage';
 import { InstrumentationExamplesPage } from './pages/docs/InstrumentationExamplesPage';
 import { useAuthStore } from './stores/authStore';
 import { useProjectStore } from './stores/projectStore';
+import { PASSWORD_RESET_COMPLETION_PATH, PASSWORD_RESET_REQUEST_PATH } from '../shared/password-reset-link';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -86,6 +89,9 @@ export function App() {
                 </PublicRoute>
               }
             />
+            {/* Open to signed-in users too: the link of the email must work in a browser that still has a session. */}
+            <Route path={PASSWORD_RESET_REQUEST_PATH} element={<PasswordResetRequestPage />} />
+            <Route path={PASSWORD_RESET_COMPLETION_PATH} element={<PasswordResetCompletionPage />} />
             <Route
               element={
                 <ProtectedRoute>
