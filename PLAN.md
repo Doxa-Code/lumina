@@ -712,6 +712,14 @@ Fica para depois:
 - [ ] Encerrar as sessões abertas quando a senha muda (o JWT atual é stateless e vale até expirar)
 - [ ] Levar o cadastro e o login legados (`auth-router`) para o mesmo padrão: casos de uso, `Either` e a política de senha compartilhada
 
+### Fase 11: Endurecimento da recuperação de senha (concluída em 2026-12-03)
+
+- [x] Pedido responde igual quando o e-mail não sai e antes de gravar/enviar (sem revelar conta por resposta ou tempo)
+- [x] Trocar a senha encerra as sessões abertas antes dela (`users.password_changed_at`, migração 0004)
+- [x] Repositório grava só as colunas alteradas desde a leitura (não apaga mudanças do código legado)
+- [x] Limite de 10 pedidos por endereço a cada 15 minutos (429 `TOO_MANY_PASSWORD_RESET_REQUESTS`; `trust proxy` = 1)
+- [x] Grid do dashboard só salva o layout quando um widget muda de lugar
+
 ### Fase 10: Typecheck e lint limpos (concluída em 2026-12-03)
 
 - [x] ESLint 8 configurado (`.eslintrc.cjs`) com `eslint:recommended`, `@typescript-eslint/recommended` e `react-hooks/recommended` (v7, inclui as regras do React Compiler); nenhuma regra desligada
