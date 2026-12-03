@@ -148,6 +148,15 @@ describe('RequestPasswordReset', () => {
     expect(failures).toEqual([new Error('database unavailable')]);
   });
 
+  it('sends a single email for two requests made at the same time', async () => {
+    const { sent, requestPasswordReset } = await setup();
+
+    await Promise.all([requestPasswordReset.execute({ email: 'ada@example.com' }), requestPasswordReset.execute({ email: 'ada@example.com' })]);
+    await settle();
+
+    expect(sent).toHaveLength(1);
+  });
+
   it('rejects an email that is not an address', async () => {
     const { sent, requestPasswordReset } = await setup();
 

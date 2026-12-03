@@ -81,4 +81,18 @@ describe('CompletePasswordReset', () => {
     expect(result).toMatchObject({ ok: false, error: { kind: 'BUSINESS_RULE', code: 'PASSWORD_RESET_TOKEN_EXPIRED' } });
     expect((await users.findByEmail(ADA))?.passwordHash).toBe('old-password-hash');
   });
+
+  it('lets only one of two uses of the same token at the same time change the password', async () => {
+    const { users, waitMinutes, completePasswordReset } = await setup();
+    waitMinutes(10);
+
+    const results = await Promise.all([
+      completePasswordReset.execute({ token: 'the-token', newPassword: 'first-new-password' }),
+      completePasswordReset.execute({ token: 'the-token', newPassword: 'second-new-password' }),
+    ]);
+
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(results.find((result) => !result.ok)).toMatchObject({ error: { code: 'PASSWORD_RESET_TOKEN_INVALID' } });
+    expect((await users.findByEmail(ADA))?.passwordHash).toBe('hashed(first-new-password)');
+  });
 });

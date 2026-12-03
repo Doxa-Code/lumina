@@ -48,3 +48,25 @@ export function userToRow(user: User): UserRow {
     updatedAt: user.updatedAt,
   };
 }
+
+const sameValue = (a: unknown, b: unknown) =>
+  a instanceof Date && b instanceof Date ? a.getTime() === b.getTime() : a === b;
+
+/** The columns of `row` that differ from `found`. */
+export function changedColumnsOf(found: UserRow, row: UserRow): Partial<UserRow> {
+  return Object.fromEntries(
+    Object.entries(row).filter(([column, value]) => !sameValue(value, found[column as keyof UserRow])),
+  ) as Partial<UserRow>;
+}
+
+/**
+ * The changed columns that must still hold their found value for a save to go through. `updatedAt` is left out:
+ * every change touches it, and the database keeps it with more precision than a JavaScript date.
+ */
+export function guardedColumnsOf(changes: Partial<UserRow>): Array<keyof UserRow> {
+  return (Object.keys(changes) as Array<keyof UserRow>).filter((column) => column !== 'updatedAt');
+}
+
+export function sameColumnValue(a: unknown, b: unknown): boolean {
+  return sameValue(a, b);
+}

@@ -107,6 +107,32 @@ export function describeUserRepositoryContract(name: string, createRepository: (
       expect(await repository.findByPasswordResetTokenHash('token-hash')).toBeNull();
     });
 
+    it('refuses to save a user found before someone else saved a change to the same columns', async () => {
+      await repository.save(ada());
+      const first = await repository.findByEmail(Email.restore('ada@example.com'));
+      const second = await repository.findByEmail(Email.restore('ada@example.com'));
+      first?.requestPasswordReset('first-hash', NOW);
+      second?.requestPasswordReset('second-hash', NOW);
+
+      const firstSaved = first ? await repository.save(first) : null;
+      const secondSaved = second ? await repository.save(second) : null;
+
+      expect(firstSaved).toEqual({ ok: true, value: undefined });
+      expect(secondSaved).toMatchObject({ ok: false, error: { kind: 'CONFLICT', code: 'USER_CHANGED_MEANWHILE' } });
+      expect(await repository.findByPasswordResetTokenHash('first-hash')).not.toBeNull();
+      expect(await repository.findByPasswordResetTokenHash('second-hash')).toBeNull();
+    });
+
+    it('saves the same user again after its own previous save', async () => {
+      const user = ada();
+      user.requestPasswordReset('token-hash', NOW);
+      await repository.save(user);
+      user.withdrawPasswordReset(minutesLater(1));
+
+      expect(await repository.save(user)).toEqual({ ok: true, value: undefined });
+      expect(await repository.findByPasswordResetTokenHash('token-hash')).toBeNull();
+    });
+
     it('keeps what was saved until the user is saved again', async () => {
       await repository.save(ada());
       const found = await repository.findByEmail(Email.restore('ada@example.com'));

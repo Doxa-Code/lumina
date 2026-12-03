@@ -1,13 +1,11 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull, type SQL } from 'drizzle-orm';
+import { type Either, left, right } from '../../../../../shared/either.js';
 import type { Database } from '../../../../kernel/infra/db/client.js';
-import type { UserRepository } from '../../application/usecases/user-repository.js';
+import { UserChangedMeanwhileError, type UserRepository } from '../../application/usecases/user-repository.js';
 import type { Email } from '../../domain/email.js';
 import type { User } from '../../domain/user.js';
 import { users } from './schema.js';
-import { rowToUser, userToRow, type UserRow } from './user-mapper.js';
-
-const sameValue = (a: unknown, b: unknown) =>
-  a instanceof Date && b instanceof Date ? a.getTime() === b.getTime() : a === b;
+import { changedColumnsOf, guardedColumnsOf, rowToUser, userToRow, type UserRow } from './user-mapper.js';
 
 export class DrizzleUserRepository implements UserRepository {
   /**
@@ -32,16 +30,24 @@ export class DrizzleUserRepository implements UserRepository {
     return row ? this.userOf(row) : null;
   }
 
-  async save(user: User): Promise<void> {
+  async save(user: User): Promise<Either<UserChangedMeanwhileError, void>> {
     const row = userToRow(user);
     const found = this.foundRows.get(user);
 
     if (found) {
-      const changes = Object.fromEntries(
-        Object.entries(row).filter(([column, value]) => !sameValue(value, found[column as keyof UserRow])),
-      ) as Partial<UserRow>;
+      const changes = changedColumnsOf(found, row);
       if (Object.keys(changes).length > 0) {
-        await this.db.update(users).set(changes).where(eq(users.id, user.id));
+        // Each changed column must still hold the value it was found with: otherwise someone else changed it.
+        const unchangedMeanwhile: SQL[] = guardedColumnsOf(changes).map((column) => {
+          const value = found[column];
+          return value === null ? isNull(users[column]) : eq(users[column], value);
+        });
+        const updated = await this.db
+          .update(users)
+          .set(changes)
+          .where(and(eq(users.id, user.id), ...unchangedMeanwhile))
+          .returning({ id: users.id });
+        if (updated.length === 0) return left(new UserChangedMeanwhileError());
       }
     } else {
       // A user this repository did not find: added, or replaced whole when it already exists.
@@ -52,6 +58,7 @@ export class DrizzleUserRepository implements UserRepository {
     }
 
     this.foundRows.set(user, row);
+    return right();
   }
 
   private userOf(row: UserRow): User {

@@ -39,7 +39,8 @@ export class RequestPasswordReset {
     const requested = user.requestPasswordReset(issued.tokenHash, this.clock.now());
     // Requested moments ago: the email already sent is still good, so nothing else is sent.
     if (isLeft(requested)) return;
-    await this.users.save(user);
+    // Another request for the same user was saved first: its email goes out, this one is dropped.
+    if (isLeft(await this.users.save(user))) return;
 
     const sent = await this.mailer.send({ to: user.email.value, recipientName: user.name, token: issued.token });
     if (isLeft(sent)) {

@@ -25,7 +25,8 @@ export class CompletePasswordReset {
     const completed = user.completePasswordReset(tokenHash, newPasswordHash, this.clock.now());
     if (isLeft(completed)) return completed;
 
-    await this.users.save(user);
+    // The same token was used at the same time and that use was saved first: this one no longer holds.
+    if (isLeft(await this.users.save(user))) return left(new PasswordResetTokenInvalidError());
     return right();
   }
 }
