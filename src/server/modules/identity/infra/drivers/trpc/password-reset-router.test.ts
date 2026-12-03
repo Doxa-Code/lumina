@@ -47,7 +47,7 @@ async function setup() {
   });
   const appRouter = router({ passwordReset: createPasswordResetRouter(container) });
 
-  const call = async (procedure: 'request' | 'complete', input: unknown, ip = '203.0.113.7') => {
+  const call = async (procedure: 'request' | 'complete', input: unknown, ip: string | null = '203.0.113.7') => {
     const response = await fetchRequestHandler({
       endpoint: '/api/trpc',
       req: new Request(`http://lumina.test/api/trpc/passwordReset.${procedure}`, {
@@ -56,9 +56,11 @@ async function setup() {
         body: JSON.stringify(superjson.serialize(input)),
       }),
       router: appRouter,
-      createContext: () => ({ req: { ip } as never, res: {} as never }),
+      createContext: () => ({ req: { ip: ip ?? undefined } as never, res: {} as never }),
     });
     const body = await response.json();
+    // The request procedure answers before it stores the reset and sends the email: let that work finish.
+    await new Promise((resolve) => setTimeout(resolve, 0));
     return { status: response.status, body, appError: body.error?.json?.data?.appError ?? null };
   };
 
@@ -128,6 +130,17 @@ describe('passwordReset.request from one address', () => {
     expect((await call('request', { email: 'ada@example.com' }, '198.51.100.4')).status).toBe(200);
     waitMinutes(15);
     expect((await call('request', { email: 'ada@example.com' })).status).toBe(200);
+  });
+
+  it('does not limit a request whose address is unknown, instead of counting every such request together', async () => {
+    const { call } = await setup();
+
+    const statuses = [];
+    for (let request = 0; request < 11; request += 1) {
+      statuses.push((await call('request', { email: `someone-${request}@example.com` }, null)).status);
+    }
+
+    expect(statuses.every((status) => status === 200)).toBe(true);
   });
 });
 
