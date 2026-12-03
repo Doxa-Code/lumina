@@ -102,14 +102,15 @@ describe('passwordReset.request', () => {
     expect(sent).toEqual([]);
   });
 
-  it('answers 502 with PASSWORD_RESET_EMAIL_NOT_SENT when the email cannot be sent', async () => {
+  it('answers 200 when the email cannot be sent, as it does for an email without account', async () => {
     const { call, delivery } = await setup();
     delivery.fails = true;
 
-    const answer = await call('request', { email: 'ada@example.com' });
+    const withAccount = await call('request', { email: 'ada@example.com' });
+    const withoutAccount = await call('request', { email: 'nobody@example.com' });
 
-    expect(answer.status).toBe(502);
-    expect(answer.appError).toEqual({ code: 'PASSWORD_RESET_EMAIL_NOT_SENT', kind: 'EXTERNAL_SERVICE', params: {} });
+    expect(withAccount.status).toBe(200);
+    expect(withoutAccount.status).toBe(200);
   });
 });
 

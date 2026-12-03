@@ -2,7 +2,7 @@ import { type Either, isLeft, right } from '../../../../../shared/either.js';
 import { Email, type InvalidEmailError } from '../../domain/email.js';
 import type { RequestPasswordResetInput } from '../dto/password-reset-dto.js';
 import type { Clock } from './clock.js';
-import type { PasswordResetEmailNotSentError, PasswordResetMailer } from './password-reset-mailer.js';
+import type { PasswordResetMailer } from './password-reset-mailer.js';
 import type { PasswordResetTokens } from './password-reset-tokens.js';
 import type { UserRepository } from './user-repository.js';
 
@@ -14,10 +14,13 @@ export class RequestPasswordReset {
     private readonly clock: Clock,
   ) {}
 
-  /** Answers the same whether or not a user has the email, so the answer never tells who has an account. */
+  /**
+   * Answers the same whether or not a user has the email, and whether or not the email went out, so the answer
+   * never tells who has an account. The mailer reports a failure to send in the server log.
+   */
   async execute(
     input: RequestPasswordResetInput,
-  ): Promise<Either<InvalidEmailError | PasswordResetEmailNotSentError, void>> {
+  ): Promise<Either<InvalidEmailError, void>> {
     const email = Email.create(input.email);
     if (isLeft(email)) return email;
 
@@ -35,7 +38,6 @@ export class RequestPasswordReset {
       // Nobody received the token: without this, the cooldown would block the next attempt for nothing.
       user.withdrawPasswordReset(this.clock.now());
       await this.users.save(user);
-      return sent;
     }
 
     return right();

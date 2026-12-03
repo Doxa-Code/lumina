@@ -117,13 +117,23 @@ describe('RequestPasswordReset', () => {
     expect(sent).toEqual([]);
   });
 
-  it('reports that the email could not be sent and withdraws the reset, so it can be requested again right away', async () => {
+  it('answers the same when the email cannot be sent, so a failure never tells that the account exists', async () => {
     const { users, sent, delivery, requestPasswordReset } = await setup();
     delivery.fails = true;
 
     const failed = await requestPasswordReset.execute({ email: 'ada@example.com' });
 
-    expect(failed).toMatchObject({ ok: false, error: { kind: 'EXTERNAL_SERVICE', code: 'PASSWORD_RESET_EMAIL_NOT_SENT' } });
+    expect(failed).toEqual({ ok: true, value: undefined });
+    expect(sent).toEqual([]);
+    expect((await users.findByEmail(ADA))?.passwordReset).toBeUndefined();
+  });
+
+  it('withdraws the reset whose email was not sent, so it can be requested again right away', async () => {
+    const { users, sent, delivery, requestPasswordReset } = await setup();
+    delivery.fails = true;
+
+    await requestPasswordReset.execute({ email: 'ada@example.com' });
+
     expect((await users.findByEmail(ADA))?.passwordReset).toBeUndefined();
 
     delivery.fails = false;
