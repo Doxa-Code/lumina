@@ -1,4 +1,4 @@
-import { router } from './trpc.js';
+import { router } from '../../server/kernel/infra/drivers/trpc/trpc.js';
 import { authRouter } from './routers/auth.router.js';
 import { organizationsRouter } from './routers/organizations.router.js';
 import { projectsRouter } from './routers/projects.router.js';

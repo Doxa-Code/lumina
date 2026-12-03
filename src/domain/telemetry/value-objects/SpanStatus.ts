@@ -1,4 +1,4 @@
-import { ValueObject } from '../../shared/ValueObject.js';
+import { ValueObject } from '../../../server/kernel/domain/value-object.js';
 
 export enum SpanStatusCode {
   UNSET = 'UNSET',

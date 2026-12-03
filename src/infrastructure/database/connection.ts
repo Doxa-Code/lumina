@@ -1,5 +1,4 @@
-import { drizzle } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
+import { createDatabase } from '../../server/kernel/infra/db/client.js';
 import * as schema from './schema/index.js';
 
 const connectionString = process.env.DATABASE_URL;
@@ -7,16 +6,12 @@ if (!connectionString) {
   throw new Error('DATABASE_URL is not set. Add it to .env (see .env.example).');
 }
 
-const queryClient = postgres(connectionString, {
-  max: 10,
-  idle_timeout: 20,
-  connect_timeout: 10,
-});
+const database = createDatabase(connectionString, schema);
 
-export const db = drizzle(queryClient, { schema });
+export const db = database.db;
 
 export type Database = typeof db;
 
 export async function closeDatabase(): Promise<void> {
-  await queryClient.end();
+  await database.close();
 }

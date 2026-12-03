@@ -1,4 +1,4 @@
-import { Entity } from '../../shared/Entity.js';
+import { Entity } from '../../../server/kernel/domain/entity.js';
 import { nanoid } from 'nanoid';
 
 export type ApiKeyPermission = 'ingest' | 'read' | 'admin';

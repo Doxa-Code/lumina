@@ -1,4 +1,4 @@
-import { AggregateRoot } from '../../shared/AggregateRoot.js';
+import { AggregateRoot } from '../../../server/kernel/domain/aggregate-root.js';
 
 export interface OrganizationProps {
   id: string;

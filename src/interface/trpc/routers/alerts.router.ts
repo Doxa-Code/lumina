@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { Resend } from 'resend';
-import { router, projectProcedure } from '../trpc.js';
+import { router, projectProcedure } from '../../../server/kernel/infra/drivers/trpc/trpc.js';
 import { db } from '../../../infrastructure/database/connection.js';
 import { alertsExtended, alertHistory, alertSilences, notificationChannels, spans, logs, metrics } from '../../../infrastructure/database/schema';
 import { eq, and, desc, sql, inArray, gte, lte, count } from 'drizzle-orm';

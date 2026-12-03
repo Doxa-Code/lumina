@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { createHash } from 'crypto';
-import { router, projectProcedure } from '../trpc.js';
+import { router, projectProcedure } from '../../../server/kernel/infra/drivers/trpc/trpc.js';
 import { db } from '../../../infrastructure/database/connection.js';
 import { errorGroups } from '../../../infrastructure/database/schema/query.js';
 import { spans } from '../../../infrastructure/database/schema/telemetry.js';

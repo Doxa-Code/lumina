@@ -1,23 +1,8 @@
 import type { Request, Response } from 'express';
-import type { User } from '../../domain/identity/entities/User.js';
+import type { Context, ContextProject } from '../../server/kernel/infra/drivers/trpc/context.js';
 import { db } from '../../infrastructure/database/connection.js';
 import { projects, organizationMembers } from '../../infrastructure/database/schema/index.js';
 import { eq, and } from 'drizzle-orm';
-
-export interface Project {
-  id: string;
-  organizationId: string;
-  name: string;
-  slug: string;
-  environment: string;
-}
-
-export interface Context {
-  req: Request;
-  res: Response;
-  user?: User;
-  project?: Project;
-}
 
 export async function createContext({
   req,
@@ -27,7 +12,7 @@ export async function createContext({
   res: Response;
 }): Promise<Context> {
   const projectId = req.headers['x-project-id'] as string | undefined;
-  let project: Project | undefined;
+  let project: ContextProject | undefined;
 
   if (projectId && req.user) {
     const dbProject = await db.query.projects.findFirst({

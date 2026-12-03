@@ -1,4 +1,4 @@
-import { Entity } from '../../shared/Entity.js';
+import { Entity } from '../../../server/kernel/domain/entity.js';
 import { Attributes } from '../value-objects/Attributes.js';
 
 export enum MetricType {

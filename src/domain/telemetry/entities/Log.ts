@@ -1,4 +1,4 @@
-import { Entity } from '../../shared/Entity.js';
+import { Entity } from '../../../server/kernel/domain/entity.js';
 import { TraceId } from '../value-objects/TraceId.js';
 import { SpanId } from '../value-objects/SpanId.js';
 import { Severity } from '../value-objects/Severity.js';

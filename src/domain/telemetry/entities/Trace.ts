@@ -1,4 +1,4 @@
-import { AggregateRoot } from '../../shared/AggregateRoot.js';
+import { AggregateRoot } from '../../../server/kernel/domain/aggregate-root.js';
 import { TraceId } from '../value-objects/TraceId.js';
 import { Span } from './Span.js';
 

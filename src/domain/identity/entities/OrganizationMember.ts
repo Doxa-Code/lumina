@@ -1,4 +1,4 @@
-import { Entity } from '../../shared/Entity.js';
+import { Entity } from '../../../server/kernel/domain/entity.js';
 import { Role } from '../value-objects/Role.js';
 
 export interface OrganizationMemberProps {

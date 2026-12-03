@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { router, protectedProcedure } from '../trpc';
+import { router, protectedProcedure } from '../../../server/kernel/infra/drivers/trpc/trpc';
 import { db } from '../../../infrastructure/database/connection';
 import { savedQueries } from '../../../infrastructure/database/schema/query';
 import { spans, logs, metrics } from '../../../infrastructure/database/schema/telemetry';

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { router, projectProcedure } from '../trpc.js';
+import { router, projectProcedure } from '../../../server/kernel/infra/drivers/trpc/trpc.js';
 import { db } from '../../../infrastructure/database/connection.js';
 import { spans } from '../../../infrastructure/database/schema/index.js';
 import { eq, and, desc, gte, lte, sql, like, or, inArray } from 'drizzle-orm';

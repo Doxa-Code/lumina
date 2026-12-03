@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
-import { router, protectedProcedure } from '../trpc.js';
+import { router, protectedProcedure } from '../../../server/kernel/infra/drivers/trpc/trpc.js';
 import { db } from '../../../infrastructure/database/connection.js';
 import {
   projects,
