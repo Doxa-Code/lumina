@@ -23,7 +23,7 @@
       "@application/*": ["src/application/*"],
       "@infrastructure/*": ["src/infrastructure/*"],
       "@interface/*": ["src/interface/*"],
-      "@web/*": ["src/web/*"]
+      "@client/*": ["src/client/*"]
     },
     "jsx": "react-jsx"
   },

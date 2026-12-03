@@ -4,7 +4,7 @@ import path from 'path';
 
 export default defineConfig({
   plugins: [react()],
-  root: 'src/web',
+  root: 'src/client',
   publicDir: '../../public',
   resolve: {
     alias: {
@@ -13,7 +13,7 @@ export default defineConfig({
       '@application': path.resolve(__dirname, './src/application'),
       '@infrastructure': path.resolve(__dirname, './src/infrastructure'),
       '@interface': path.resolve(__dirname, './src/interface'),
-      '@web': path.resolve(__dirname, './src/web'),
+      '@client': path.resolve(__dirname, './src/client'),
     },
   },
   server: {

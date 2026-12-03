@@ -75,7 +75,7 @@ async function main() {
     vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
-      root: 'src/web',
+      root: 'src/client',
     });
 
     app.use(vite.middlewares);
