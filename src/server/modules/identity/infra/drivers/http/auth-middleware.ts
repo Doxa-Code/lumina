@@ -40,7 +40,7 @@ export async function authMiddleware(
     if (dbUser) {
       req.user = User.reconstitute({
         id: dbUser.id,
-        email: Email.create(dbUser.email),
+        email: Email.restore(dbUser.email),
         passwordHash: dbUser.passwordHash,
         name: dbUser.name,
         avatarUrl: dbUser.avatarUrl || undefined,

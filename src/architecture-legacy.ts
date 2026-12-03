@@ -23,7 +23,6 @@ export const LEGACY = {
   throwsPerFile: {
     'src/server/kernel/infra/drivers/trpc/trpc.ts': 2,
     'src/server/modules/identity/domain/api-key.ts': 1,
-    'src/server/modules/identity/domain/email.ts': 1,
     'src/server/modules/identity/domain/organization.ts': 1,
     'src/server/modules/identity/domain/project.ts': 2,
     'src/server/modules/identity/domain/role.ts': 1,
