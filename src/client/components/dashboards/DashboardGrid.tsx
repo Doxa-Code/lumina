@@ -3,7 +3,7 @@ import GridLayout, { type Layout } from 'react-grid-layout/legacy';
 import 'react-grid-layout/css/styles.css';
 import { WidgetContainer } from './WidgetContainer';
 import { trpc } from '../../lib/trpc';
-import type { DashboardWidget } from './widget-content';
+import { movedWidgetsOf, type DashboardWidget } from './widget-content';
 
 interface DashboardGridProps {
   widgets: DashboardWidget[];
@@ -33,22 +33,14 @@ export function DashboardGrid({ widgets, isEditMode, dashboardId, timeBounds }: 
   const handleLayoutChange = (newLayout: Layout) => {
     if (!isEditMode) return;
 
+    // The grid also reports the layout when it opens: only a widget that really moved is saved.
+    const moved = movedWidgetsOf(layouts, newLayout);
     setLayouts(newLayout);
-
-    // Debounced update to backend
-    const updatedWidgets = newLayout.map((layout) => ({
-      id: layout.i,
-      position: {
-        x: layout.x,
-        y: layout.y,
-        w: layout.w,
-        h: layout.h,
-      },
-    }));
+    if (moved.length === 0) return;
 
     updateLayoutMutation.mutate({
       dashboardId,
-      widgets: updatedWidgets,
+      widgets: moved,
     });
   };
 

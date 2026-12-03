@@ -96,3 +96,25 @@ export function widgetContentOf(widget: Pick<DashboardWidget, 'type' | 'config'>
       return { kind: 'not_implemented' };
   }
 }
+
+/** Where a widget sits on the grid, as the grid reports it. */
+export interface GridItem {
+  i: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** The widgets whose place or size differs between two layouts of the grid, with their new position. */
+export function movedWidgetsOf(
+  before: readonly GridItem[],
+  after: readonly GridItem[],
+): Array<{ id: string; position: { x: number; y: number; w: number; h: number } }> {
+  return after
+    .filter((item) => {
+      const previous = before.find((candidate) => candidate.i === item.i);
+      return !previous || previous.x !== item.x || previous.y !== item.y || previous.w !== item.w || previous.h !== item.h;
+    })
+    .map((item) => ({ id: item.i, position: { x: item.x, y: item.y, w: item.w, h: item.h } }));
+}
