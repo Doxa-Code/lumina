@@ -58,6 +58,8 @@ async function main() {
   const appRouter = createAppRouter(createContainer(createAdapters(db, env.value)));
 
   const app = express();
+  // Production runs behind one reverse proxy (Traefik on Dokploy): take the client address it forwards.
+  app.set('trust proxy', 1);
 
   app.use(cors());
   app.use(express.json({ limit: '50mb' }));

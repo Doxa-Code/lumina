@@ -29,7 +29,7 @@ const ERRORS: Record<Exclude<ErrorKind, 'UNEXPECTED'>, AppError<ErrorCode>> = {
   CONFLICT: new ConflictError(someCode('EMAIL_ALREADY_REGISTERED'), 'The email is already registered.'),
   BUSINESS_RULE: new BusinessRuleError('PASSWORD_RESET_TOKEN_EXPIRED', 'The password reset token has expired.'),
   RATE_LIMITED: new RateLimitedError(someCode('TOO_MANY_ATTEMPTS'), 'Too many attempts.', { retryAfterSeconds: 40 }),
-  EXTERNAL_SERVICE: new ExternalServiceError('PASSWORD_RESET_EMAIL_NOT_SENT', 'The password reset email could not be sent.'),
+  EXTERNAL_SERVICE: new ExternalServiceError(someCode('EMAIL_PROVIDER_UNAVAILABLE'), 'The email provider is unavailable.'),
 };
 
 /** What the edge throws for the given use case result. */

@@ -15,6 +15,11 @@ import { SystemClock } from './modules/identity/infra/drivers/clock/system-clock
 import { ConsolePasswordResetMailer } from './modules/identity/infra/drivers/email/console-password-reset-mailer.js';
 import { ResendPasswordResetMailer } from './modules/identity/infra/drivers/email/resend-password-reset-mailer.js';
 import { UnavailablePasswordResetMailer } from './modules/identity/infra/drivers/email/unavailable-password-reset-mailer.js';
+import { FixedWindowRateLimiter } from './modules/identity/infra/drivers/rate-limit/fixed-window-rate-limiter.js';
+
+/** Password reset requests one client address may make in a window. */
+const PASSWORD_RESET_REQUESTS_PER_ADDRESS = 10;
+const PASSWORD_RESET_REQUEST_WINDOW_SECONDS = 15 * 60;
 
 /** The composition root: the only place that picks the implementation of each port. */
 export interface Adapters {
@@ -66,6 +71,11 @@ export function createContainer(adapters: Adapters) {
       adapters.users,
       adapters.passwordResetTokens,
       adapters.passwordHasher,
+      adapters.clock,
+    ),
+    passwordResetRequestLimiter: new FixedWindowRateLimiter(
+      PASSWORD_RESET_REQUESTS_PER_ADDRESS,
+      PASSWORD_RESET_REQUEST_WINDOW_SECONDS,
       adapters.clock,
     ),
   };

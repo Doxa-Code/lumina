@@ -5,7 +5,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   EMAIL_INVALID: 'Enter a valid email address.',
   PASSWORD_RESET_TOKEN_INVALID: 'This link is no longer valid. It was already used or replaced by a newer one.',
   PASSWORD_RESET_TOKEN_EXPIRED: 'This link has expired.',
-  PASSWORD_RESET_EMAIL_NOT_SENT: 'We could not send the email right now. Try again in a few minutes.',
+  TOO_MANY_PASSWORD_RESET_REQUESTS: 'Too many password reset requests from your network. Try again in a few minutes.',
   UNEXPECTED_ERROR: 'Something went wrong on our side. Try again in a few minutes.',
 };
 

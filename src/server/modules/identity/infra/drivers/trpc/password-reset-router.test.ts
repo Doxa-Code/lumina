@@ -47,7 +47,7 @@ async function setup() {
   });
   const appRouter = router({ passwordReset: createPasswordResetRouter(container) });
 
-  const call = async (procedure: 'request' | 'complete', input: unknown) => {
+  const call = async (procedure: 'request' | 'complete', input: unknown, ip = '203.0.113.7') => {
     const response = await fetchRequestHandler({
       endpoint: '/api/trpc',
       req: new Request(`http://lumina.test/api/trpc/passwordReset.${procedure}`, {
@@ -56,7 +56,7 @@ async function setup() {
         body: JSON.stringify(superjson.serialize(input)),
       }),
       router: appRouter,
-      createContext: () => ({ req: {} as never, res: {} as never }),
+      createContext: () => ({ req: { ip } as never, res: {} as never }),
     });
     const body = await response.json();
     return { status: response.status, body, appError: body.error?.json?.data?.appError ?? null };
@@ -111,6 +111,23 @@ describe('passwordReset.request', () => {
 
     expect(withAccount.status).toBe(200);
     expect(withoutAccount.status).toBe(200);
+  });
+});
+
+describe('passwordReset.request from one address', () => {
+  it('answers 429 after 10 requests in 15 minutes, and counts each address on its own', async () => {
+    const { call, waitMinutes } = await setup();
+    for (let request = 0; request < 10; request += 1) {
+      expect((await call('request', { email: `someone-${request}@example.com` })).status).toBe(200);
+    }
+
+    const tooMany = await call('request', { email: 'ada@example.com' });
+
+    expect(tooMany.status).toBe(429);
+    expect(tooMany.appError).toEqual({ code: 'TOO_MANY_PASSWORD_RESET_REQUESTS', kind: 'RATE_LIMITED', params: { retryAfterSeconds: 900 } });
+    expect((await call('request', { email: 'ada@example.com' }, '198.51.100.4')).status).toBe(200);
+    waitMinutes(15);
+    expect((await call('request', { email: 'ada@example.com' })).status).toBe(200);
   });
 });
 
