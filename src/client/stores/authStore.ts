@@ -5,7 +5,8 @@ interface User {
   id: string;
   email: string;
   name: string;
-  avatarUrl?: string;
+  /** The server sends null for a user without avatar. */
+  avatarUrl?: string | null;
 }
 
 interface Organization {
