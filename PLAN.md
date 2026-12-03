@@ -719,6 +719,8 @@ Fica para depois:
 - [x] Repositório grava só as colunas alteradas desde a leitura (não apaga mudanças do código legado)
 - [x] Limite de 10 pedidos por endereço a cada 15 minutos (429 `TOO_MANY_PASSWORD_RESET_REQUESTS`; `trust proxy` = 1)
 - [x] Grid do dashboard só salva o layout quando um widget muda de lugar
+- [x] Gravação do usuário recusa conflito (pedidos simultâneos geram um e-mail; o mesmo token não é usado duas vezes)
+- [x] Pedido sem endereço do cliente não é limitado (evita bloquear todos num grupo só)
 
 ### Fase 10: Typecheck e lint limpos (concluída em 2026-12-03)
 
