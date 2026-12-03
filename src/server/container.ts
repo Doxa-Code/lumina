@@ -60,6 +60,7 @@ export function createContainer(adapters: Adapters) {
       adapters.passwordResetTokens,
       adapters.passwordResetMailer,
       adapters.clock,
+      (failure) => console.error('Password reset not started:', failure),
     ),
     completePasswordReset: new CompletePasswordReset(
       adapters.users,
