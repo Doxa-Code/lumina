@@ -89,8 +89,9 @@ export const logs = pgTable(
     severityText: varchar('severity_text', { length: 20 }),
     body: text('body'),
 
-    attributes: jsonb('attributes').notNull().default({}),
-    resourceAttributes: jsonb('resource_attributes').notNull().default({}),
+    // jsonb in the database; `$type` only tells TypeScript that a log's attributes are a JSON object.
+    attributes: jsonb('attributes').$type<Record<string, unknown>>().notNull().default({}),
+    resourceAttributes: jsonb('resource_attributes').$type<Record<string, unknown>>().notNull().default({}),
 
     ingestedAt: timestamp('ingested_at', { withTimezone: true }).defaultNow().notNull(),
   },
