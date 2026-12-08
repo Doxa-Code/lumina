@@ -73,6 +73,9 @@ export function Header() {
   const createOrgMutation = trpc.organizations.create.useMutation({
     onSuccess: (result) => {
       const newOrg = { ...result.organization, role: 'OWNER' };
+      // The Layout falls back to the first cached organization when the current one is not in the cache,
+      // so the new one goes into the cache before it is selected.
+      utils.organizations.list.setData(undefined, (cached) => [...(cached ?? []), newOrg]);
       // Update store immediately for instant UI feedback
       setOrganizations([...organizations, newOrg]);
       setCurrentOrganization(newOrg);
