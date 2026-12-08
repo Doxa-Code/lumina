@@ -712,6 +712,12 @@ Fica para depois:
 - [ ] Encerrar as sessões abertas quando a senha muda (o JWT atual é stateless e vale até expirar)
 - [ ] Levar o cadastro e o login legados (`auth-router`) para o mesmo padrão: casos de uso, `Either` e a política de senha compartilhada
 
+### Correção: excluir ambiente com telemetria (2026-12-08)
+
+- [x] `projects.delete` respondia 500 quando o ambiente já tinha spans, logs ou métricas: as FKs dessas tabelas eram `ON DELETE no action` (e o banco ainda tinha FKs legadas `*_project_id_fkey`). Migração 0005 troca para `ON DELETE CASCADE` e remove as legadas; teste de integração confere que nenhuma FK para `projects` bloqueia a exclusão
+- [x] Criar uma organização pelo cabeçalho já a deixa selecionada: a org nova entra no cache de `organizations.list` antes de ser escolhida, porque o `Layout` voltava para a primeira org do cache quando a atual não estava nele
+- [ ] Cadastro (`auth.register`) não é atômico: se a org falha (ex.: slug repetido), o usuário fica criado sem org
+
 ### Fase 11: Endurecimento da recuperação de senha (concluída em 2026-12-03)
 
 - [x] Pedido responde igual quando o e-mail não sai e antes de gravar/enviar (sem revelar conta por resposta ou tempo)
