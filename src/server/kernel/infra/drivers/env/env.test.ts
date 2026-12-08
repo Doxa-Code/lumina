@@ -60,6 +60,22 @@ describe('loadEnv', () => {
     });
   });
 
+  it('takes a RESEND_FROM_EMAIL with the name of the sender, as Resend accepts it', () => {
+    for (const fromEmail of ['Fernando da Lumina<lumina@doxacode.com.br>', 'Lumina <no-reply@lumina.example.com>']) {
+      expect(loadEnv({ RESEND_API_KEY: 're_123', RESEND_FROM_EMAIL: fromEmail })).toMatchObject({
+        ok: true,
+        value: { resend: { apiKey: 're_123', fromEmail } },
+      });
+    }
+  });
+
+  it('rejects a RESEND_FROM_EMAIL whose address is not an email', () => {
+    expect(loadEnv({ RESEND_FROM_EMAIL: 'Lumina <lumina.example.com>' })).toMatchObject({
+      ok: false,
+      error: { message: 'Invalid environment variables: RESEND_FROM_EMAIL.' },
+    });
+  });
+
   it('rejects an APP_URL that is not an http or https address', () => {
     expect(loadEnv({ APP_URL: 'ftp://lumina.example.com' })).toMatchObject({
       ok: false,

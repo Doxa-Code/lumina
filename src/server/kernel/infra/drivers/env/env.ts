@@ -36,8 +36,14 @@ const variables = z.object({
       .regex(/^https?:\/\//),
   ),
   RESEND_API_KEY: optional(z.string()),
-  RESEND_FROM_EMAIL: optional(z.string().email()),
+  RESEND_FROM_EMAIL: optional(z.string().refine(isSender)),
 });
+
+/** A bare address or, as Resend also takes it, `Name <address>`. */
+function isSender(value: string): boolean {
+  const address = /^[^<>]*<([^<>]+)>$/.exec(value.trim())?.[1] ?? value;
+  return z.string().email().safeParse(address.trim()).success;
+}
 
 export function loadEnv(source: Record<string, string | undefined>): Either<InvalidEnvironmentError, Env> {
   const parsed = variables.safeParse(source);

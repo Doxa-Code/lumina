@@ -30,11 +30,16 @@ export class ResendPasswordResetMailer implements PasswordResetMailer {
   async send(email: PasswordResetEmail): Promise<Either<PasswordResetEmailNotSentError, void>> {
     const rendered = renderPasswordResetEmail(email.recipientName, passwordResetLink(this.appUrl, email.token));
     try {
-      const { error } = await this.emails.send({ from: `Lumina <${this.fromEmail}>`, to: email.to, ...rendered });
+      const { error } = await this.emails.send({ from: this.sender(), to: email.to, ...rendered });
       return error ? this.notSent(error.message) : right();
     } catch (cause) {
       return this.notSent(cause instanceof Error ? cause.message : String(cause));
     }
+  }
+
+  /** RESEND_FROM_EMAIL may already carry the name of the sender (`Name <address>`); a bare address is sent as Lumina. */
+  private sender(): string {
+    return this.fromEmail.includes('<') ? this.fromEmail : `Lumina <${this.fromEmail}>`;
   }
 
   private notSent(reason: string): Either<PasswordResetEmailNotSentError, void> {

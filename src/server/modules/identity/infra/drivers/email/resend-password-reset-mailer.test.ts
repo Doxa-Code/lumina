@@ -6,7 +6,7 @@ type SentPayload = Parameters<ResendEmails['send']>[0];
 const EMAIL = { to: 'ada@example.com', recipientName: 'Ada Lovelace', token: 'q1w2-e3_r4' };
 const LINK = 'https://lumina.example.com/password-reset/complete?token=q1w2-e3_r4';
 
-function setup(send: (payload: SentPayload) => ReturnType<ResendEmails['send']>) {
+function setup(send: (payload: SentPayload) => ReturnType<ResendEmails['send']>, fromEmail = 'no-reply@lumina.example.com') {
   const payloads: SentPayload[] = [];
   const failures: string[] = [];
   const emails: ResendEmails = {
@@ -15,7 +15,7 @@ function setup(send: (payload: SentPayload) => ReturnType<ResendEmails['send']>)
       return send(payload);
     },
   };
-  const mailer = new ResendPasswordResetMailer(emails, 'no-reply@lumina.example.com', 'https://lumina.example.com', (reason) =>
+  const mailer = new ResendPasswordResetMailer(emails, fromEmail, 'https://lumina.example.com', (reason) =>
     failures.push(reason),
   );
   return { mailer, payloads, failures };
@@ -37,6 +37,14 @@ describe('ResendPasswordResetMailer', () => {
     expect(payloads[0]?.text).toContain(LINK);
     expect(payloads[0]?.html).toContain(`href="${LINK}"`);
     expect(failures).toEqual([]);
+  });
+
+  it('keeps the name of the sender when RESEND_FROM_EMAIL already has one', async () => {
+    const { mailer, payloads } = setup(async () => ({ error: null }), 'Fernando da Lumina<lumina@doxacode.com.br>');
+
+    await mailer.send(EMAIL);
+
+    expect(payloads[0]?.from).toBe('Fernando da Lumina<lumina@doxacode.com.br>');
   });
 
   it('tells that the email was not sent when Resend refuses it, and reports why', async () => {
