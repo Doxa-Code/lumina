@@ -741,10 +741,11 @@ Fica para depois:
 
 - [x] Projeto `tracklime` no workspace Doxa Code, com os ambientes Development e Production (Staging veio do padrão e está vazio)
 - [x] Development: `DATABASE_URL` secreto, injetado pelo gateway (Postgres); o `.env` local guarda só o placeholder; teste de integração e `drizzle-kit migrate` conferidos com `passron run`
+- [x] Development com as mesmas chaves da produção: `NODE_ENV`, `PORT`, `OTLP_HTTP_PORT`, `APP_URL` (localhost), `JWT_EXPIRES_IN` e `RESEND_FROM_EMAIL` plain; `JWT_SECRET` próprio de dev com entrega `process`; `RESEND_API_KEY` (a mesma conta da produção) com entrega `proxy`
 - [x] Production: as 8 variáveis do Dokploy no cofre; `DATABASE_URL` com injeção Postgres para o host interno do banco; `RESEND_FROM_EMAIL` como plain (o app valida o formato ao subir)
 - [x] Imagem em Node 24 com a CLI do Passron; `docker-passron.sh` roda tudo dentro do `passron gateway` quando há `PASSRON_TOKEN` e, sem ele, sobe como antes (tirar o token é o rollback)
 - [ ] Painel: `JWT_SECRET` de production com entrega `process` (o JWT é assinado dentro do processo)
-- [ ] Painel: binding do `RESEND_API_KEY` de production no host `api.resend.com`, injeção `replace`
+- [ ] Painel: binding do `RESEND_API_KEY` no host `api.resend.com`, injeção `replace`, em development e em production. Sem ele, o gateway barra a chamada ao Resend e o pedido de redefinição de senha responde erro
 - [ ] Painel: token de serviço de production (Acesso de máquina) e `PASSRON_TOKEN` no Dokploy; depois de conferir o health e um e-mail de reset, tirar os outros segredos do env do Dokploy
 
 ### Correção: cards de seção em Settings (2026-12-08)
