@@ -128,7 +128,7 @@ function generateEmailHtml(payload: AlertPayload): string {
           </div>
         </div>
         <div class="footer">
-          Baselime Observability Platform
+          Lumina Observability Platform
         </div>
       </body>
     </html>
