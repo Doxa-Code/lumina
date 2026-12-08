@@ -2,6 +2,18 @@
 
 Todas as mudanças relevantes do Lumina ficam registradas aqui. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.1.2] - 2026-12-08
+
+### Corrigido
+
+- Ao excluir um ambiente, o seletor do cabeçalho passa para o próximo ambiente da lista, ou para o anterior quando o excluído era o último. Antes, o ambiente excluído podia continuar selecionado.
+- Uma organização nunca fica sem ambiente: excluir o último cria um "Production" novo, que já fica selecionado.
+- A busca do cabeçalho diz "Search Lumina", e o rodapé do e-mail de alerta assina "Lumina Observability Platform". Os dois ainda diziam "Baselime".
+
+### Deploy
+
+- Sem migração nem variável de ambiente nova.
+
 ## [1.1.1] - 2026-12-08
 
 ### Corrigido
