@@ -264,10 +264,7 @@ export const projectsRouter = router({
         });
       }
 
-      // Delete API keys first
-      await db.delete(apiKeys).where(eq(apiKeys.projectId, input.projectId));
-
-      // Delete the project
+      // Every table that points to a project deletes its rows along with it (ON DELETE CASCADE).
       await db.delete(projects).where(eq(projects.id, input.projectId));
 
       return { success: true };

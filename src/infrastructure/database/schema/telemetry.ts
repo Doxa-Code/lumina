@@ -21,7 +21,7 @@ export const spans = pgTable(
     parentSpanId: varchar('parent_span_id', { length: 16 }),
     projectId: uuid('project_id')
       .notNull()
-      .references(() => projects.id),
+      .references(() => projects.id, { onDelete: 'cascade' }),
 
     serviceName: varchar('service_name', { length: 255 }).notNull(),
     serviceNamespace: varchar('service_namespace', { length: 255 }),
@@ -73,7 +73,7 @@ export const logs = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     projectId: uuid('project_id')
       .notNull()
-      .references(() => projects.id),
+      .references(() => projects.id, { onDelete: 'cascade' }),
 
     traceId: varchar('trace_id', { length: 32 }),
     spanId: varchar('span_id', { length: 16 }),
@@ -120,7 +120,7 @@ export const metrics = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     projectId: uuid('project_id')
       .notNull()
-      .references(() => projects.id),
+      .references(() => projects.id, { onDelete: 'cascade' }),
 
     serviceName: varchar('service_name', { length: 255 }).notNull(),
     metricName: varchar('metric_name', { length: 255 }).notNull(),
