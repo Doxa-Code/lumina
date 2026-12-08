@@ -2,6 +2,13 @@
 
 Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Alterado
+
+- A imagem de produção roda no Node 24 e traz a CLI do Passron. Com `PASSRON_TOKEN` no ambiente, a migração e o servidor sobem dentro do `passron gateway`, que entrega as credenciais do projeto `tracklime/production`. Sem o token, o app sobe como antes, com as variáveis do Dokploy.
+- Em desenvolvimento, as credenciais ficam no Passron (`tracklime/development`) e o `.env` guarda só placeholders: rode o app e os testes de integração com `passron run -- <comando>`.
+
 ## [1.2.0] - 2026-12-08
 
 ### Adicionado

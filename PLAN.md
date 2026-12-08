@@ -737,6 +737,16 @@ Fica para depois:
 - [ ] Resend: o plano está no limite de 3 domínios; até liberar uma vaga, o remetente continua em `doxacode.com.br`
 - Fica com o nome antigo de propósito: `appName` dos serviços no Dokploy (trocar recria o serviço), banco e usuário `lumina` do Postgres de produção e a pasta local
 
+### Passron: credenciais de development e production (2026-12-08)
+
+- [x] Projeto `tracklime` no workspace Doxa Code, com os ambientes Development e Production (Staging veio do padrão e está vazio)
+- [x] Development: `DATABASE_URL` secreto, injetado pelo gateway (Postgres); o `.env` local guarda só o placeholder; teste de integração e `drizzle-kit migrate` conferidos com `passron run`
+- [x] Production: as 8 variáveis do Dokploy no cofre; `DATABASE_URL` com injeção Postgres para o host interno do banco; `RESEND_FROM_EMAIL` como plain (o app valida o formato ao subir)
+- [x] Imagem em Node 24 com a CLI do Passron; `docker-passron.sh` roda tudo dentro do `passron gateway` quando há `PASSRON_TOKEN` e, sem ele, sobe como antes (tirar o token é o rollback)
+- [ ] Painel: `JWT_SECRET` de production com entrega `process` (o JWT é assinado dentro do processo)
+- [ ] Painel: binding do `RESEND_API_KEY` de production no host `api.resend.com`, injeção `replace`
+- [ ] Painel: token de serviço de production (Acesso de máquina) e `PASSRON_TOKEN` no Dokploy; depois de conferir o health e um e-mail de reset, tirar os outros segredos do env do Dokploy
+
 ### Correção: cards de seção em Settings (2026-12-08)
 
 - [x] Os cards de seção mostravam uma faixa vazia embaixo: o grid esticava o card e sobrava espaço abaixo da borda do `CardHeader`. Agora o cabeçalho ocupa o card inteiro e não tem borda inferior, o conteúdo fica centralizado na vertical e o link cobre o card todo
