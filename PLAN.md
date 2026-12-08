@@ -726,6 +726,13 @@ Fica para depois:
 - [x] Busca do cabeçalho diz "Search Lumina" (dizia "Search Baselime")
 - [x] O rodapé do e-mail de alerta assina "Lumina Observability Platform" (assinava "Baselime")
 
+### Rebranding: Lumina vira Tracklime (2026-12-08)
+
+- [x] Nome trocado no client (título, login, cadastro, busca, alt dos logos, texto dos SVGs), nos e-mails, nas notificações de alerta, no glossário, no nome do pacote e nas fixtures de teste; schema de teste de integração passa a ser `tracklime_test`
+- [x] Remetente padrão dos alertas sem `RESEND_FROM_EMAIL`: `alerts@tracklime.io`
+- [ ] Infra ainda com o nome antigo: repositório `Doxa-Code/lumina`, projeto e apps `lumina` no Dokploy, URL `lumina.doxacode.com.br`, banco `lumina` de produção e a pasta local
+- [ ] Apontar `tracklime.io` para a produção, atualizar `APP_URL` e verificar o domínio no Resend para trocar o `RESEND_FROM_EMAIL`
+
 ### Correção: cards de seção em Settings (2026-12-08)
 
 - [x] Os cards de seção mostravam uma faixa vazia embaixo: o grid esticava o card e sobrava espaço abaixo da borda do `CardHeader`. Agora o cabeçalho ocupa o card inteiro e não tem borda inferior, o conteúdo fica centralizado na vertical e o link cobre o card todo
