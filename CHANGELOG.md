@@ -2,6 +2,20 @@
 
 Todas as mudanças relevantes do Lumina ficam registradas aqui. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.1.1] - 2026-12-08
+
+### Corrigido
+
+- Excluir um ambiente que já recebeu traces, logs ou métricas não falha mais com erro 500. A telemetria do ambiente é apagada junto com ele.
+- Ao criar uma organização pelo cabeçalho, ela já fica selecionada, com o ambiente "Production" dela.
+- Os cards de seção da tela de Settings ocupam o card inteiro, sem a faixa vazia embaixo, e o card todo é clicável.
+- `RESEND_FROM_EMAIL` aceita o remetente com nome (`Lumina <no-reply@exemplo.com>`), além do e-mail puro. Antes, esse formato impedia o servidor de subir. O e-mail de redefinição de senha usa o nome informado; com o e-mail puro, continua saindo como "Lumina".
+
+### Deploy
+
+- **Migração aplicada no boot** (`drizzle-kit migrate`): `0005` faz `spans`, `logs` e `metrics` serem apagados junto com o ambiente (`ON DELETE CASCADE`) e remove restrições antigas, anteriores às migrações do Drizzle, que também bloqueavam a exclusão. A troca valida as linhas existentes dessas tabelas, então o boot pode demorar mais em bancos com muita telemetria.
+- Em produção, a migração `0005` e as variáveis `APP_URL` e `RESEND_FROM_EMAIL` já estão aplicadas.
+
 ## [1.1.0] - 2026-12-03
 
 ### Adicionado
