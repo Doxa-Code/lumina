@@ -719,6 +719,13 @@ Fica para depois:
 - [x] Produção caiu (502) no deploy de 2026-12-08: `RESEND_FROM_EMAIL` foi definida no Dokploy como `Nome<e-mail>` e a validação do ambiente só aceitava o e-mail puro. Agora aceita os dois formatos, e o e-mail de reset mantém o nome do remetente quando ele vem na variável
 - [ ] Cadastro (`auth.register`) não é atômico: se a org falha (ex.: slug repetido), o usuário fica criado sem org
 
+### Correção: projeto selecionado depois de excluir um (2026-12-08)
+
+- [x] Excluir o projeto atual deixava o próprio projeto excluído selecionado: o front limpava a seleção, mas o `Layout` voltava ao primeiro projeto do cache de `projects.list`, que ainda o tinha. Agora o projeto sai do cache e fica selecionado o próximo da lista, ou o anterior quando o excluído era o último (`project-after-deletion.ts`)
+- [x] Uma organização nunca fica sem projeto: excluir o último cria um `Production` na mesma transação, e ele passa a ser o selecionado
+- [x] Busca do cabeçalho diz "Search Lumina" (dizia "Search Baselime")
+- [x] O rodapé do e-mail de alerta assina "Lumina Observability Platform" (assinava "Baselime")
+
 ### Correção: cards de seção em Settings (2026-12-08)
 
 - [x] Os cards de seção mostravam uma faixa vazia embaixo: o grid esticava o card e sobrava espaço abaixo da borda do `CardHeader`. Agora o cabeçalho ocupa o card inteiro e não tem borda inferior, o conteúdo fica centralizado na vertical e o link cobre o card todo
