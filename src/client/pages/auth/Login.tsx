@@ -8,6 +8,7 @@ import { Input } from '../../components/ui/input';
 import { Notice } from '../../components/ui/notice';
 import { TextLink } from '../../components/ui/text-link';
 import { trpc } from '../../lib/trpc';
+import { OVERVIEW_PATH } from '../../lib/app-paths';
 import { useAuthStore } from '../../stores/authStore';
 
 export function LoginPage() {
@@ -20,7 +21,7 @@ export function LoginPage() {
   const loginMutation = trpc.auth.login.useMutation({
     onSuccess: (data) => {
       setAuth(data.user, data.token, data.organizations);
-      navigate('/');
+      navigate(OVERVIEW_PATH);
     },
     onError: (err) => {
       setError(err.message);

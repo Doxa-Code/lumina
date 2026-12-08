@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from '../../components/ui/dialog';
 import { trpc } from '../../lib/trpc';
+import { OVERVIEW_PATH } from '../../lib/app-paths';
 import { useProjectStore } from '../../stores/projectStore';
 import { useAuthStore } from '../../stores/authStore';
 import { projectAfterDeletion } from '../../lib/project-after-deletion';
@@ -119,7 +120,7 @@ function ProjectSettings() {
       utils.logs.invalidate();
       utils.errors.invalidate();
       utils.metrics.invalidate();
-      navigate('/');
+      navigate(OVERVIEW_PATH);
     },
   });
 

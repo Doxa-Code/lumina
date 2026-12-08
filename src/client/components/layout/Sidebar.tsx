@@ -14,9 +14,10 @@ import {
   Network,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { OVERVIEW_PATH } from '../../lib/app-paths';
 
 const navigation = [
-  { name: 'Home', href: '/', icon: Home, exact: true },
+  { name: 'Overview', href: OVERVIEW_PATH, icon: Home, exact: true },
   { name: 'Dashboards', href: '/dashboards', icon: LayoutDashboard },
   { name: 'Services', href: '/services', icon: Server, exact: true },
   { name: 'Service Map', href: '/services/map', icon: Network },

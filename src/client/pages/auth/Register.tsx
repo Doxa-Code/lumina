@@ -7,6 +7,7 @@ import { Input } from '../../components/ui/input';
 import { Notice } from '../../components/ui/notice';
 import { TextLink } from '../../components/ui/text-link';
 import { trpc } from '../../lib/trpc';
+import { OVERVIEW_PATH } from '../../lib/app-paths';
 import { useAuthStore } from '../../stores/authStore';
 import { useProjectStore } from '../../stores/projectStore';
 
@@ -25,7 +26,7 @@ export function RegisterPage() {
       setAuth(data.user, data.token, [{ ...data.organization, role: 'OWNER' }]);
       setProjects([data.project]);
       setCurrentProject(data.project);
-      navigate('/');
+      navigate(OVERVIEW_PATH);
     },
     onError: (err) => {
       setError(err.message);

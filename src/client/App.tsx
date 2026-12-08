@@ -31,6 +31,8 @@ import { DashboardEditPage } from './pages/dashboards/DashboardEditPage';
 import { InstrumentationExamplesPage } from './pages/docs/InstrumentationExamplesPage';
 import { useAuthStore } from './stores/authStore';
 import { useProjectStore } from './stores/projectStore';
+import { LANDING_PATH, OVERVIEW_PATH } from './lib/app-paths';
+import { LandingPage } from './pages/landing/landing-page';
 import { PASSWORD_RESET_COMPLETION_PATH, PASSWORD_RESET_REQUEST_PATH } from '../shared/password-reset-link';
 
 const queryClient = new QueryClient({
@@ -60,7 +62,7 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
   const { token } = useAuthStore();
 
   if (token) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={OVERVIEW_PATH} replace />;
   }
 
   return <>{children}</>;
@@ -73,6 +75,8 @@ export function App() {
         <BrowserRouter>
           <NuqsAdapter>
           <Routes>
+            {/* Open to everyone: a signed-in user sees it too, with a way back to the app. */}
+            <Route path={LANDING_PATH} element={<LandingPage />} />
             <Route
               path="/login"
               element={
@@ -99,7 +103,7 @@ export function App() {
                 </ProtectedRoute>
               }
             >
-              <Route path="/" element={<HomePage />} />
+              <Route path={OVERVIEW_PATH} element={<HomePage />} />
               <Route path="/traces" element={<TracesPage />} />
               <Route path="/traces/:traceId" element={<TraceDetailPage />} />
               <Route path="/logs" element={<LogsPage />} />
