@@ -2,7 +2,7 @@
 
 Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
-## [Não publicado]
+## [1.2.0] - 2026-12-08
 
 ### Adicionado
 
@@ -10,9 +10,12 @@ Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato seg
 
 ### Alterado
 
-- O painel inicial do app saiu de `/` e passou para `/overview`. Login, cadastro e o menu lateral levam para lá.
-
+- O painel inicial do app saiu de `/` e passou para `/overview`. Login, cadastro e o menu lateral levam para lá. Quem tinha a raiz do site salva como atalho do painel passa a cair na homepage.
 - O produto passa a se chamar Tracklime (domínio `tracklime.io`). O nome novo aparece no título da página, no login, no cadastro, na busca do cabeçalho, nos logos, no e-mail de redefinição de senha e nas notificações de alerta (Slack, webhook e e-mail). Sem `RESEND_FROM_EMAIL`, o remetente padrão dos alertas passa a ser `alerts@tracklime.io`.
+
+### Deploy
+
+- Sem migração nem variável de ambiente nova.
 
 ## [1.1.2] - 2026-12-08
 
