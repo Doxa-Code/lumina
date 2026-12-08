@@ -719,6 +719,10 @@ Fica para depois:
 - [x] Produção caiu (502) no deploy de 2026-12-08: `RESEND_FROM_EMAIL` foi definida no Dokploy como `Nome<e-mail>` e a validação do ambiente só aceitava o e-mail puro. Agora aceita os dois formatos, e o e-mail de reset mantém o nome do remetente quando ele vem na variável
 - [ ] Cadastro (`auth.register`) não é atômico: se a org falha (ex.: slug repetido), o usuário fica criado sem org
 
+### Correção: cards de seção em Settings (2026-12-08)
+
+- [x] Os cards de seção mostravam uma faixa vazia embaixo: o grid esticava o card e sobrava espaço abaixo da borda do `CardHeader`. Agora o cabeçalho ocupa o card inteiro e não tem borda inferior, o conteúdo fica centralizado na vertical e o link cobre o card todo
+
 ### Fase 11: Endurecimento da recuperação de senha (concluída em 2026-12-03)
 
 - [x] Pedido responde igual quando o e-mail não sai e antes de gravar/enviar (sem revelar conta por resposta ou tempo)

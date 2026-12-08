@@ -135,40 +135,38 @@ function ProjectSettings() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {settingsSections.map((section) => (
-          <Card
-            key={section.id}
-            className={section.href ? 'cursor-pointer hover:border-primary/50 transition-colors' : ''}
-          >
-            {section.href ? (
-              <Link to={section.href}>
-                <CardHeader>
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-md bg-primary/10">
-                      <section.icon className="h-5 w-5 text-primary" />
-                    </div>
-                    <div>
-                      <CardTitle className="text-base">{section.name}</CardTitle>
-                      <CardDescription className="text-xs">{section.description}</CardDescription>
-                    </div>
-                  </div>
-                </CardHeader>
-              </Link>
-            ) : (
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-md bg-muted">
-                    <section.icon className="h-5 w-5 text-muted-foreground" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-base">{section.name}</CardTitle>
-                    <CardDescription className="text-xs">{section.description}</CardDescription>
-                  </div>
+        {settingsSections.map((section) => {
+          const header = (
+            <CardHeader className="h-full justify-center border-b-0">
+              <div className="flex items-center gap-3">
+                <div className={section.href ? 'p-2 rounded-md bg-primary/10' : 'p-2 rounded-md bg-muted'}>
+                  <section.icon
+                    className={section.href ? 'h-5 w-5 text-primary' : 'h-5 w-5 text-muted-foreground'}
+                  />
                 </div>
-              </CardHeader>
-            )}
-          </Card>
-        ))}
+                <div>
+                  <CardTitle className="text-base">{section.name}</CardTitle>
+                  <CardDescription className="text-xs">{section.description}</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+          );
+
+          return (
+            <Card
+              key={section.id}
+              className={section.href ? 'cursor-pointer hover:border-primary/50 transition-colors' : ''}
+            >
+              {section.href ? (
+                <Link to={section.href} className="block h-full">
+                  {header}
+                </Link>
+              ) : (
+                header
+              )}
+            </Card>
+          );
+        })}
       </div>
 
       <Card>
