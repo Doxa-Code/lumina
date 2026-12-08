@@ -732,9 +732,9 @@ Fica para depois:
 - [x] Remetente padrão dos alertas sem `RESEND_FROM_EMAIL`: `alerts@tracklime.io`
 - [x] Repositório renomeado para `Doxa-Code/tracklime` (o GitHub redireciona o nome antigo); fonte do app no Dokploy atualizada e conferida com um redeploy
 - [x] Projeto no Dokploy renomeado para `tracklime`
-- [ ] DNS do `tracklime.io` na Hostinger: `A @` e `A www` para `2.24.85.100`; o domínio ainda não tem nameservers no registro
-- [ ] Com o DNS no ar: domínio `tracklime.io` no app do Dokploy (Let's Encrypt) e `APP_URL=https://tracklime.io`; `lumina.doxacode.com.br` continua respondendo
-- [ ] Resend: o plano está no limite de 3 domínios; até liberar uma vaga, o remetente continua em `doxacode.com.br`
+- [x] DNS do `tracklime.io`: delegado ao Cloudflare, apontando para o servidor do Dokploy
+- [x] Domínio `tracklime.io` no app do Dokploy (Let's Encrypt) e `APP_URL=https://tracklime.io`; `lumina.doxacode.com.br` saiu do app e não responde mais
+- [x] Resend: `tracklime.io` verificado numa conta do Resend própria do Tracklime; `RESEND_API_KEY` trocada e o remetente passou para `@tracklime.io` (2026-12-08)
 - Fica com o nome antigo de propósito: `appName` dos serviços no Dokploy (trocar recria o serviço), banco e usuário `lumina` do Postgres de produção e a pasta local
 
 ### Passron: credenciais de development e production (2026-12-08)
