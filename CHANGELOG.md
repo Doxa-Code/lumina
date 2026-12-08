@@ -4,7 +4,13 @@ Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato seg
 
 ## [Não publicado]
 
+### Adicionado
+
+- Homepage pública em `/`, com um globo 3D de serviços e das requisições que correm entre eles, as funcionalidades do Tracklime e o passo a passo para enviar dados via OpenTelemetry. Quem está logado vê o botão "Open dashboard".
+
 ### Alterado
+
+- O painel inicial do app saiu de `/` e passou para `/overview`. Login, cadastro e o menu lateral levam para lá.
 
 - O produto passa a se chamar Tracklime (domínio `tracklime.io`). O nome novo aparece no título da página, no login, no cadastro, na busca do cabeçalho, nos logos, no e-mail de redefinição de senha e nas notificações de alerta (Slack, webhook e e-mail). Sem `RESEND_FROM_EMAIL`, o remetente padrão dos alertas passa a ser `alerts@tracklime.io`.
 

@@ -741,6 +741,14 @@ Fica para depois:
 
 - [x] Os cards de seção mostravam uma faixa vazia embaixo: o grid esticava o card e sobrava espaço abaixo da borda do `CardHeader`. Agora o cabeçalho ocupa o card inteiro e não tem borda inferior, o conteúdo fica centralizado na vertical e o link cobre o card todo
 
+### Homepage pública com 3D (2026-12-08)
+
+- [x] `/` é uma homepage pública (`pages/landing`), aberta também para quem está logado: hero com um globo 3D (three.js) de serviços com requisições correndo entre eles (arcos vermelhos = falhando), letreiro dos sinais, funcionalidades, "como funciona" com o `.env` do exporter OTLP (`http/json` + `x-api-key`, endpoint = origem atual) e chamada final
+- [x] O painel saiu de `/` e foi para `/overview` (`lib/app-paths.ts`); login, cadastro, rotas públicas com sessão, exclusão de projeto e o item "Overview" da sidebar levam para lá. Logado, a homepage troca "Start for free"/"Sign in" por "Open dashboard"
+- [x] three.js carrega sob demanda num chunk próprio, só na homepage; o globo para fora da tela, fica parado com `prefers-reduced-motion` e mostra um aviso sem WebGL. Cores lidas dos tokens do design system
+- [x] Referências do Dribbble pela busca (o site bloqueia acesso automatizado, então só títulos e descrições): 3D Cloud Monitoring Dashboard (Jamie Fang), Globe network animation (Milkinside), Neo Brutalist Hero Section (Rokas), Website Monitoring Hero (Morva Labs)
+- [ ] Links antigos para `/` de quem estava logado agora abrem a homepage, não o painel
+
 ### Fase 11: Endurecimento da recuperação de senha (concluída em 2026-12-03)
 
 - [x] Pedido responde igual quando o e-mail não sai e antes de gravar/enviar (sem revelar conta por resposta ou tempo)
