@@ -264,10 +264,41 @@ export const projectsRouter = router({
         });
       }
 
-      // Every table that points to a project deletes its rows along with it (ON DELETE CASCADE).
-      await db.delete(projects).where(eq(projects.id, input.projectId));
+      // An organization always keeps a project: deleting its last one leaves a new Production in its place.
+      const createdProject = await db.transaction(async (tx) => {
+        // Every table that points to a project deletes its rows along with it (ON DELETE CASCADE).
+        await tx.delete(projects).where(eq(projects.id, input.projectId));
 
-      return { success: true };
+        const [remaining] = await tx
+          .select({ id: projects.id })
+          .from(projects)
+          .where(eq(projects.organizationId, project.organizationId))
+          .limit(1);
+        if (remaining) return null;
+
+        const [created] = await tx
+          .insert(projects)
+          .values({
+            organizationId: project.organizationId,
+            name: 'Production',
+            slug: 'production',
+            environment: 'production',
+          })
+          .returning();
+        return created;
+      });
+
+      return {
+        success: true,
+        createdProject: createdProject && {
+          id: createdProject.id,
+          name: createdProject.name,
+          slug: createdProject.slug,
+          environment: createdProject.environment,
+          retentionDays: parseInt(createdProject.retentionDays, 10),
+          createdAt: createdProject.createdAt,
+        },
+      };
     }),
 
   createApiKey: protectedProcedure

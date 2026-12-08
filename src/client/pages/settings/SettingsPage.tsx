@@ -14,6 +14,8 @@ import {
 } from '../../components/ui/dialog';
 import { trpc } from '../../lib/trpc';
 import { useProjectStore } from '../../stores/projectStore';
+import { useAuthStore } from '../../stores/authStore';
+import { projectAfterDeletion } from '../../lib/project-after-deletion';
 
 const settingsSections = [
   {
@@ -68,7 +70,8 @@ export function SettingsPage() {
 
 function ProjectSettings() {
   const navigate = useNavigate();
-  const { currentProject, setCurrentProject, clearProject } = useProjectStore();
+  const { currentProject, projects, setCurrentProject, setProjects, clearProject } = useProjectStore();
+  const organizationId = useAuthStore((state) => state.currentOrganization?.id);
   const [projectName, setProjectName] = useState(currentProject?.name || '');
   const [environment, setEnvironment] = useState(currentProject?.environment || 'production');
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -94,9 +97,28 @@ function ProjectSettings() {
 
   // Delete project mutation
   const deleteProjectMutation = trpc.projects.delete.useMutation({
-    onSuccess: () => {
-      clearProject();
+    onSuccess: ({ createdProject }, { projectId }) => {
+      const remaining = projects.filter((p) => p.id !== projectId);
+      // The next project of the list, or the Production the server created when the deleted one was the last.
+      const next = projectAfterDeletion(projects, projectId) ?? createdProject;
+      const nextProjects = createdProject ? [...remaining, createdProject] : remaining;
+
+      // The Layout selects from the cached list, so the deleted project leaves the cache before anything else.
+      if (organizationId) {
+        utils.projects.list.setData({ organizationId }, (cached) =>
+          cached && [...cached.filter((p) => p.id !== projectId), ...(createdProject ? [createdProject] : [])]
+        );
+      }
+      setProjects(nextProjects);
+      if (next) setCurrentProject(next);
+      else clearProject();
+
       setDeleteDialogOpen(false);
+      utils.projects.list.invalidate();
+      utils.traces.invalidate();
+      utils.logs.invalidate();
+      utils.errors.invalidate();
+      utils.metrics.invalidate();
       navigate('/');
     },
   });
