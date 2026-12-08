@@ -25,3 +25,6 @@ npm-debug.log*
 # Test
 coverage/
 
+
+# Passron: vínculo local com workspace, projeto e ambiente
+.passron
