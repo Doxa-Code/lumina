@@ -9,14 +9,14 @@ export interface RenderedEmail {
 const HTML_ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) => HTML_ENTITIES[character] ?? character);
 
-const SUBJECT = 'Reset your Lumina password';
-const INTRODUCTION = 'We received a request to reset the password of your Lumina account.';
+const SUBJECT = 'Reset your Tracklime password';
+const INTRODUCTION = 'We received a request to reset the password of your Tracklime account.';
 const INSTRUCTIONS = `Use the link below to choose a new password. It expires in ${PASSWORD_RESET_VALIDITY_MINUTES} minutes and can be used only once.`;
 const NOT_REQUESTED = 'If you did not ask for this, ignore this email: your password stays the same.';
 
 export function renderPasswordResetEmail(recipientName: string, link: string): RenderedEmail {
   const greeting = `Hi ${recipientName},`;
-  const text = [greeting, '', INTRODUCTION, INSTRUCTIONS, '', link, '', NOT_REQUESTED, '', 'Sent by Lumina'].join('\n');
+  const text = [greeting, '', INTRODUCTION, INSTRUCTIONS, '', link, '', NOT_REQUESTED, '', 'Sent by Tracklime'].join('\n');
   const safeLink = escapeHtml(link);
   const html = `<!DOCTYPE html>
 <html>
@@ -41,7 +41,7 @@ export function renderPasswordResetEmail(recipientName: string, link: string): R
         <p style="margin: 0; color: #a1a1aa; font-size: 13px;">${NOT_REQUESTED}</p>
       </div>
       <div style="padding: 16px 24px; background: #0f0f10; text-align: center; color: #71717a; font-size: 12px;">
-        Sent by Lumina
+        Sent by Tracklime
       </div>
     </div>
   </body>

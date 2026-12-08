@@ -7,7 +7,7 @@ import { DrizzleUserRepository } from './drizzle-user-repository.js';
 import { describeUserRepositoryContract } from './user-repository.contract.js';
 
 /** The tests never write to `public`: they copy the table structure to this schema and drop it at the end. */
-const TEST_SCHEMA = 'lumina_test';
+const TEST_SCHEMA = 'tracklime_test';
 
 let sql: postgres.Sql;
 

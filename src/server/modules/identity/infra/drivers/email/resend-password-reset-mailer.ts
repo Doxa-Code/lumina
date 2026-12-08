@@ -37,9 +37,9 @@ export class ResendPasswordResetMailer implements PasswordResetMailer {
     }
   }
 
-  /** RESEND_FROM_EMAIL may already carry the name of the sender (`Name <address>`); a bare address is sent as Lumina. */
+  /** RESEND_FROM_EMAIL may already carry the name of the sender (`Name <address>`); a bare address is sent as Tracklime. */
   private sender(): string {
-    return this.fromEmail.includes('<') ? this.fromEmail : `Lumina <${this.fromEmail}>`;
+    return this.fromEmail.includes('<') ? this.fromEmail : `Tracklime <${this.fromEmail}>`;
   }
 
   private notSent(reason: string): Either<PasswordResetEmailNotSentError, void> {

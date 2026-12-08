@@ -5,17 +5,17 @@ describe('loadEnv', () => {
   it('reads the public address of the app and the email settings', () => {
     const env = loadEnv({
       NODE_ENV: 'production',
-      APP_URL: 'https://lumina.example.com',
+      APP_URL: 'https://tracklime.example.com',
       RESEND_API_KEY: 're_123',
-      RESEND_FROM_EMAIL: 'no-reply@lumina.example.com',
+      RESEND_FROM_EMAIL: 'no-reply@tracklime.example.com',
     });
 
     expect(env).toEqual({
       ok: true,
       value: {
         production: true,
-        appUrl: 'https://lumina.example.com',
-        resend: { apiKey: 're_123', fromEmail: 'no-reply@lumina.example.com' },
+        appUrl: 'https://tracklime.example.com',
+        resend: { apiKey: 're_123', fromEmail: 'no-reply@tracklime.example.com' },
       },
     });
   });
@@ -37,7 +37,7 @@ describe('loadEnv', () => {
 
   it('has email settings only when RESEND_API_KEY and RESEND_FROM_EMAIL are both set', () => {
     expect(loadEnv({ RESEND_API_KEY: 're_123' })).toMatchObject({ ok: true, value: { resend: null } });
-    expect(loadEnv({ RESEND_FROM_EMAIL: 'no-reply@lumina.example.com' })).toMatchObject({ ok: true, value: { resend: null } });
+    expect(loadEnv({ RESEND_FROM_EMAIL: 'no-reply@tracklime.example.com' })).toMatchObject({ ok: true, value: { resend: null } });
   });
 
   it('takes an empty variable as not set', () => {
@@ -48,7 +48,7 @@ describe('loadEnv', () => {
   });
 
   it('rejects values that cannot work, naming the variables but never showing their values', () => {
-    const env = loadEnv({ APP_URL: 'lumina.example.com', RESEND_FROM_EMAIL: 'Lumina <no-reply>', PORT: 'http' });
+    const env = loadEnv({ APP_URL: 'tracklime.example.com', RESEND_FROM_EMAIL: 'Tracklime <no-reply>', PORT: 'http' });
 
     expect(env).toMatchObject({
       ok: false,
@@ -61,7 +61,7 @@ describe('loadEnv', () => {
   });
 
   it('takes a RESEND_FROM_EMAIL with the name of the sender, as Resend accepts it', () => {
-    for (const fromEmail of ['Fernando da Lumina<lumina@doxacode.com.br>', 'Lumina <no-reply@lumina.example.com>']) {
+    for (const fromEmail of ['Fernando do Tracklime<tracklime@doxacode.com.br>', 'Tracklime <no-reply@tracklime.example.com>']) {
       expect(loadEnv({ RESEND_API_KEY: 're_123', RESEND_FROM_EMAIL: fromEmail })).toMatchObject({
         ok: true,
         value: { resend: { apiKey: 're_123', fromEmail } },
@@ -70,14 +70,14 @@ describe('loadEnv', () => {
   });
 
   it('rejects a RESEND_FROM_EMAIL whose address is not an email', () => {
-    expect(loadEnv({ RESEND_FROM_EMAIL: 'Lumina <lumina.example.com>' })).toMatchObject({
+    expect(loadEnv({ RESEND_FROM_EMAIL: 'Tracklime <tracklime.example.com>' })).toMatchObject({
       ok: false,
       error: { message: 'Invalid environment variables: RESEND_FROM_EMAIL.' },
     });
   });
 
   it('rejects an APP_URL that is not an http or https address', () => {
-    expect(loadEnv({ APP_URL: 'ftp://lumina.example.com' })).toMatchObject({
+    expect(loadEnv({ APP_URL: 'ftp://tracklime.example.com' })).toMatchObject({
       ok: false,
       error: { message: 'Invalid environment variables: APP_URL.' },
     });

@@ -50,7 +50,7 @@ async function setup() {
   const call = async (procedure: 'request' | 'complete', input: unknown, ip: string | null = '203.0.113.7') => {
     const response = await fetchRequestHandler({
       endpoint: '/api/trpc',
-      req: new Request(`http://lumina.test/api/trpc/passwordReset.${procedure}`, {
+      req: new Request(`http://tracklime.test/api/trpc/passwordReset.${procedure}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(superjson.serialize(input)),

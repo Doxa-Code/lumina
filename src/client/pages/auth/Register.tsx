@@ -45,7 +45,7 @@ export function RegisterPage() {
 
   return (
     <AuthShell
-      title="Join Lumina"
+      title="Join Tracklime"
       description="Start monitoring your applications"
       footer={
         <>

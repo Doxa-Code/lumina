@@ -38,7 +38,7 @@ export function Sidebar() {
   return (
     <div className="flex h-full w-16 flex-col bg-card border-r">
       <div className="flex h-14 items-center justify-center border-b">
-        <img src="/assets/logo-icon.svg" alt="Lumina" className="h-8 w-8" />
+        <img src="/assets/logo-icon.svg" alt="Tracklime" className="h-8 w-8" />
       </div>
 
       <nav className="flex-1 space-y-1 px-2 py-4">

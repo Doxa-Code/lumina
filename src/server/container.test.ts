@@ -14,7 +14,7 @@ import { UnavailablePasswordResetMailer } from './modules/identity/infra/drivers
 
 /** The adapters are only built here, never used, so no connection is needed. */
 const database = {} as Database;
-const RESEND = { apiKey: 're_123', fromEmail: 'no-reply@lumina.example.com' };
+const RESEND = { apiKey: 're_123', fromEmail: 'no-reply@tracklime.example.com' };
 const mailerFor = (env: Env) => createAdapters(database, env).passwordResetMailer;
 
 describe('createAdapters', () => {
@@ -28,7 +28,7 @@ describe('createAdapters', () => {
   });
 
   it('sends the password reset email through Resend when the app address and the email settings are set', () => {
-    expect(mailerFor({ production: true, appUrl: 'https://lumina.example.com', resend: RESEND })).toBeInstanceOf(
+    expect(mailerFor({ production: true, appUrl: 'https://tracklime.example.com', resend: RESEND })).toBeInstanceOf(
       ResendPasswordResetMailer,
     );
     expect(mailerFor({ production: false, appUrl: 'http://localhost:3000', resend: RESEND })).toBeInstanceOf(
@@ -44,7 +44,7 @@ describe('createAdapters', () => {
 
   it('sends no password reset email in production without the app address or without the email settings', () => {
     expect(mailerFor({ production: true, appUrl: null, resend: RESEND })).toBeInstanceOf(UnavailablePasswordResetMailer);
-    expect(mailerFor({ production: true, appUrl: 'https://lumina.example.com', resend: null })).toBeInstanceOf(
+    expect(mailerFor({ production: true, appUrl: 'https://tracklime.example.com', resend: null })).toBeInstanceOf(
       UnavailablePasswordResetMailer,
     );
   });

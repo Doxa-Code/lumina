@@ -9,13 +9,13 @@ interface AuthShellProps {
   footer?: React.ReactNode;
 }
 
-/** The frame of the pages someone sees before signing in: the Lumina logo, a title and the content, in a centered card. */
+/** The frame of the pages someone sees before signing in: the Tracklime logo, a title and the content, in a centered card. */
 export function AuthShell({ title, description, children, footer }: AuthShellProps) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <img src="/assets/logo-icon.svg" alt="Lumina" className="mx-auto h-12 w-12 mb-4" />
+          <img src="/assets/logo-icon.svg" alt="Tracklime" className="mx-auto h-12 w-12 mb-4" />
           <CardTitle>{title}</CardTitle>
           <CardDescription>{description}</CardDescription>
         </CardHeader>

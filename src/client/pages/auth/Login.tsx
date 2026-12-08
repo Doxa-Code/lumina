@@ -35,7 +35,7 @@ export function LoginPage() {
 
   return (
     <AuthShell
-      title="Welcome to Lumina"
+      title="Welcome to Tracklime"
       description="Sign in to your account"
       footer={
         <>

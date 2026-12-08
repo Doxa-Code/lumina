@@ -11,7 +11,7 @@ import { LEGACY } from './architecture-legacy'
  * Modules talk through ports: never import another module's domain or infra; another module's application only from infra.
  * Adjust only PATH_ALIASES and THROW_ALLOWED_FILES to the project; keep the rules.
  *
- * Lumina adopted these rules with code that already broke some of them. That code is listed in
+ * Tracklime adopted these rules with code that already broke some of them. That code is listed in
  * ./architecture-legacy.ts: a rule fails on any violation outside that list and on any entry that no longer applies.
  */
 const ROOT = process.cwd()

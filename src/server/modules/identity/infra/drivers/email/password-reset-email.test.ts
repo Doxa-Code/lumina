@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { renderPasswordResetEmail } from './password-reset-email.js';
 
-const LINK = 'https://lumina.example.com/password-reset/complete?token=q1w2-e3_r4';
+const LINK = 'https://tracklime.example.com/password-reset/complete?token=q1w2-e3_r4';
 
 describe('renderPasswordResetEmail', () => {
   it('greets the user and brings the link in the HTML and in the plain text', () => {
     const email = renderPasswordResetEmail('Ada Lovelace', LINK);
 
-    expect(email.subject).toBe('Reset your Lumina password');
+    expect(email.subject).toBe('Reset your Tracklime password');
     expect(email.text).toContain('Hi Ada Lovelace,');
     expect(email.text).toContain(LINK);
     expect(email.html).toContain('Hi Ada Lovelace,');

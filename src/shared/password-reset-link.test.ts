@@ -3,8 +3,8 @@ import { passwordResetLink } from './password-reset-link.js';
 
 describe('passwordResetLink', () => {
   it('points to the page of the app that completes the reset, with the token in the query string', () => {
-    expect(passwordResetLink('https://lumina.example.com', 'q1w2-e3_r4')).toBe(
-      'https://lumina.example.com/password-reset/complete?token=q1w2-e3_r4',
+    expect(passwordResetLink('https://tracklime.example.com', 'q1w2-e3_r4')).toBe(
+      'https://tracklime.example.com/password-reset/complete?token=q1w2-e3_r4',
     );
   });
 

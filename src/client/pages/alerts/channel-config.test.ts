@@ -17,7 +17,7 @@ describe('editableConfigOf', () => {
   });
 
   it('keeps every other value as stored, including the ones the form does not show', () => {
-    const config = { webhookUrl: 'https://hooks.slack.com/services/x', channel: '#alerts', username: 'Lumina', retries: 3 };
+    const config = { webhookUrl: 'https://hooks.slack.com/services/x', channel: '#alerts', username: 'Tracklime', retries: 3 };
 
     expect(editableConfigOf('slack', config)).toEqual(config);
   });

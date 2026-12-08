@@ -1,4 +1,4 @@
-<svg width="200" height="60" viewBox="0 0 200 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg width="260" height="60" viewBox="0 0 260 60" fill="none" xmlns="http://www.w3.org/2000/svg">
   <!-- Três círculos conectados representando spans/traces -->
   <g id="logo-mark">
     <!-- Linhas de conexão -->
@@ -22,9 +22,9 @@
     <circle cx="40" cy="30" r="18" stroke="url(#gradient2)" stroke-width="0.5" opacity="0.2"/>
   </g>
 
-  <!-- Texto LUMINA -->
+  <!-- Texto TRACKLIME -->
   <text x="82" y="36" font-family="'Space Grotesk', system-ui, sans-serif" font-size="24" font-weight="700" fill="#fafafa" letter-spacing="2">
-    LUMINA
+    TRACKLIME
   </text>
 
   <!-- Gradientes verdes -->

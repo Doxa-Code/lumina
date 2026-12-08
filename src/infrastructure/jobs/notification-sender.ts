@@ -60,7 +60,7 @@ export async function sendNotification(
 
         const slackPayload = {
           channel: channel || undefined,
-          username: username || 'Lumina Alerts',
+          username: username || 'Tracklime Alerts',
           icon_emoji: iconEmoji || ':warning:',
           attachments: [{
             color: payload.severity === 'critical' ? 'danger' : payload.severity === 'warning' ? 'warning' : 'good',
@@ -72,7 +72,7 @@ export async function sendNotification(
               { title: 'Value', value: payload.value.toFixed(2), short: true },
               { title: 'Threshold', value: payload.threshold.toString(), short: true },
             ],
-            footer: 'Lumina Alerts',
+            footer: 'Tracklime Alerts',
             ts: Math.floor(new Date(payload.triggeredAt).getTime() / 1000),
           }],
         };
@@ -138,7 +138,7 @@ export async function sendNotification(
           payload: {
             summary: `[${payload.severity.toUpperCase()}] ${payload.alertName}: ${payload.message}`,
             severity: severityMap[payload.severity] || pdSeverity || 'warning',
-            source: 'lumina',
+            source: 'tracklime',
             timestamp: payload.triggeredAt,
             custom_details: {
               value: payload.value,
@@ -172,7 +172,7 @@ export async function sendNotification(
           description: payload.message,
           priority: priority || 'P3',
           alias: payload.alertId,
-          source: 'lumina',
+          source: 'tracklime',
           details: {
             value: payload.value.toString(),
             threshold: payload.threshold.toString(),
@@ -257,15 +257,15 @@ export async function sendNotification(
                   </table>
                 </div>
                 <div style="padding: 16px 24px; background: #0f0f10; text-align: center; color: #71717a; font-size: 12px;">
-                  Sent by Lumina
+                  Sent by Tracklime
                 </div>
               </div>
             </body>
           </html>
         `;
 
-        const fromAddress = fromEmail || process.env.RESEND_FROM_EMAIL || 'alerts@lumina.io';
-        const senderName = fromName || 'Lumina Alerts';
+        const fromAddress = fromEmail || process.env.RESEND_FROM_EMAIL || 'alerts@tracklime.io';
+        const senderName = fromName || 'Tracklime Alerts';
 
         console.log(`[NotificationSender] Sending email to ${recipients.length} recipient(s) from ${senderName} <${fromAddress}>`);
 
