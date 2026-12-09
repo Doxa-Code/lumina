@@ -20,13 +20,13 @@ interface TabsProps<V extends string> {
 export function Tabs<V extends string>({ items, value, onValueChange, className, ...props }: TabsProps<V>) {
   return (
     <TabsPrimitive.Root value={value} onValueChange={(next) => onValueChange(next as V)}>
-      <TabsPrimitive.List aria-label={props['aria-label']} className={cn('flex gap-8 border-b-2 border-border', className)}>
+      <TabsPrimitive.List aria-label={props['aria-label']} className={cn('flex flex-wrap gap-x-6 gap-y-2 border-b-2 border-border sm:gap-x-8', className)}>
         {items.map((item) => (
           <TabsPrimitive.Trigger
             key={item.value}
             value={item.value}
             className={cn(
-              'group -mb-[2px] flex items-center gap-3 border-b-[3px] border-transparent pb-3 text-lg font-bold text-muted-foreground transition-colors',
+              'group -mb-[2px] flex shrink-0 items-center gap-3 border-b-[3px] border-transparent pb-3 text-base font-bold sm:text-lg text-muted-foreground transition-colors',
               'hover:text-foreground focus-visible:outline-none focus-visible:text-foreground',
               'data-[state=active]:border-primary data-[state=active]:text-primary',
             )}

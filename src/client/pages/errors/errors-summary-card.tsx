@@ -63,7 +63,7 @@ export function ErrorsSummaryCard({ overview }: { overview: ErrorsOverview | und
           barWidth={10}
           gap={6}
           label={`Errors per hour in the last 24 hours: ${overview.histogram.join(', ')}`}
-          className="self-start md:self-end"
+          className="w-full md:w-auto md:self-end"
         />
       ) : (
         <span className="h-24 w-full max-w-md animate-pulse bg-muted" />

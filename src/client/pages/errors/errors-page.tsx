@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, BellRing, Search, Server } from 'lucide-react';
 import { ERROR_GROUP_SORTS, ERROR_GROUP_STATUSES, type ErrorGroupSort, type ErrorGroupStatus } from '../../../shared/error-groups';
@@ -46,7 +46,7 @@ export function ErrorsPage() {
   const { currentProject } = useProjectStore();
   const [params, setParams] = useErrorListSearchParams();
   const search = useDebouncedValue(params.search, SEARCH_DELAY_MS);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [selection, setSelection] = useState<{ listKey: string; ids: Set<string> }>({ listKey: '', ids: new Set() });
   const { toasts, showToast, dismissToast } = useToast();
   const utils = trpc.useUtils();
 
@@ -55,24 +55,28 @@ export function ErrorsPage() {
   const overview = trpc.errors.overview.useQuery(undefined, { enabled });
   const list = trpc.errors.list.useQuery(listInput, { enabled, placeholderData: (previous) => previous });
   const sync = trpc.errors.sync.useMutation({
-    onSuccess: () => Promise.all([utils.errors.list.invalidate(), utils.errors.overview.invalidate()]),
+    onSuccess: ({ synced }) => (synced > 0 ? Promise.all([utils.errors.list.invalidate(), utils.errors.overview.invalidate()]) : undefined),
   });
   const actions = useErrorGroupActions(listInput, params.status, (message) => showToast(message, 'error'));
 
-  // New error occurrences become groups when the screen opens for a project.
+  // New error occurrences become groups when the screen opens for a project, once per project.
   const projectId = currentProject?.id;
+  const syncedProject = useRef<string | null>(null);
   const syncGroups = sync.mutate;
   useEffect(() => {
-    if (projectId) syncGroups();
+    if (!projectId || syncedProject.current === projectId) return;
+    syncedProject.current = projectId;
+    syncGroups();
   }, [projectId, syncGroups]);
 
-  // A selection belongs to the page it was made on.
+  // A selection belongs to the page it was made on: another tab, filter, order or page starts with none.
   const listKey = JSON.stringify(listInput);
-  useEffect(() => setSelected(new Set()), [listKey]);
+  const selected = selection.listKey === listKey ? selection.ids : new Set<string>();
+  const setSelected = (ids: Set<string>) => setSelection({ listKey, ids });
 
   const items = useMemo(() => list.data?.items ?? [], [list.data]);
   const pageIds = items.map((item) => item.id);
-  const selection = selectionStateOf(selected, pageIds);
+  const selectionState = selectionStateOf(selected, pageIds);
   const selectedIds = pageIds.filter((id) => selected.has(id));
   const assignees = overview.data?.assignees ?? [];
 
@@ -147,8 +151,8 @@ export function ErrorsPage() {
       <Card className="overflow-hidden">
         <div className={`${ERROR_GROUP_COLUMNS} border-b-2 border-border bg-muted/30 px-5 py-3`}>
           <Checkbox
-            checked={selection === 'all'}
-            indeterminate={selection === 'some'}
+            checked={selectionState === 'all'}
+            indeterminate={selectionState === 'some'}
             disabled={items.length === 0}
             onChange={() => setSelected(toggleAll(selected, pageIds))}
             aria-label="Select all errors on this page"
