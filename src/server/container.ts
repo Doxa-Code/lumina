@@ -136,7 +136,7 @@ import { ClickHouseLogSearch } from './modules/logs/infra/db/clickhouse-log-sear
 import { ClickHouseLogStore } from './modules/logs/infra/db/clickhouse-log-store.js';
 import { ApplyDataRetention } from './modules/identity/application/usecases/apply-data-retention.js';
 import type { ExpiredTelemetry } from './modules/identity/application/usecases/expired-telemetry.js';
-import { DrizzleExpiredTelemetry } from './modules/identity/infra/db/drizzle-expired-telemetry.js';
+import { ClickHouseExpiredTelemetry } from './modules/identity/infra/db/clickhouse-expired-telemetry.js';
 import type { AnyRouter } from '@trpc/server';
 import { AuthenticateMcpRequest } from './modules/mcp/application/usecases/authenticate-mcp-request.js';
 import { ApproveAuthorization, DenyAuthorization, ReviewAuthorizationRequest } from './modules/mcp/application/usecases/authorize-mcp-client.js';
@@ -229,7 +229,7 @@ export function createAdapters(database: Database, telemetry: TelemetryDatabase,
     logSearch: new ClickHouseLogSearch(telemetry),
     logDropRules: new DrizzleLogDropRuleRepository(database),
     logStore: new ClickHouseLogStore(telemetry),
-    expiredTelemetry: new DrizzleExpiredTelemetry(database),
+    expiredTelemetry: new ClickHouseExpiredTelemetry(telemetry, database),
   };
 }
 

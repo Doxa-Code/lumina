@@ -29,7 +29,7 @@ Vocabulário do negócio do Tracklime. Cada conceito tem **um** termo em inglês
 | trocar senha | change password | Substituir a senha informando a atual. Encerra a redefinição pendente e as sessões iniciadas antes; quem trocou recebe um token de sessão novo. |
 | senha atual | current password | Senha que o usuário informa para trocar a senha ou o e-mail: prova que é ele, e não alguém com uma sessão aberta. |
 | limite de pedidos por endereço | password reset request limit | Máximo de pedidos de redefinição de senha vindos do mesmo endereço: 10 a cada 15 minutos. Acima disso a resposta é `TOO_MANY_PASSWORD_RESET_REQUESTS`. |
-| retenção | retention | Quantos dias o projeto guarda a telemetria (`retentionDays`, de 1 a 365): logs, spans e métricas mais antigos são apagados uma vez por dia, em lotes. |
+| retenção | retention | Quantos dias o projeto guarda a telemetria (`retentionDays`, de 1 a 365): logs, spans e métricas mais antigos são apagados uma vez por dia, de uma vez por projeto e tipo. |
 | tipo de telemetria | telemetry kind | Logs, spans ou métricas: o que a retenção do projeto apaga. |
 
 ## Erros (`src/server/modules/errors`)
