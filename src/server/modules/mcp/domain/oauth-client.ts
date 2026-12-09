@@ -69,10 +69,15 @@ export class OAuthClient {
         name,
         redirectUris: [...new Set(redirectUris)],
         authentication,
-        secretHash: authentication === 'none' ? null : secretHash,
+        secretHash: OAuthClient.needsSecret(authentication) ? secretHash : null,
         createdAt: now,
       }),
     );
+  }
+
+  /** Whether a client registering with this method gets a secret. */
+  static needsSecret(authentication: string): boolean {
+    return authentication !== 'none';
   }
 
   static restore(snapshot: OAuthClientSnapshot): OAuthClient {
