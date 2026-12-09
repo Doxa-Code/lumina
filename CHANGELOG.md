@@ -6,6 +6,7 @@ Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato seg
 
 ### Corrigido
 
+- Queries salvas sem um projeto escolhido respondiam erro 500; agora pedem o projeto como as outras telas.
 - No atalho Cmd+K, a busca abria e, ao mesmo tempo, a tela ia para Queries. Agora o atalho só abre a busca.
 - Na Overview, os links de um serviço abriam Requests sem filtrar pelo serviço. Agora abrem já filtrados.
 - Na sidebar, Settings ficava aceso junto com API Keys. Agora só o item da página atual fica aceso.
@@ -39,6 +40,7 @@ Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato seg
 
 - Docs em português: um seletor EN/PT no cabeçalho de `/docs` troca todo o conteúdo (features, queries, instrumentação e Browser SDK). Na primeira visita, o idioma segue o do navegador; depois, vale a última escolha. Os nomes do menu cabem numa linha só nos dois idiomas.
 - Ao passar o mouse (ou focar pelo teclado) num ícone da sidebar, o nome do item aparece ao lado.
+- Servidor MCP em `/mcp`: assistentes como Claude Code e Claude Desktop se conectam ao Tracklime e usam tudo que a plataforma oferece (traces, logs, métricas, erros, alertas, dashboards, uptime, runbooks, suporte e o resto), agindo como o usuário que conectou e só nos projetos dele. A conexão é por OAuth (registro dinâmico do app, PKCE e tela de consentimento em `/oauth/authorize`): o usuário escolhe se o app só lê ou também faz mudanças. Em Settings → Connected apps ficam o endereço do servidor, o comando para o Claude Code e a lista dos apps conectados, com a opção de revogar cada um.
 - Página Account (`/account`), aberta pelo menu do avatar no cabeçalho: o usuário troca o nome, o e-mail (com a senha atual; o e-mail não pode ser de outra conta) e a senha (com a atual). Trocar a senha encerra as outras sessões; a de quem trocou continua.
 - Uma página de docs para cada feature em `/docs/features`: o que ela faz, onde fica no app e como usar, com exemplos (busca de logs, deploys pela CI, API de contexto do help desk) e links para as features relacionadas. `/docs` abre a lista de todas, agrupadas.
 - Página de cada grupo de erros, aberta pela lista de erros ou pela busca global: a ocorrência mais recente com o usuário final, a sessão do navegador, a release e a pilha; os runbooks que valem para o erro (dá para fixar outros); os tickets do help desk; e o assistente.

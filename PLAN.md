@@ -924,6 +924,25 @@ Pedido: o que falta para o Tracklime ser um centro de observabilidade e de ajuda
 - [x] Conferido num screenshot dos componentes renderizados com o CSS do build: desmarcado, marcado, parcial, desabilitado e o placeholder do select
 - [ ] A lista aberta do select e as telas (Settings, Query Builder, Service Map, Channels) não foram abertas num browser logado
 
+### Servidor MCP com OAuth (2026-12-09)
+
+Pedido: um servidor MCP com tudo que a plataforma oferece e com OAuth de conexão. Módulo `mcp` (`src/server/modules/mcp`). Vocabulário em `docs/glossary.md`, seção "MCP".
+
+- [x] Domínio: `McpScopes` (`read` sempre; `write` libera mutations), `OAuthClient` (redirect URIs https, http só em loopback ou esquema privado, sem fragmento, até 10), `AuthorizationCode` (10 minutos, uso único, PKCE S256) e `McpConnection` (access token de 1 h e refresh token de 30 dias, os dois trocados a cada refresh; tokens guardados só como hash)
+- [x] Casos de uso `RegisterOAuthClient`, `ReviewAuthorizationRequest`, `ApproveAuthorization`, `DenyAuthorization`, `ExchangeAuthorizationCode`, `RefreshMcpTokens`, `AuthenticateMcpRequest`, `ListMcpConnections` e `RevokeMcpConnection`
+- [x] Tabelas `oauth_clients`, `oauth_authorization_codes` e `mcp_connections` (migração 0011), com teste de integração dos repositórios
+- [x] Endpoints OAuth: metadados (RFC 8414 e RFC 9728), registro dinâmico (RFC 7591) em `/oauth/register`, `/oauth/token` (authorization_code e refresh_token; cliente público ou com segredo por Basic ou formulário). `/oauth/authorize` é a tela de consentimento do SPA, sem poder ser aberta num frame
+- [x] Servidor MCP em `POST /mcp` (Streamable HTTP sem sessão): cada procedure do app router vira uma tool (`traces.list` → `traces_list`), com descrição, schema de entrada e anotações de leitura, escrita e destrutiva; as de projeto pedem `projectId`. Ficam de fora login, registro, conta, redefinição de senha e as próprias procedures do MCP. A chamada roda pelo caller do tRPC com o contexto do usuário da conexão, então as mesmas regras de acesso valem
+- [x] Sem token, o `/mcp` responde 401 com `WWW-Authenticate` apontando os metadados do recurso, e o cliente MCP descobre o OAuth sozinho
+- [x] Telas: consentimento (manda ao login com `next` e volta), Settings → Connected apps (endereço, comando do Claude Code, lista e revogação otimista). O login passou a respeitar `?next=`
+- [x] Correção achada na conferência: `queries.*` usava `protectedProcedure` e lia `ctx.project!`, dando 500 sem projeto; passou a `projectProcedure`
+- [x] Conferido no build de produção servido localmente: metadados, 401, registro, consentimento, troca do código (código reusado recusado), 116 tools, chamadas reais (traces, erros, organizações, runbooks), refresh (token antigo recusado) e revogação; num Chrome headless, a ida ao login, o consentimento com redirect e a página Connected apps. Dados de teste apagados no fim
+- [ ] Produção: precisa do push (deploy e migração 0011) e de `APP_URL`; sem `APP_URL` o servidor sobe sem o MCP e avisa no log
+- [ ] Sem limite de requisições em `/oauth/register` e `/oauth/token`
+- [ ] Códigos de autorização vencidos e não usados ficam na tabela; falta uma limpeza periódica
+- [ ] Refresh token reusado não derruba a conexão (detecção de reuso)
+- [ ] Não foi testado com um cliente MCP real (Claude Code ou Claude Desktop) contra o servidor publicado
+
 ### Conta do usuário: perfil e senha (2026-12-08)
 
 Pedido: faltava uma página para o usuário editar os próprios dados e a senha. Vocabulário novo em `docs/glossary.md` (conta, perfil, nome, renomear, trocar e-mail, trocar senha, senha atual).
