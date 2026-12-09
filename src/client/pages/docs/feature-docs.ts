@@ -716,14 +716,14 @@ export const FEATURE_DOCS: FeatureDoc[] = [
     navTitle: 'Data retention',
     group: 'Project',
     icon: Database,
-    summary: 'How long a project keeps its logs, and what it throws away before storing.',
+    summary: 'How long a project keeps its logs, traces and metrics, and what it throws away before storing.',
     whereInApp: 'Settings → Data retention',
     sections: [
       {
         heading: 'Retention',
         items: [
-          'Choose how many days the project keeps its logs, from 1 to 365.',
-          'Logs older than that are deleted every day at 03:30 UTC.',
+          'Choose how many days the project keeps its logs, traces and metrics, from 1 to 365.',
+          'Data older than that is deleted every day at 03:30 UTC.',
           'The screen shows how much the project stores.',
         ],
       },

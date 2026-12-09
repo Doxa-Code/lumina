@@ -112,8 +112,7 @@ export function DataRetentionPage() {
         <CardHeader>
           <CardTitle>Retention Period</CardTitle>
           <CardDescription>
-            Logs older than the retention period are deleted once a day (03:30 UTC).
-            Traces and metrics are not deleted by retention yet.
+            Logs, traces and metrics older than the retention period are deleted once a day (03:30 UTC).
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">

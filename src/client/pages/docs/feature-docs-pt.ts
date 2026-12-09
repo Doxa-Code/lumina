@@ -570,14 +570,14 @@ export const FEATURE_DOCS_PT: Readonly<Record<string, FeatureDocText>> = {
   'data-retention': {
     title: 'Retenção de dados e regras de descarte',
     navTitle: 'Retenção de dados',
-    summary: 'Por quanto tempo um projeto guarda os seus logs, e o que ele descarta antes de guardar.',
+    summary: 'Por quanto tempo um projeto guarda os seus logs, traces e métricas, e o que ele descarta antes de guardar.',
     whereInApp: 'Settings → Data retention',
     sections: [
       {
         heading: 'Retenção',
         items: [
-          'Escolha por quantos dias o projeto guarda os seus logs, de 1 a 365.',
-          'Os logs mais antigos que isso são apagados todo dia às 03:30 UTC.',
+          'Escolha por quantos dias o projeto guarda os seus logs, traces e métricas, de 1 a 365.',
+          'Os dados mais antigos que isso são apagados todo dia às 03:30 UTC.',
           'A tela mostra quanto o projeto armazena.',
         ],
       },
