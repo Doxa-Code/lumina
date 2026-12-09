@@ -21,6 +21,7 @@ function getResend(): Resend | null {
 
 const alertStateEnum = z.enum(['ok', 'pending', 'firing', 'silenced']);
 const alertSeverityEnum = z.enum(['info', 'warning', 'critical']);
+const channelTypeEnum = z.enum(['slack', 'email', 'webhook', 'pagerduty', 'opsgenie']);
 
 // Channel config validation schemas
 const slackConfigSchema = z.object({
