@@ -14,7 +14,7 @@ import { TraceDetailPage } from './pages/traces/TraceDetailPage';
 import { LogsPage } from './pages/logs/LogsPage';
 import { ServicesPage } from './pages/services/ServicesPage';
 import { ServiceMapPage } from './pages/services/ServiceMapPage';
-import { ErrorsPage } from './pages/errors/ErrorsPage';
+import { ErrorsPage } from './pages/errors/errors-page';
 import { QueryBuilderPage } from './pages/queries/QueryBuilderPage';
 import { MetricsPage } from './pages/metrics/MetricsPage';
 import { SettingsPage } from './pages/settings/SettingsPage';
