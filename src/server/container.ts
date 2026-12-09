@@ -11,7 +11,7 @@ import { GetAlert } from './modules/alerts/application/usecases/get-alert.js';
 import type { NotificationChannels } from './modules/alerts/application/usecases/notification-channels.js';
 import { RunAlertChecks } from './modules/alerts/application/usecases/run-alert-checks.js';
 import { SaveAlert } from './modules/alerts/application/usecases/save-alert.js';
-import { DrizzleAlertQueryRunner } from './modules/alerts/infra/db/drizzle-alert-query-runner.js';
+import { ClickHouseAlertQueryRunner } from './modules/alerts/infra/db/clickhouse-alert-query-runner.js';
 import { DrizzleAlertRepository } from './modules/alerts/infra/db/drizzle-alert-repository.js';
 import { DrizzleNotificationChannels } from './modules/alerts/infra/db/drizzle-notification-channels.js';
 import type { DashboardRepository } from './modules/dashboards/application/usecases/dashboard-repository.js';
@@ -215,7 +215,7 @@ export function createAdapters(database: Database, telemetry: TelemetryDatabase,
     organizationMembers: new DrizzleOrganizationMembers(database),
     ids: { next: () => randomUUID() },
     alerts: new DrizzleAlertRepository(database),
-    alertQueries: new DrizzleAlertQueryRunner(database),
+    alertQueries: new ClickHouseAlertQueryRunner(telemetry),
     dashboards: new DrizzleDashboardRepository(database),
     widgetTelemetry: new ClickHouseWidgetTelemetry(telemetry, database),
     notificationChannels: channels,

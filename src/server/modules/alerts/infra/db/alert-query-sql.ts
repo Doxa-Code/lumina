@@ -1,6 +1,3 @@
-import { gte, lt, sql, type SQL } from 'drizzle-orm';
-import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
-import { logs, metrics, spans } from '../../../../../infrastructure/database/schema/telemetry.js';
 import {
   ATTRIBUTE_PREFIX,
   isAttributeField,
@@ -10,115 +7,107 @@ import {
   type FilterOperator,
   type QueryFilter,
 } from '../../../../../shared/alert-definition.js';
+import { type Fragment, join, param, raw, sql } from '../../../../kernel/infra/db/clickhouse-sql.js';
 import type { QueryPeriod } from '../../application/usecases/alert-query-runner.js';
 
-/** How a column of a dataset is read: as text, and as a number when it holds one. */
-interface ColumnReading {
-  text: SQL;
-  number: SQL | null;
+/** How a field of a dataset is read: as text (NULL when the event has none), and as a number when it holds one. */
+interface FieldReading {
+  text: Fragment;
+  number: Fragment | null;
 }
 
 interface DatasetSource {
-  table: PgTable;
-  projectId: PgColumn;
-  time: PgColumn;
-  attributes: PgColumn;
-  resourceAttributes: PgColumn;
-  columns: Readonly<Record<string, ColumnReading>>;
+  table: string;
+  time: string;
+  columns: Readonly<Record<string, FieldReading>>;
 }
 
 /** Text that reads as a number: an optional sign, digits with an optional fraction, an optional exponent. */
 const NUMBER_PATTERN = '^ *-?([0-9]+[.]?[0-9]*|[.][0-9]+)([eE][-+]?[0-9]+)? *$';
 
-const asText = (column: PgColumn | SQL) => sql`${column}::text`;
-/** The number a text holds, or null when it holds none, so a stray value never breaks the query. */
-const numberOfText = (text: SQL) => sql`case when ${text} ~ ${sql.raw(`'${NUMBER_PATTERN}'`)} then ${text}::double precision end`;
+/** The number a text holds, or NULL when it holds none, so a stray value never breaks the query. */
+const numberOfText = (text: Fragment): Fragment =>
+  sql`if(match(${text}, ${raw(`'${NUMBER_PATTERN}'`)}), toFloat64OrNull(trimBoth(${text})), NULL)`;
 
-const textColumn = (column: PgColumn): ColumnReading => ({ text: asText(column), number: null });
+/** A text column: ClickHouse keeps an absent text as '', read here as NULL like a missing field. */
+const textColumn = (column: string): FieldReading => ({ text: raw(`nullIf(${column}, '')`), number: null });
+const numberColumn = (column: string): FieldReading => ({ text: raw(`toString(${column})`), number: raw(column) });
 
 const SOURCES: Readonly<Record<AlertDataset, DatasetSource>> = {
   traces: {
-    table: spans,
-    projectId: spans.projectId,
-    time: spans.startTime,
-    attributes: spans.attributes,
-    resourceAttributes: spans.resourceAttributes,
+    table: 'spans',
+    time: 'start_time',
     columns: {
-      serviceName: textColumn(spans.serviceName),
-      name: textColumn(spans.name),
-      kind: textColumn(spans.kind),
-      statusCode: textColumn(spans.statusCode),
-      traceId: textColumn(spans.traceId),
-      durationMs: { text: asText(spans.durationMs), number: sql`${spans.durationMs}` },
+      serviceName: textColumn('service_name'),
+      name: textColumn('name'),
+      kind: textColumn('kind'),
+      statusCode: textColumn('status_code'),
+      traceId: textColumn('trace_id'),
+      durationMs: numberColumn('duration_ms'),
     },
   },
   logs: {
-    table: logs,
-    projectId: logs.projectId,
-    time: logs.timestamp,
-    attributes: logs.attributes,
-    resourceAttributes: logs.resourceAttributes,
+    table: 'logs',
+    time: 'timestamp',
     columns: {
-      serviceName: textColumn(logs.serviceName),
-      severityText: textColumn(logs.severityText),
-      body: textColumn(logs.body),
-      traceId: textColumn(logs.traceId),
-      severityNumber: { text: asText(logs.severityNumber), number: numberOfText(asText(logs.severityNumber)) },
+      serviceName: textColumn('service_name'),
+      severityText: textColumn('severity_text'),
+      body: textColumn('body'),
+      traceId: textColumn('trace_id'),
+      severityNumber: { text: raw('toString(severity_number)'), number: raw('toFloat64(severity_number)') },
     },
   },
   metrics: {
-    table: metrics,
-    projectId: metrics.projectId,
-    time: metrics.timestamp,
-    attributes: metrics.attributes,
-    resourceAttributes: metrics.resourceAttributes,
+    table: 'metrics',
+    time: 'timestamp',
     columns: {
-      serviceName: textColumn(metrics.serviceName),
-      metricName: textColumn(metrics.metricName),
-      metricType: textColumn(metrics.metricType),
-      value: {
-        text: sql`coalesce(${metrics.valueDouble}, ${metrics.valueInt}::double precision)::text`,
-        number: sql`coalesce(${metrics.valueDouble}, ${metrics.valueInt}::double precision)`,
-      },
+      serviceName: textColumn('service_name'),
+      metricName: textColumn('metric_name'),
+      metricType: textColumn('metric_type'),
+      value: numberColumn('value'),
     },
   },
 };
 
-export const sourceOf = (query: AlertQueryDefinition): DatasetSource => SOURCES[query.dataset];
+const sourceOf = (query: AlertQueryDefinition): DatasetSource => SOURCES[query.dataset];
+
+export const tableOf = (query: AlertQueryDefinition): Fragment => raw(sourceOf(query).table);
 
 /** How a field of the query is read. The domain only lets through fields of the dataset and attributes. */
-function readingOf(source: DatasetSource, field: string): ColumnReading {
+function readingOf(source: DatasetSource, field: string): FieldReading {
   const column = source.columns[field];
   if (column) return column;
-  if (!isAttributeField(field)) return { text: sql`null::text`, number: null };
+  if (!isAttributeField(field)) return { text: raw('CAST(NULL, \'Nullable(String)\')'), number: null };
   const key = field.slice(ATTRIBUTE_PREFIX.length);
-  const text = sql`coalesce(${source.attributes} ->> ${key}, ${source.resourceAttributes} ->> ${key})`;
+  // `attribute_values` holds the attributes of the event over those of its resource.
+  const text = sql`if(mapContains(attribute_values, ${param.string(key)}), attribute_values[${param.string(key)}], NULL)`;
   return { text, number: numberOfText(text) };
 }
 
-const numberOf = (source: DatasetSource, field: string) => readingOf(source, field).number ?? sql`null::double precision`;
+const numberOf = (source: DatasetSource, field: string): Fragment => readingOf(source, field).number ?? raw('CAST(NULL, \'Nullable(Float64)\')');
 
+/** `percentile_cont`: the quantile interpolated between the two closest values. */
 const PERCENTILES: Partial<Record<CalculationOperator, string>> = { p50: '0.5', p95: '0.95', p99: '0.99' };
 
-/** The calculation of the query over the events of a group, as a number (null when no event has the field). */
-export function calculationOf(query: AlertQueryDefinition): SQL<number | null> {
+/** The calculation of the query over the events of a group, as a number (NULL when no event has the field). */
+export function calculationOf(query: AlertQueryDefinition): Fragment {
   const { operator, field } = query.calculation;
-  if (operator === 'count' || !field) return sql<number>`count(*)::double precision`;
+  if (operator === 'count' || !field) return raw('toFloat64(count())');
 
   const value = numberOf(sourceOf(query), field);
   const percentile = PERCENTILES[operator];
-  if (percentile) return sql<number | null>`percentile_cont(${sql.raw(percentile)}) within group (order by ${value})`;
-  return sql<number | null>`${sql.raw(operator)}(${value})`;
+  if (percentile) return sql`${raw(`quantileExactInclusive(${percentile})`)}(${value})`;
+  return sql`${raw(operator)}(${value})`;
 }
 
 const MISSING_VALUE = "'(none)'";
 
 /** The group of an event: the values of the grouping fields, joined; every event is in one group without grouping. */
-export function groupKeyOf(query: AlertQueryDefinition): SQL<string> {
-  if (query.groupBy.length === 0) return sql<string>`''`;
+export function groupKeyOf(query: AlertQueryDefinition): Fragment {
+  if (query.groupBy.length === 0) return raw("''");
   const source = sourceOf(query);
-  const parts = query.groupBy.map((field) => sql`coalesce(${readingOf(source, field).text}, ${sql.raw(MISSING_VALUE)})`);
-  return sql<string>`concat_ws(' / ', ${sql.join(parts, sql`, `)})`;
+  const parts = query.groupBy.map((field) => sql`coalesce(${readingOf(source, field).text}, ${raw(MISSING_VALUE)})`);
+  return sql`concatWithSeparator(' / ', ${join(parts, ', ')})`;
 }
 
 const NUMERIC_VALUE = /^-?\d+(\.\d+)?$/;
@@ -126,9 +115,8 @@ const COMPARISONS: Partial<Record<FilterOperator, string>> = { '>': '>', '>=': '
 
 /** The value of a pattern match, with the wildcards of LIKE taken literally. */
 const escapeLike = (value: string) => value.replace(/[\\%_]/g, (character) => `\\${character}`);
-const ilike = (text: SQL, pattern: string) => sql`${text} ilike ${pattern} escape '\\'`;
 
-function conditionOf(source: DatasetSource, filter: QueryFilter): SQL {
+function conditionOf(source: DatasetSource, filter: QueryFilter): Fragment {
   const reading = readingOf(source, filter.field);
   const { value, operator } = filter;
   const escaped = escapeLike(value);
@@ -136,37 +124,40 @@ function conditionOf(source: DatasetSource, filter: QueryFilter): SQL {
   const comparison = COMPARISONS[operator];
   if (comparison) {
     if (NUMERIC_VALUE.test(value.trim())) {
-      return sql`${reading.number ?? numberOfText(reading.text)} ${sql.raw(comparison)} ${Number(value)}`;
+      return sql`(${reading.number ?? numberOfText(reading.text)} ${raw(comparison)} ${param.float(Number(value))})`;
     }
-    return sql`${reading.text} ${sql.raw(comparison)} ${value}`;
+    return sql`(${reading.text} ${raw(comparison)} ${param.string(value)})`;
   }
 
   switch (operator) {
     case '=':
-      return sql`${reading.text} = ${value}`;
+      return sql`(${reading.text} = ${param.string(value)})`;
     case '!=':
-      return sql`${reading.text} is distinct from ${value}`;
+      return sql`(ifNull(${reading.text} != ${param.string(value)}, 1))`;
     case 'contains':
-      return ilike(reading.text, `%${escaped}%`);
+      return sql`(${reading.text} ILIKE ${param.string(`%${escaped}%`)})`;
     case 'not_contains':
-      return sql`coalesce(${reading.text}, '') not ilike ${`%${escaped}%`} escape '\\'`;
+      return sql`(ifNull(${reading.text}, '') NOT ILIKE ${param.string(`%${escaped}%`)})`;
     case 'starts_with':
-      return ilike(reading.text, `${escaped}%`);
+      return sql`(${reading.text} ILIKE ${param.string(`${escaped}%`)})`;
     default:
-      return ilike(reading.text, `%${escaped}`);
+      return sql`(${reading.text} ILIKE ${param.string(`%${escaped}`)})`;
   }
 }
 
 /** The events of the project inside the period that pass every filter of the query. */
-export function conditionsOf(query: AlertQueryDefinition, projectId: string, period: QueryPeriod): SQL[] {
+export function conditionsOf(query: AlertQueryDefinition, projectId: string, period: QueryPeriod): Fragment {
   const source = sourceOf(query);
-  return [
-    sql`${source.projectId} = ${projectId}`,
-    // Through the column, so the driver gets the dates as timestamps.
-    gte(source.time, period.from),
-    lt(source.time, period.to),
-    ...query.filters.map((filter) => conditionOf(source, filter)),
-  ];
+  const time = raw(source.time);
+  return join(
+    [
+      sql`project_id = ${param.uuid(projectId)}`,
+      sql`${time} >= ${param.time(period.from)}`,
+      sql`${time} < ${param.time(period.to)}`,
+      ...query.filters.map((filter) => conditionOf(source, filter)),
+    ],
+    ' AND ',
+  );
 }
 
 /** The series of a window is cut in about sixty slices of whole minutes. */
@@ -177,7 +168,7 @@ export function seriesStepSeconds(windowMinutes: number): number {
 }
 
 /** The start of the slice of the series the event falls in. */
-export function sliceOf(query: AlertQueryDefinition, stepSeconds: number): SQL<Date> {
-  const step = sql.raw(String(stepSeconds));
-  return sql<Date>`to_timestamp(floor(extract(epoch from ${sourceOf(query).time}) / ${step}) * ${step})`;
+export function sliceOf(query: AlertQueryDefinition, stepSeconds: number): Fragment {
+  const step = String(Math.trunc(stepSeconds));
+  return raw(`toDateTime64(intDiv(toUnixTimestamp(${sourceOf(query).time}), ${step}) * ${step}, 3, 'UTC')`);
 }

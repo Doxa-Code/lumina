@@ -2,15 +2,16 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { AlertDefinition, AlertQueryDefinition } from '../../../../../shared/alert-definition.js';
+import { logRow, metricRow, openTestTelemetryDatabase, spanRow, type TestTelemetryDatabase } from '../../../../kernel/infra/db/telemetry-test-database.js';
 import { Alert } from '../../domain/alert.js';
 import { AlertCheck } from '../../domain/alert-check.js';
-import { DrizzleAlertQueryRunner } from './drizzle-alert-query-runner.js';
+import { ClickHouseAlertQueryRunner } from './clickhouse-alert-query-runner.js';
 import { DrizzleAlertRepository } from './drizzle-alert-repository.js';
 import { DrizzleNotificationChannels } from './drizzle-notification-channels.js';
 
 /** The tests never write to `public`: they copy the table structure to this schema and drop it at the end. */
 const TEST_SCHEMA = 'tracklime_test';
-const TABLES = ['alerts_extended', 'alert_history', 'alert_checks', 'notification_channels', 'spans', 'logs', 'metrics'];
+const TABLES = ['alerts_extended', 'alert_history', 'alert_checks', 'notification_channels'];
 
 const PROJECT = '6f1c0b4e-2a8d-4c3b-9e7f-1a2b3c4d5e6f';
 const OTHER_PROJECT = '0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d';
@@ -19,6 +20,7 @@ const minutesAgo = (minutes: number) => new Date(NOW.getTime() - minutes * 60_00
 const lastHour = { from: minutesAgo(60), to: NOW };
 
 let sql: postgres.Sql;
+let telemetry: TestTelemetryDatabase;
 
 beforeAll(async () => {
   const databaseUrl = process.env.DATABASE_URL;
@@ -30,15 +32,18 @@ beforeAll(async () => {
   for (const table of TABLES) {
     await sql.unsafe(`CREATE TABLE ${TEST_SCHEMA}.${table} (LIKE public.${table} INCLUDING ALL)`);
   }
+  telemetry = await openTestTelemetryDatabase('alerts');
 });
 
 afterAll(async () => {
+  await telemetry.drop();
   await sql.unsafe(`DROP SCHEMA IF EXISTS ${TEST_SCHEMA} CASCADE`);
   await sql.end();
 });
 
 beforeEach(async () => {
   await sql.unsafe(`TRUNCATE TABLE ${TABLES.map((table) => `${TEST_SCHEMA}.${table}`).join(', ')}`);
+  await telemetry.truncate();
 });
 
 const definition = (changes: Partial<AlertDefinition> = {}): AlertDefinition => ({
@@ -174,16 +179,16 @@ describe('DrizzleNotificationChannels', () => {
   });
 });
 
-describe('DrizzleAlertQueryRunner', () => {
-  const runner = () => new DrizzleAlertQueryRunner(drizzle(sql));
+describe('ClickHouseAlertQueryRunner', () => {
+  const runner = () => new ClickHouseAlertQueryRunner(telemetry.telemetry);
   let spanNumber = 0;
 
-  // Raw inserts send dates as text: once drizzle wraps the client, it no longer serializes Date values nor JSON itself.
   async function span(service: string, at: Date, attributes: Record<string, unknown>, status = 'OK', durationMs = 10) {
     spanNumber += 1;
-    await sql`
-      INSERT INTO spans (trace_id, span_id, project_id, service_name, name, kind, status_code, start_time, end_time, duration_ms, attributes)
-      VALUES (${`trace-${spanNumber}`}, ${`span-${spanNumber}`}, ${PROJECT}, ${service}, 'invoke', 'SERVER', ${status}, ${at.toISOString()}, ${at.toISOString()}, ${durationMs}, ${JSON.stringify(attributes)}::jsonb)`;
+    const id = spanNumber.toString(16).padStart(16, '0');
+    await telemetry.telemetry.insert('spans', [
+      spanRow({ projectId: PROJECT, traceId: id.padStart(32, '0'), spanId: id, serviceName: service, name: 'invoke', kind: 'SERVER', statusCode: status, startTime: at, durationMs, attributes }),
+    ]);
   }
 
   const traces = (changes: Partial<AlertQueryDefinition>): AlertQueryDefinition => ({ ...definition().query, ...changes });
@@ -230,9 +235,11 @@ describe('DrizzleAlertQueryRunner', () => {
   });
 
   it('reads the value of a metric and the severity number of a log as numbers', async () => {
-    await sql`INSERT INTO metrics (project_id, service_name, metric_name, metric_type, timestamp, value_int) VALUES (${PROJECT}, 'api', 'requests', 'sum', ${minutesAgo(3).toISOString()}, 7)`;
-    await sql`INSERT INTO metrics (project_id, service_name, metric_name, metric_type, timestamp, value_double) VALUES (${PROJECT}, 'api', 'requests', 'sum', ${minutesAgo(2).toISOString()}, 2.5)`;
-    await sql`INSERT INTO logs (project_id, service_name, timestamp, severity_number, body) VALUES (${PROJECT}, 'api', ${minutesAgo(3).toISOString()}, '17', 'boom')`;
+    await telemetry.telemetry.insert('metrics', [
+      metricRow({ projectId: PROJECT, serviceName: 'api', metricName: 'requests', metricType: 'sum', timestamp: minutesAgo(3), value: 7 }),
+      metricRow({ projectId: PROJECT, serviceName: 'api', metricName: 'requests', metricType: 'sum', timestamp: minutesAgo(2), value: 2.5 }),
+    ]);
+    await telemetry.telemetry.insert('logs', [logRow({ projectId: PROJECT, serviceName: 'api', timestamp: minutesAgo(3), severityNumber: 17, body: 'boom' })]);
 
     const metricSum: AlertQueryDefinition = { dataset: 'metrics', filters: [{ field: 'metricName', operator: '=', value: 'requests' }], calculation: { operator: 'sum', field: 'value' }, groupBy: [] };
     const severeLogs: AlertQueryDefinition = { dataset: 'logs', filters: [{ field: 'severityNumber', operator: '>=', value: '17' }, { field: 'body', operator: 'contains', value: 'BOO' }], calculation: { operator: 'count', field: null }, groupBy: ['serviceName'] };
