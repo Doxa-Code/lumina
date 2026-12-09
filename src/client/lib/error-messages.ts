@@ -19,6 +19,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   TIMELINE_SUBJECT_INVALID: 'Enter an identifier with up to 256 characters.',
   TIMELINE_PERIOD_INVALID: 'Pick a period that starts before it ends and spans at most 31 days.',
   SEARCH_TERM_INVALID: 'Type at least 2 characters to search.',
+  SERVICE_MAP_PERIOD_INVALID: 'Pick a period that starts before it ends and spans at most 7 days.',
   UNEXPECTED_ERROR: 'Something went wrong on our side. Try again in a few minutes.',
 };
 

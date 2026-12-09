@@ -67,3 +67,15 @@ Vocabulário do negócio do Tracklime. Cada conceito tem **um** termo em inglês
 | filtro por atributo | attribute filter | `chave=valor` que mantém só spans ou logs com esse atributo (ou atributo de recurso). Número e booleano também casam com o valor tipado (`status=500` acha o número 500). |
 | busca global | global search | Caixa única (⌘K) que leva um trace id, um span id, um e-mail ou um texto ao que ele nomeia: trace, usuário final, grupo de erros, serviço, requisição ou log. |
 | termo de busca | search term | O que se digita na busca global: de 2 a 200 caracteres. Classificado como trace id (32 hex), span id (16 hex), e-mail ou texto. |
+
+## Tracing distribuído (`src/server/modules/tracing`)
+
+| Português | English | Significado |
+|---|---|---|
+| serviço | service | O que emite spans, pelo `service.name` do recurso OpenTelemetry. |
+| chamada entre serviços | service call | Um span cujo span pai é de outro serviço: o serviço do pai (caller) chamou o do filho (callee). Um serviço chamando a si mesmo não conta. |
+| dependência entre serviços | service dependency | Todas as chamadas de um serviço a outro num período, com o total, as que falharam (span do callee com `ERROR`), a taxa de erro e a duração média. São as arestas do mapa de serviços. |
+| mapa de serviços | service map | Os serviços do projeto e as dependências entre eles num período. |
+| período do mapa de serviços | service map period | Intervalo lido pelo mapa de serviços: começa antes de terminar e dura no máximo 7 dias. |
+| logs do span | span logs | Logs emitidos dentro de um span: mesmo `trace_id` e `span_id`. |
+| efeitos downstream | downstream | Os spans abaixo de um span na árvore do trace (filhos, netos...): quantos são, os serviços que tocam, quantos falharam e o mais lento. |
