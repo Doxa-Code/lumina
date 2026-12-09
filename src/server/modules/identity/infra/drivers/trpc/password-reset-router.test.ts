@@ -2,13 +2,13 @@ import { fetchRequestHandler } from '@trpc/server/adapters/fetch';
 import superjson from 'superjson';
 import { describe, expect, it } from 'vitest';
 import { left, right } from '../../../../../../shared/either.js';
-import { createContainer } from '../../../../../container.js';
+import { createAdapters, createContainer } from '../../../../../container.js';
+import type { Database } from '../../../../../kernel/infra/db/client.js';
 import { router } from '../../../../../kernel/infra/drivers/trpc/trpc.js';
 import { type PasswordResetEmail, PasswordResetEmailNotSentError } from '../../../application/usecases/password-reset-mailer.js';
 import { Email } from '../../../domain/email.js';
 import { User } from '../../../domain/user.js';
 import { InMemoryUserRepository } from '../../db/in-memory-user-repository.js';
-import { InMemoryErrorGroupRepository } from '../../../../errors/infra/db/in-memory-error-group-repository.js';
 import { CryptoPasswordResetTokens } from '../auth/crypto-password-reset-tokens.js';
 import { createPasswordResetRouter } from './password-reset-router.js';
 
@@ -33,7 +33,9 @@ async function setup() {
   const sent: PasswordResetEmail[] = [];
   const delivery = { fails: false };
   let now = NOW;
+  // The real adapters, with the ones password reset uses swapped for fakes: the test keeps up as other modules add theirs.
   const container = createContainer({
+    ...createAdapters({} as Database, { production: false, appUrl: 'http://localhost:3000', resend: null }),
     users,
     passwordHasher: { hash: async (password) => `hashed(${password})` },
     passwordResetTokens: new CryptoPasswordResetTokens(),
@@ -45,13 +47,6 @@ async function setup() {
       },
     },
     clock: { now: () => now },
-    errorGroups: new InMemoryErrorGroupRepository(),
-    errorOccurrences: { of: async () => [] },
-    errorFingerprints: { of: () => 'fingerprint' },
-    organizationMembers: { of: async () => [] },
-    ids: { next: () => 'id' },
-    serviceCalls: { tallies: async () => [] },
-    spanLogs: { of: async () => [] },
   });
   const appRouter = router({ passwordReset: createPasswordResetRouter(container) });
 
