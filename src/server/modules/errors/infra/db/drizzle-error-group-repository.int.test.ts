@@ -177,6 +177,8 @@ describe('DrizzleErrorOccurrences, counted by identical ones', () => {
 
     expect(sorted(identical)).toEqual(sorted([...expected.values()]));
     expect(identical).toHaveLength(6);
+    expect(identical.find((one) => one.type === 'TypeError')).toMatchObject({ message: 'x is undefined', count: 1 });
+    expect(identical.find((one) => one.message === 'order 7 failed')).toMatchObject({ type: 'Error', count: 2 });
     expect(identical.find((one) => one.message === 'deadlock')).toEqual({
       serviceName: 'checkout',
       type: 'DatabaseError',
