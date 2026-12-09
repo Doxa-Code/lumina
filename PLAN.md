@@ -841,6 +841,24 @@ Módulo `logs` (`src/server/modules/logs`). Vocabulário em `docs/glossary.md`, 
 - [ ] `deleteExpired` devolve os ids apagados, pesado em apagamentos grandes; apagar em lotes
 - [ ] O alerta criado da busca leva no máximo 20 filtros
 
+### Dashboards no modelo da Baselime (2026-12-08)
+
+Referência: baselime.io/product/dashboards. Módulo `dashboards` (`src/server/modules/dashboards`), no lugar do router legado `dashboards.router.ts`, nas mesmas tabelas (`dashboards_extended`, `dashboard_widgets_extended`), sem migração. Vocabulário em `docs/glossary.md`, seção "Dashboards".
+
+- [x] Agregado `Dashboard` com os widgets: nome de 1 a 255 caracteres, adicionar, mudar, arranjar (todos ou nenhum) e remover widget, duplicar numa cópia privada de quem duplica. Erros `DASHBOARD_NOT_FOUND`, `WIDGET_NOT_FOUND`, `DASHBOARD_NAME_INVALID`, `WIDGET_QUERY_REQUIRED` e `DASHBOARD_OWNER_ONLY`
+- [x] Visibilidade `private`/`team`: privado só o dono vê (para os outros, 404); do time, todo membro do projeto vê e edita, mas só o dono troca a visibilidade (403). Dashboard antigo sem dono é do time, e quem o torna privado vira o dono; `public` antigo vira `team`
+- [x] Widget de query: a mesma query do alerta (dataset, filtros, cálculo, agrupamento), lida pelo `AlertQueryRunner`, em linha, área ou barras empilhadas. Campos de query extraídos do painel de alerta (`components/alerts/query-fields.tsx`) e usados nos dois
+- [x] Período do dashboard (15m a 30d, padrão 24h) na URL (`?range=`, nuqs), então o link compartilhado mostra o mesmo período
+- [x] Drill-down: clicar num ponto do widget de query abre os traces ou logs daquele intervalo, com os filtros da query que a tela de destino entende e os valores do grupo do ponto; os filtros que não dá para levar aparecem listados
+- [x] "Create alert" no menu do widget de query abre `/alerts/new` com a query e o título do widget
+- [x] Controle de compartilhamento na tela do dashboard (privado/time, otimista) e botão de copiar o link quando é do time
+- [x] Conferido no servidor real (porta própria, procedures tRPC com dois membros da mesma organização e spans ingeridos por OTLP): criar, widget de query com dados por grupo e só erros, privado invisível ao outro membro (404), compartilhar, 403 ao trocar visibilidade sem ser dono, edição pelo time, duplicar, arranjar e remover. Dados de teste apagados no fim
+- [ ] A tela não foi conferida num browser (gráfico, clique do drill-down, menu "Create alert", seletor de período e de visibilidade): pedir QA
+- [ ] O repositório grava o dashboard e os widgets em sequência, sem transação (o `Database` do kernel não expõe `transaction`)
+- [ ] Widgets de tipos que o módulo não conhece são descartados ao carregar o dashboard
+- [ ] Drill-down para logs leva o período por `from`/`to`; conferir quando a tela de logs nova ler esses parâmetros
+- [ ] `auth.register` sem `organizationName` dá 500 quando o slug da organização gerada já existe, e deixa o usuário gravado sem organização (achado na conferência, fora deste módulo)
+
 ### Fase 11: Endurecimento da recuperação de senha (concluída em 2026-12-03)
 
 - [x] Pedido responde igual quando o e-mail não sai e antes de gravar/enviar (sem revelar conta por resposta ou tempo)

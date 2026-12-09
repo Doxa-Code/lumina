@@ -19,6 +19,7 @@ Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato seg
 
 ### Adicionado
 
+- Dashboards no estilo da Baselime: widget de query, que desenha em linha, área ou barras a mesma query dos alertas (dataset, filtros, cálculo e agrupamento) no período do dashboard (15 minutos a 30 dias, na URL). Clicar num ponto do gráfico abre os traces ou logs daquele intervalo e grupo, e "Create alert" no menu do widget começa um alerta com a query dele. Um dashboard é privado do dono ou compartilhado com o time; só o dono troca, e quando é do time dá para copiar o link.
 - Alertas sobre uma query: escolha o dataset (traces, logs ou métricas), filtros, agrupamento e o cálculo (contagem, média, soma, mínimo, máximo ou percentis de uma coluna ou de um atributo `@chave`), o threshold, a janela e a frequência. "Check alert" mostra antes de salvar se o alerta dispararia, com o gráfico de cada grupo e a faixa do threshold. A página do alerta mostra os últimos checks, o histórico e se o alerta está ligado. Os alertas são checados a cada minuto e avisam os canais quando começam a disparar.
 - Botão "Notify me" no Query Builder e na tela de erros: abre um alerta novo já com a query.
 - Service map com as dependências entre serviços: uma seta de quem chama para quem é chamado, mais grossa quanto mais chamadas. Clicar num serviço lista o que ele chama e quem o chama, com chamadas, porcentagem de erros e latência média no período.
