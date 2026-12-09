@@ -40,6 +40,11 @@ import { ConsolePasswordResetMailer } from './modules/identity/infra/drivers/ema
 import { ResendPasswordResetMailer } from './modules/identity/infra/drivers/email/resend-password-reset-mailer.js';
 import { UnavailablePasswordResetMailer } from './modules/identity/infra/drivers/email/unavailable-password-reset-mailer.js';
 import { FixedWindowRateLimiter } from './modules/identity/infra/drivers/rate-limit/fixed-window-rate-limiter.js';
+import { GetServiceDependencies } from './modules/tracing/application/usecases/get-service-dependencies.js';
+import { ListSpanLogs } from './modules/tracing/application/usecases/list-span-logs.js';
+import type { ServiceCalls } from './modules/tracing/application/usecases/service-calls.js';
+import type { SpanLogs } from './modules/tracing/application/usecases/span-logs.js';
+import { DrizzleTracingTelemetry } from './modules/tracing/infra/db/drizzle-tracing-telemetry.js';
 
 /** Password reset requests one client address may make in a window. */
 const PASSWORD_RESET_REQUESTS_PER_ADDRESS = 10;
@@ -57,6 +62,8 @@ export interface Adapters {
   errorFingerprints: ErrorFingerprints;
   organizationMembers: OrganizationMembers;
   ids: IdGenerator;
+  serviceCalls: ServiceCalls;
+  spanLogs: SpanLogs;
 }
 
 const reportPasswordResetEmailNotSent = (reason: string) => console.error(`Password reset email not sent: ${reason}`);
@@ -89,6 +96,8 @@ export function createAdapters(database: Database, env: Env): Adapters {
     errorFingerprints: new Sha256ErrorFingerprints(),
     organizationMembers: new DrizzleOrganizationMembers(database),
     ids: { next: () => randomUUID() },
+    serviceCalls: new DrizzleTracingTelemetry(database),
+    spanLogs: new DrizzleTracingTelemetry(database),
   };
 }
 
@@ -118,6 +127,8 @@ export function createContainer(adapters: Adapters) {
     changeErrorGroupsStatus: new ChangeErrorGroupsStatus(adapters.errorGroups),
     assignErrorGroups: new AssignErrorGroups(adapters.errorGroups, adapters.organizationMembers),
     mergeErrorGroups: new MergeErrorGroups(adapters.errorGroups),
+    getServiceDependencies: new GetServiceDependencies(adapters.serviceCalls),
+    listSpanLogs: new ListSpanLogs(adapters.spanLogs),
   };
 }
 

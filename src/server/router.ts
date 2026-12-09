@@ -6,6 +6,7 @@ import { createPasswordResetRouter } from './modules/identity/infra/drivers/trpc
 import { organizationsRouter } from './modules/identity/infra/drivers/trpc/organizations-router.js';
 import { projectsRouter } from './modules/identity/infra/drivers/trpc/projects-router.js';
 import { createErrorsRouter } from './modules/errors/infra/drivers/trpc/errors-router.js';
+import { createServicesRouter, createSpansRouter } from './modules/tracing/infra/drivers/trpc/tracing-routers.js';
 import { tracesRouter } from '../interface/trpc/routers/traces.router.js';
 import { logsRouter } from '../interface/trpc/routers/logs.router.js';
 import { queriesRouter } from '../interface/trpc/routers/queries.router.js';
@@ -20,6 +21,8 @@ export function createAppRouter(container: Container, supportCenter: SupportCent
     organizations: organizationsRouter,
     projects: projectsRouter,
     traces: tracesRouter,
+    spans: createSpansRouter(container),
+    services: createServicesRouter(container),
     logs: logsRouter,
     errors: createErrorsRouter(container),
     queries: queriesRouter,

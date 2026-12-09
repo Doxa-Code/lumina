@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createAdapters, createContainer } from './container.js';
+import { GetServiceDependencies } from './modules/tracing/application/usecases/get-service-dependencies.js';
+import { ListSpanLogs } from './modules/tracing/application/usecases/list-span-logs.js';
 import type { Database } from './kernel/infra/db/client.js';
 import type { Env } from './kernel/infra/drivers/env/env.js';
 import { AssignErrorGroups } from './modules/errors/application/usecases/assign-error-groups.js';
@@ -88,5 +90,12 @@ describe('createContainer', () => {
     expect(container.changeErrorGroupsStatus).toBeInstanceOf(ChangeErrorGroupsStatus);
     expect(container.assignErrorGroups).toBeInstanceOf(AssignErrorGroups);
     expect(container.mergeErrorGroups).toBeInstanceOf(MergeErrorGroups);
+  });
+
+  it('builds the tracing use cases', () => {
+    const container = createContainer(createAdapters(database, { production: false, appUrl: 'http://localhost:3000', resend: null }));
+
+    expect(container.getServiceDependencies).toBeInstanceOf(GetServiceDependencies);
+    expect(container.listSpanLogs).toBeInstanceOf(ListSpanLogs);
   });
 });

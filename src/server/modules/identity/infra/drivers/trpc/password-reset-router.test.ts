@@ -50,6 +50,8 @@ async function setup() {
     errorFingerprints: { of: () => 'fingerprint' },
     organizationMembers: { of: async () => [] },
     ids: { next: () => 'id' },
+    serviceCalls: { tallies: async () => [] },
+    spanLogs: { of: async () => [] },
   });
   const appRouter = router({ passwordReset: createPasswordResetRouter(container) });
 
