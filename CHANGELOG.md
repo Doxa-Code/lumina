@@ -2,6 +2,16 @@
 
 Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.4.1] - 2026-12-09
+
+### Corrigido
+
+- Lotes grandes de telemetria (mais de cerca de 10 MB depois de convertidos) eram recusados no caminho até o ClickHouse e se perdiam. Agora cada lote vai em partes de até 4 MB. Isso também destrava a cópia dos últimos 30 dias do Postgres, que parava no primeiro lote.
+
+### Deploy
+
+- Depois do deploy, rodar no container a cópia que ficou pendente na 1.4.0: `/app/docker-passron.sh node dist/copy-telemetry.cjs 30`.
+
 ## [1.4.0] - 2026-12-09
 
 ### Adicionado
