@@ -66,7 +66,7 @@ export function ConnectedAppsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <CodeBlock code={mcpServerUrl()} title="MCP server" />
+          <CodeBlock code={mcpServerUrl()} language="text" title="MCP server" />
           <CodeBlock code={`claude mcp add --transport http tracklime ${mcpServerUrl()}`} language="bash" title="Claude Code" />
         </CardContent>
       </Card>
