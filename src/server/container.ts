@@ -13,14 +13,6 @@ import { SaveAlert } from './modules/alerts/application/usecases/save-alert.js';
 import { DrizzleAlertQueryRunner } from './modules/alerts/infra/db/drizzle-alert-query-runner.js';
 import { DrizzleAlertRepository } from './modules/alerts/infra/db/drizzle-alert-repository.js';
 import { DrizzleNotificationChannels } from './modules/alerts/infra/db/drizzle-notification-channels.js';
-import type { DashboardRepository } from './modules/dashboards/application/usecases/dashboard-repository.js';
-import { EditWidgets } from './modules/dashboards/application/usecases/edit-widgets.js';
-import { ManageDashboards } from './modules/dashboards/application/usecases/manage-dashboards.js';
-import { ReadWidgetData } from './modules/dashboards/application/usecases/read-widget-data.js';
-import type { WidgetTelemetry } from './modules/dashboards/application/usecases/widget-telemetry.js';
-import { DrizzleDashboardRepository } from './modules/dashboards/infra/db/drizzle-dashboard-repository.js';
-import { DrizzleWidgetTelemetry } from './modules/dashboards/infra/db/drizzle-widget-telemetry.js';
-import { AlertQuerySeries } from './modules/dashboards/infra/drivers/alerts/alert-query-series.js';
 import { ChannelAlertNotifier } from './modules/alerts/infra/drivers/notifications/channel-alert-notifier.js';
 import { sendNotification } from '../infrastructure/jobs/notification-sender.js';
 import type { Clock as SupportClock } from './kernel/application/usecases/clock.js';
@@ -94,8 +86,6 @@ export interface Adapters {
   alertQueries: AlertQueryRunner;
   notificationChannels: NotificationChannels;
   alertNotifier: AlertNotifier;
-  dashboards: DashboardRepository;
-  widgetTelemetry: WidgetTelemetry;
   serviceCalls: ServiceCalls;
   spanLogs: SpanLogs;
 }
@@ -133,8 +123,6 @@ export function createAdapters(database: Database, env: Env): Adapters {
     ids: { next: () => randomUUID() },
     alerts: new DrizzleAlertRepository(database),
     alertQueries: new DrizzleAlertQueryRunner(database),
-    dashboards: new DrizzleDashboardRepository(database),
-    widgetTelemetry: new DrizzleWidgetTelemetry(database),
     notificationChannels: channels,
     alertNotifier: new ChannelAlertNotifier(
       (projectId, ids) => channels.enabledChannels(projectId, ids),
@@ -178,9 +166,6 @@ export function createContainer(adapters: Adapters) {
     runAlertChecks: new RunAlertChecks(adapters.alerts, adapters.alertQueries, adapters.alertNotifier, adapters.clock, (failure, alertId) =>
       console.error(`[Alerts] Alert ${alertId} not checked:`, failure),
     ),
-    manageDashboards: new ManageDashboards(adapters.dashboards, adapters.ids, adapters.clock),
-    editWidgets: new EditWidgets(adapters.dashboards, adapters.ids, adapters.clock),
-    readWidgetData: new ReadWidgetData(adapters.dashboards, adapters.widgetTelemetry, new AlertQuerySeries(adapters.alertQueries), adapters.clock),
     getServiceDependencies: new GetServiceDependencies(adapters.serviceCalls),
     listSpanLogs: new ListSpanLogs(adapters.spanLogs),
   };
