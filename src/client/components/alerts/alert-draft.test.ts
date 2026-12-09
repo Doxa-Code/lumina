@@ -3,6 +3,7 @@ import {
   EMPTY_ALERT_DRAFT,
   ERRORS_ALERT_DRAFT,
   checkLabelOf,
+  axisEndOf,
   chartOf,
   draftFromSearch,
   draftOfBuilderQuery,
@@ -140,5 +141,18 @@ describe('chartOf', () => {
 
   it('names the single group of an ungrouped query', () => {
     expect(chartOf([{ time: new Date(0), values: { '': 5 } }], [''])).toEqual({ groups: ['all'], rows: [{ time: 0, all: 5 }] });
+  });
+});
+
+describe('axisEndOf', () => {
+  it('ends the axis on a round number past the largest value', () => {
+    expect(axisEndOf(661)).toBe(800);
+    expect(axisEndOf(500)).toBe(600);
+    expect(axisEndOf(81)).toBe(100);
+    expect(axisEndOf(0.42)).toBe(0.5);
+  });
+
+  it('gives a small range when every value is zero', () => {
+    expect(axisEndOf(0)).toBe(1);
   });
 });

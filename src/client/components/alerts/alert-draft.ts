@@ -175,3 +175,14 @@ export function chartOf(
   });
   return { groups, rows };
 }
+
+const ROUND_STEPS = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+
+/** Where the value axis of the alert chart ends: the first round number at least a tenth past the largest value. */
+export function axisEndOf(largest: number): number {
+  const padded = Math.abs(largest) * 1.1;
+  if (padded === 0) return 1;
+  const magnitude = 10 ** Math.floor(Math.log10(padded));
+  const step = ROUND_STEPS.find((candidate) => candidate * magnitude >= padded) ?? 10;
+  return Number((step * magnitude).toPrecision(12));
+}

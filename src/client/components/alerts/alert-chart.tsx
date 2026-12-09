@@ -1,7 +1,7 @@
 import { format } from 'date-fns';
 import { CartesianGrid, Legend, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { AlertThreshold } from '../../../shared/alert-definition';
-import type { ChartRow } from './alert-draft';
+import { axisEndOf, type ChartRow } from './alert-draft';
 
 /**
  * Series colors in a fixed order, validated for colorblind separation on the dark surface; red is left out because
@@ -29,7 +29,8 @@ const breachesBelow = (threshold: AlertThreshold) => threshold.operator === '<' 
 export function AlertChart({ title, rows, groups, threshold, from, to }: AlertChartProps) {
   const largest = Math.max(threshold.value, ...rows.flatMap((row) => groups.map((group) => row[group] ?? 0)));
   const smallest = Math.min(threshold.value, 0, ...rows.flatMap((row) => groups.map((group) => row[group] ?? 0)));
-  const top = largest + Math.max(1, Math.abs(largest) * 0.1);
+  const bottom = smallest < 0 ? -axisEndOf(smallest) : 0;
+  const top = largest > 0 || bottom === 0 ? axisEndOf(largest) : 0;
 
   return (
     <div className="border-2 border-border bg-card p-4">
@@ -50,9 +51,9 @@ export function AlertChart({ title, rows, groups, threshold, from, to }: AlertCh
                 stroke="hsl(var(--muted-foreground))"
                 tick={{ fontSize: 11 }}
               />
-              <YAxis domain={[smallest, top]} stroke="hsl(var(--muted-foreground))" tick={{ fontSize: 11 }} width={48} allowDecimals />
+              <YAxis domain={[bottom, top]} stroke="hsl(var(--muted-foreground))" tick={{ fontSize: 11 }} width={48} allowDecimals />
               {breachesAbove(threshold) && <ReferenceArea y1={threshold.value} y2={top} fill={BREACH_COLOR} fillOpacity={0.08} ifOverflow="extendDomain" />}
-              {breachesBelow(threshold) && <ReferenceArea y1={smallest} y2={threshold.value} fill={BREACH_COLOR} fillOpacity={0.08} ifOverflow="extendDomain" />}
+              {breachesBelow(threshold) && <ReferenceArea y1={bottom} y2={threshold.value} fill={BREACH_COLOR} fillOpacity={0.08} ifOverflow="extendDomain" />}
               <ReferenceLine y={threshold.value} stroke={BREACH_COLOR} strokeWidth={2} strokeDasharray="4 4" label={{ value: `${threshold.operator} ${threshold.value}`, fill: BREACH_COLOR, fontSize: 11, position: 'insideTopRight' }} />
               <Tooltip
                 labelFormatter={(time: number) => format(time, 'HH:mm:ss')}
