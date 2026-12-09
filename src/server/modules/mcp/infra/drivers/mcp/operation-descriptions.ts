@@ -141,4 +141,5 @@ export const OPERATION_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'assistant.status': 'Whether the AI assistant of Tracklime is set up on this server.',
   'assistant.explainErrorGroup': 'Asks the Tracklime assistant to explain an error group: likely cause, impact and next steps, from its occurrences and runbooks.',
   'assistant.summarizeTimeline': 'Asks the Tracklime assistant to summarize what an end user or browser session went through in a period.',
+  'assistant.ask': 'Asks the Tracklime project assistant a question about the project, with the conversation so far; it reads the project with its own queries and answers in Markdown, with the tools it consulted.',
 };

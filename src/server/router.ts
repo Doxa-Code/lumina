@@ -5,7 +5,10 @@ import { createUptimeRouter } from './modules/uptime/infra/drivers/trpc/uptime-r
 import { createStatusPageRouter } from './modules/status-pages/infra/drivers/trpc/status-page-router.js';
 import { createRunbookRouter } from './modules/runbooks/infra/drivers/trpc/runbook-router.js';
 import { createHelpdeskRouter } from './modules/helpdesk/infra/drivers/trpc/helpdesk-router.js';
-import { createAssistantRouter } from './modules/assistant/infra/drivers/trpc/assistant-router.js';
+import { createAssistantRouter, type ProjectToolsOf } from './modules/assistant/infra/drivers/trpc/assistant-router.js';
+import { PlatformProjectTools } from './modules/assistant/infra/drivers/platform/platform-project-tools.js';
+import type { PlatformOperations } from './modules/mcp/infra/drivers/mcp/platform-operations.js';
+import { contextFor } from './modules/identity/infra/drivers/trpc/create-context.js';
 import { createBrowserRouter } from './modules/browser/infra/drivers/trpc/browser-router.js';
 import { createDeploymentRouter } from './modules/deployments/infra/drivers/trpc/deployment-router.js';
 import { createSupportRouter } from './modules/support/infra/drivers/trpc/support-router.js';
@@ -26,7 +29,14 @@ import { metricsRouter } from '../interface/trpc/routers/metrics.router.js';
 import { alertsRouter } from '../interface/trpc/routers/alerts.router.js';
 
 export function createAppRouter(container: Container, supportCenter: SupportCenter, mcpAccess: McpAccess) {
-  return router({
+  // The project assistant reads the project through the procedures of this very router: built on first use.
+  let platformOperations: PlatformOperations | undefined;
+  const projectToolsOf: ProjectToolsOf = (context) => {
+    platformOperations ??= mcpAccess.platformOperations(appRouter, contextFor);
+    return new PlatformProjectTools(platformOperations, context);
+  };
+
+  const appRouter = router({
     auth: authRouter,
     account: createAccountRouter(container),
     passwordReset: createPasswordResetRouter(container),
@@ -48,9 +58,10 @@ export function createAppRouter(container: Container, supportCenter: SupportCent
     statusPages: createStatusPageRouter(supportCenter),
     runbooks: createRunbookRouter(supportCenter),
     helpdesk: createHelpdeskRouter(supportCenter),
-    assistant: createAssistantRouter(supportCenter),
+    assistant: createAssistantRouter(supportCenter, projectToolsOf),
     mcp: createMcpRouter(mcpAccess),
   });
+  return appRouter;
 }
 
 export type AppRouter = ReturnType<typeof createAppRouter>;

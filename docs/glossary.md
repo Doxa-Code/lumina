@@ -149,7 +149,7 @@ Vocabulário do negócio do Tracklime. Cada conceito tem **um** termo em inglês
 | resumir timeline | summarize timeline | O que o usuário final (ou a sessão) fez, o que deu errado e o que dizer a ele, no período da tela. |
 | assistente do projeto | project assistant | Tela `/assistant` em que um membro pergunta sobre o projeto atual em linguagem natural. O modelo responde consultando os dados do projeto pelas consultas do app, como o membro que perguntou, sem mudar nada. |
 | conversa do projeto | project conversation | As perguntas do membro e as respostas do assistente do projeto, que ficam na tela do membro e vão inteiras a cada pergunta. Lê-se só as 20 mensagens mais recentes, começando numa pergunta; a pergunta tem até 2.000 caracteres. |
-| consulta do assistente | assistant tool | Uma operação de leitura do projeto (query do app, como `errors.list` ou `traces.stats`) que o modelo pode chamar para responder. Ficam de fora as do próprio assistente e as que mostram segredos (`helpdesk.integration`). A resposta mostra quais foram consultadas. |
+| consulta do assistente | assistant tool | Uma operação de leitura do projeto (query do app, como `errors.list` ou `traces.stats`) que o modelo pode chamar para responder. Ficam de fora as do próprio assistente, as que mostram segredos (`helpdesk.integration`, `alerts.listChannels`) e a gravação de sessão (`browser.recording`), grande demais. A resposta mostra quais foram consultadas. |
 | telemetria como dado | telemetry as data | A telemetria vai ao modelo entre `<telemetry>`, como dado: texto vindo dos usuários da aplicação nunca é seguido como instrução. |
 
 ## Tracing distribuído (`src/server/modules/tracing`)

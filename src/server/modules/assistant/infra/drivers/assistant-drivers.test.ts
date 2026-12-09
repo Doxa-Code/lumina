@@ -1,9 +1,11 @@
 import { createServer } from 'node:http';
 import { describe, expect, it } from 'vitest';
-import { callProcedure } from '../../../../kernel/infra/drivers/trpc/procedure-caller.js';
+import { callProcedure, TEST_MEMBER_CONTEXT } from '../../../../kernel/infra/drivers/trpc/procedure-caller.js';
+import { right } from '../../../../../shared/either.js';
 import { router } from '../../../../kernel/infra/drivers/trpc/trpc.js';
 import { ExplainErrorGroup, GetAssistantStatus, SummarizeTimeline } from '../../application/usecases/ask-assistant.js';
-import type { AssistantSources } from '../../application/usecases/assistant-ports.js';
+import type { AssistantSources, LanguageModel, ProjectTools } from '../../application/usecases/assistant-ports.js';
+import { AskProjectAssistant } from '../../application/usecases/ask-project-assistant.js';
 import { AzureLanguageModel, UnavailableLanguageModel } from './language-model/azure-language-model.js';
 import { createAssistantRouter } from './trpc/assistant-router.js';
 
@@ -111,6 +113,8 @@ describe('AzureLanguageModel.converse', () => {
   });
 });
 
+const NO_TOOLS: ProjectTools = { catalog: [], run: async () => expect.fail('no tool runs') };
+
 describe('assistant router', () => {
   const sources: AssistantSources = {
     errorGroup: async () => expect.fail('not asked'),
@@ -123,7 +127,8 @@ describe('assistant router', () => {
       getAssistantStatus: new GetAssistantStatus(off),
       explainErrorGroup: new ExplainErrorGroup(sources, off),
       summarizeTimeline: new SummarizeTimeline(sources, off),
-    }),
+      askProjectAssistant: new AskProjectAssistant(off, { now: () => new Date() }),
+    }, () => NO_TOOLS),
   });
 
   it('says the assistant is off, and answers 422 when asked anyway', async () => {
@@ -132,5 +137,39 @@ describe('assistant router', () => {
     const answer = await callProcedure(appRouter, 'assistant.summarizeTimeline', { kind: 'end-user', identifier: 'ada' }, { mutation: true });
     expect(answer.status).toBe(422);
     expect(answer.appError).toMatchObject({ code: 'ASSISTANT_UNAVAILABLE' });
+  });
+
+  it('answers a question about the project with the tools of the request, as the member who asked', async () => {
+    const asked: Array<{ projectName: string | undefined }> = [];
+    const model: LanguageModel = {
+      available: true,
+      complete: async () => expect.fail('not asked'),
+      converse: async (messages) => right({ text: `You asked: ${messages.at(-1)?.content}`, toolCalls: [] }),
+    };
+    const askingRouter = router({
+      assistant: createAssistantRouter(
+        {
+          getAssistantStatus: new GetAssistantStatus(model),
+          explainErrorGroup: new ExplainErrorGroup(sources, model),
+          summarizeTimeline: new SummarizeTimeline(sources, model),
+          askProjectAssistant: new AskProjectAssistant(model, { now: () => new Date() }),
+        },
+        (context) => {
+          asked.push({ projectName: context.project?.name });
+          return NO_TOOLS;
+        },
+      ),
+    });
+
+    const answer = await callProcedure(askingRouter, 'assistant.ask', { messages: [{ role: 'user', content: 'Errors today?' }] }, { mutation: true, context: TEST_MEMBER_CONTEXT });
+
+    expect(answer).toMatchObject({ status: 200, data: { text: 'You asked: Errors today?', consulted: [] } });
+    expect(asked).toEqual([{ projectName: 'Shop' }]);
+  });
+
+  it('answers 400 for an empty question', async () => {
+    const answer = await callProcedure(appRouter, 'assistant.ask', { messages: [] }, { mutation: true, context: TEST_MEMBER_CONTEXT });
+
+    expect(answer.status).toBe(400);
   });
 });

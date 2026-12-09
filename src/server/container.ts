@@ -80,6 +80,7 @@ import { RandomSigningSecrets } from './modules/helpdesk/infra/drivers/secrets/r
 import { SupportHelpdeskErrorGroups } from './modules/helpdesk/infra/drivers/support/support-helpdesk-error-groups.js';
 import { SignedHelpdeskWebhook } from './modules/helpdesk/infra/drivers/webhook/signed-helpdesk-webhook.js';
 import { ExplainErrorGroup, GetAssistantStatus, SummarizeTimeline } from './modules/assistant/application/usecases/ask-assistant.js';
+import { AskProjectAssistant } from './modules/assistant/application/usecases/ask-project-assistant.js';
 import { AzureLanguageModel, UnavailableLanguageModel } from './modules/assistant/infra/drivers/language-model/azure-language-model.js';
 import { ModuleAssistantSources } from './modules/assistant/infra/drivers/support/module-assistant-sources.js';
 import { AssignErrorGroups } from './modules/errors/application/usecases/assign-error-groups.js';
@@ -370,6 +371,7 @@ export function createSupportCenter(database: Database, env: SupportCenterEnv & 
     getAssistantStatus: new GetAssistantStatus(languageModel),
     explainErrorGroup: new ExplainErrorGroup(assistantSources, languageModel),
     summarizeTimeline: new SummarizeTimeline(assistantSources, languageModel),
+    askProjectAssistant: new AskProjectAssistant(languageModel, clock),
   };
 }
 
