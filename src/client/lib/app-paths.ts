@@ -15,3 +15,6 @@ export const tracePath = (traceId: string) => `/traces/${traceId}`;
 
 /** The versions that went out, with the failures after each. */
 export const DEPLOYMENTS_PATH = '/deployments';
+
+/** How to send telemetry and recordings from a web application. */
+export const BROWSER_SDK_PATH = '/docs/browser';

@@ -1,5 +1,5 @@
 import { type RequestHandler, Router } from 'express';
-import { HTTP_STATUS } from '../../../../../../shared/app-error.js';
+import { sendEither, sendInvalidBody } from '../../../../../kernel/infra/drivers/http/send-either.js';
 import type { ReportDeployment } from '../../../application/usecases/report-deployment.js';
 import { deploymentReportSchema } from '../trpc/deployment-router.js';
 
@@ -12,18 +12,12 @@ export function createDeploymentHttpRouter(reportDeployment: ReportDeployment, a
   deploymentRouter.post('/v1/deployments', authorize, (req, res, next) => {
     const parsed = deploymentReportSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ code: 'DEPLOYMENT_INVALID', error: parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ') });
+      sendInvalidBody(res, 'DEPLOYMENT_INVALID', parsed.error.issues);
       return;
     }
     reportDeployment
       .execute({ projectId: String(res.locals.apiKeyProjectId), ...parsed.data })
-      .then((reported) => {
-        if (reported.ok) {
-          res.status(201).json(reported.value);
-          return;
-        }
-        res.status(HTTP_STATUS[reported.error.kind]).json({ code: reported.error.code, error: reported.error.message, params: reported.error.params });
-      })
+      .then((reported) => sendEither(res, reported, 201))
       .catch(next);
   });
   return deploymentRouter;

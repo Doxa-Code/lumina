@@ -5,6 +5,7 @@ import { formatDuration } from '../../lib/utils';
 import type { DownstreamSpan } from './span-downstream';
 import { SpanDownstreamPanel } from './span-downstream-panel';
 import { SpanLogsPanel } from './span-logs-panel';
+import { BrowserContextPanel } from '../browser/browser-context-panel';
 
 interface Span {
   id: string;
@@ -304,6 +305,8 @@ export function SpanDetail({ span, spans, onSelectSpan, onClose, onCopySuccess }
             </div>
 
             <SpanDownstreamPanel spans={spans} spanId={span.spanId} onSelectSpan={onSelectSpan} />
+
+            <BrowserContextPanel span={span} />
 
             {/* Request Dialog */}
             {showRequestDialog && hasRequestDetails && (

@@ -38,6 +38,16 @@ import { ListDeployments } from './modules/deployments/application/usecases/list
 import { ReportDeployment } from './modules/deployments/application/usecases/report-deployment.js';
 import { DrizzleDeploymentRepository } from './modules/deployments/infra/db/drizzle-deployment-repository.js';
 import { DrizzleDeploymentTelemetry } from './modules/deployments/infra/db/drizzle-deployment-telemetry.js';
+import type { FileStorage } from './kernel/application/usecases/file-storage.js';
+import { S3FileStorage } from './kernel/infra/drivers/storage/s3-file-storage.js';
+import { UnavailableFileStorage } from './kernel/infra/drivers/storage/unavailable-file-storage.js';
+import { GetSessionRecording } from './modules/browser/application/usecases/get-session-recording.js';
+import { ListSourceMaps } from './modules/browser/application/usecases/list-source-maps.js';
+import { StoreRecordingChunk } from './modules/browser/application/usecases/store-recording-chunk.js';
+import { SymbolicateStack } from './modules/browser/application/usecases/symbolicate-stack.js';
+import { UploadSourceMap } from './modules/browser/application/usecases/upload-source-map.js';
+import { DrizzleRecordingChunkRepository, DrizzleSourceMapRepository } from './modules/browser/infra/db/drizzle-browser-repositories.js';
+import { SourceMapJsReader } from './modules/browser/infra/drivers/source-map/source-map-js-reader.js';
 import { AssignErrorGroups } from './modules/errors/application/usecases/assign-error-groups.js';
 import { ChangeErrorGroupsStatus } from './modules/errors/application/usecases/change-error-groups-status.js';
 import type { ErrorFingerprints } from './modules/errors/application/usecases/error-fingerprints.js';
@@ -222,8 +232,11 @@ export type Container = ReturnType<typeof createContainer>;
  * The support center (end users, browser sessions, deployments, uptime, status pages, runbooks, help desk and
  * the assistant): its own adapters, picked from the support center environment.
  */
-export function createSupportCenter(database: Database, _env: SupportCenterEnv, clock: SupportClock = new SystemSupportClock()) {
+export function createSupportCenter(database: Database, env: SupportCenterEnv, clock: SupportClock = new SystemSupportClock()) {
   const telemetry = new DrizzleSupportTelemetry(database);
+  const storage: FileStorage = env.storage ? new S3FileStorage(env.storage) : new UnavailableFileStorage();
+  const sourceMaps = new DrizzleSourceMapRepository(database);
+  const recordingChunks = new DrizzleRecordingChunkRepository(database);
   const ids = new RandomIdGenerator();
   const deployments = new DrizzleDeploymentRepository(database);
   return {
@@ -234,6 +247,11 @@ export function createSupportCenter(database: Database, _env: SupportCenterEnv, 
     reportDeployment: new ReportDeployment(deployments, ids, clock),
     detectDeployments: new DetectDeployments(deployments, ids),
     listDeployments: new ListDeployments(deployments, new DrizzleDeploymentTelemetry(database)),
+    uploadSourceMap: new UploadSourceMap(sourceMaps, storage, ids, clock),
+    listSourceMaps: new ListSourceMaps(sourceMaps),
+    symbolicateStack: new SymbolicateStack(sourceMaps, storage, new SourceMapJsReader()),
+    storeRecordingChunk: new StoreRecordingChunk(recordingChunks, storage, ids, clock),
+    getSessionRecording: new GetSessionRecording(recordingChunks, storage),
   };
 }
 

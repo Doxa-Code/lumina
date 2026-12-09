@@ -14,9 +14,10 @@ import {
   Network,
   Users,
   Rocket,
+  Globe,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { DEPLOYMENTS_PATH, END_USERS_PATH, OVERVIEW_PATH } from '../../lib/app-paths';
+import { BROWSER_SDK_PATH, DEPLOYMENTS_PATH, END_USERS_PATH, OVERVIEW_PATH } from '../../lib/app-paths';
 
 const navigation = [
   { name: 'Overview', href: OVERVIEW_PATH, icon: Home, exact: true },
@@ -35,6 +36,7 @@ const navigation = [
 const settingsNavigation = [
   { name: 'Settings', href: '/settings', icon: Settings },
   { name: 'API Keys', href: '/settings/api-keys', icon: Key },
+  { name: 'Browser SDK', href: BROWSER_SDK_PATH, icon: Globe },
 ];
 
 export function Sidebar() {

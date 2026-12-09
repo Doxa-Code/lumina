@@ -33,6 +33,8 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   LOG_DROP_RULES_LIMIT: 'A project can have up to 50 drop rules. Remove one before adding another.',
   DEPLOYMENT_INVALID: 'Check the deployment: service and version are required, a version has up to 100 characters and a commit is 7 to 40 hexadecimal characters.',
   FILE_STORAGE_UNAVAILABLE: 'File storage is not configured on this server, so files cannot be kept. Ask an administrator to set S3_* variables.',
+  SOURCE_MAP_INVALID: 'Check the source map: a release of up to 100 characters, the URL of the minified file and a source map v3 of up to 20 MB.',
+  SESSION_RECORDING_INVALID: 'The recording was not kept: it needs a session id, a sequence and up to 5000 events.',
   UNEXPECTED_ERROR: 'Something went wrong on our side. Try again in a few minutes.',
 };
 

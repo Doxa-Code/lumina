@@ -11,7 +11,7 @@ import { createDeploymentRouter } from './trpc/deployment-router.js';
 
 const NOW = new Date('2026-12-08T12:00:00Z');
 
-function useCases() {
+function buildUseCases() {
   const saved: Deployment[] = [];
   const repository: DeploymentRepository = {
     findByVersion: async () => null,
@@ -30,7 +30,7 @@ function useCases() {
 
 describe('deployments router', () => {
   it('reports a deployment of the current project and lists it with its impact', async () => {
-    const cases = useCases();
+    const cases = buildUseCases();
     const appRouter = router({ deployments: createDeploymentRouter(cases) });
 
     const reported = await callProcedure(appRouter, 'deployments.report', { serviceName: 'checkout', version: '2.0.0' }, { mutation: true });
@@ -42,7 +42,7 @@ describe('deployments router', () => {
 
   it('answers 400 with DEPLOYMENT_INVALID for a commit that is not a sha', async () => {
     const answer = await callProcedure(
-      router({ deployments: createDeploymentRouter(useCases()) }),
+      router({ deployments: createDeploymentRouter(buildUseCases()) }),
       'deployments.report',
       { serviceName: 'checkout', version: '2.0.0', commitSha: 'main' },
       { mutation: true },
@@ -55,7 +55,7 @@ describe('deployments router', () => {
 
 describe('POST /v1/deployments', () => {
   async function post(body: unknown) {
-    const cases = useCases();
+    const cases = buildUseCases();
     const app = express();
     app.use(express.json());
     app.use(

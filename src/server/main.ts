@@ -14,6 +14,8 @@ import { createTracesRouter } from '../infrastructure/otlp/http/traces.js';
 import { createDeploymentHttpRouter } from './modules/deployments/infra/drivers/http/deployment-http-router.js';
 import { firstSeenVersions } from './modules/deployments/application/usecases/detect-deployments.js';
 import { requireApiKey } from './modules/identity/infra/drivers/http/require-api-key.js';
+import { createBrowserHttpRouter } from './modules/browser/infra/drivers/http/browser-http-router.js';
+import { createSdkScriptsRouter, esbuildBundle } from './modules/browser/infra/drivers/http/sdk-scripts.js';
 import { createLogsRouter } from '../infrastructure/otlp/http/logs.js';
 import { createMetricsRouter } from '../infrastructure/otlp/http/metrics.js';
 import { startScheduler, stopScheduler } from '../infrastructure/jobs/scheduler.js';
@@ -104,6 +106,8 @@ async function main() {
     }),
   );
   app.use(createDeploymentHttpRouter(supportCenter.reportDeployment, requireApiKey(supportCenter.apiKeyCredentials, 'ingest')));
+  app.use(createBrowserHttpRouter(supportCenter, requireApiKey(supportCenter.apiKeyCredentials, 'ingest')));
+  if (isDev) app.use(createSdkScriptsRouter(esbuildBundle));
   app.use(createLogsRouter(container.ingestLogs));
   app.use(createMetricsRouter());
 

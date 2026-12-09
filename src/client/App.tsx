@@ -33,9 +33,10 @@ import { EndUsersPage } from './pages/support/end-users-page';
 import { EndUserPage } from './pages/support/end-user-page';
 import { BrowserSessionPage } from './pages/support/browser-session-page';
 import { DeploymentsPage } from './pages/deployments/deployments-page';
+import { BrowserSdkPage } from './pages/docs/browser-sdk-page';
 import { useAuthStore } from './stores/authStore';
 import { useProjectStore } from './stores/projectStore';
-import { DEPLOYMENTS_PATH, END_USERS_PATH, LANDING_PATH, OVERVIEW_PATH } from './lib/app-paths';
+import { BROWSER_SDK_PATH, DEPLOYMENTS_PATH, END_USERS_PATH, LANDING_PATH, OVERVIEW_PATH } from './lib/app-paths';
 import { LandingPage } from './pages/landing/landing-page';
 import { PASSWORD_RESET_COMPLETION_PATH, PASSWORD_RESET_REQUEST_PATH } from '../shared/password-reset-link';
 
@@ -133,6 +134,7 @@ export function App() {
               <Route path={`${END_USERS_PATH}/:identifier`} element={<EndUserPage />} />
               <Route path="/sessions/:sessionId" element={<BrowserSessionPage />} />
               <Route path={DEPLOYMENTS_PATH} element={<DeploymentsPage />} />
+              <Route path={BROWSER_SDK_PATH} element={<BrowserSdkPage />} />
             </Route>
           </Routes>
           </NuqsAdapter>
