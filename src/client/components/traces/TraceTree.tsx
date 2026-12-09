@@ -1,7 +1,9 @@
-import React, { useMemo, useState } from 'react';
-import { cn } from '../../lib/utils';
-import { formatDuration } from '../../lib/utils';
-import { Globe, Database, Server, MessageSquare, Cog, Box, ChevronDown, ChevronRight } from 'lucide-react';
+import { useMemo, type ComponentType } from 'react';
+import { Globe, Database, Server, MessageSquare, Cog, SquareMenu } from 'lucide-react';
+import { Button } from '../ui/button';
+import { cn, formatDuration } from '../../lib/utils';
+import { connectorPath, layoutTraceTree, TRACE_NODE_SIZE } from './trace-tree-layout';
+import { spanLabel } from './span-label';
 
 interface Span {
   id: string;
@@ -30,10 +32,7 @@ interface TraceTreeProps {
   onSpanClick?: (span: Span) => void;
 }
 
-interface SpanNode {
-  span: Span;
-  children: SpanNode[];
-}
+type SpanIcon = ComponentType<{ className?: string }>;
 
 // Custom SVG Icons for specific technologies
 const NextJsIcon = ({ className }: { className?: string }) => (
@@ -114,299 +113,158 @@ const FastifyIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
-// Get icon component and styling based on span type/attributes
-function getSpanStyle(span: Span) {
+
+/** Plain HTTP spans carry the protocol name as their mark instead of a pictogram. */
+const HttpMark = ({ className }: { className?: string }) => (
+  <span className={cn(className, 'flex w-auto items-center font-sans text-xs font-black tracking-tight')}>HTTP</span>
+);
+
+/** The mark of a span and its colour, from the technology its attributes point to. */
+function getSpanStyle(span: Span): { icon: SpanIcon; color: string; label: string } {
   const attrs = (span.attributes || {}) as Record<string, unknown>;
   const name = span.name.toLowerCase();
   const serviceName = span.serviceName.toLowerCase();
   const dbSystem = String(attrs['db.system'] || '').toLowerCase();
   const httpUrl = String(attrs['http.url'] || '').toLowerCase();
 
-  // Next.js
   if (serviceName.includes('next') || name.includes('next') || httpUrl.includes('_next')) {
-    return { icon: NextJsIcon, bgColor: 'bg-black', borderColor: 'border-gray-700', label: 'Next.js' };
+    return { icon: NextJsIcon, color: 'text-foreground', label: 'Next.js' };
   }
-
-  // Vercel
   if (serviceName.includes('vercel') || httpUrl.includes('vercel')) {
-    return { icon: VercelIcon, bgColor: 'bg-black', borderColor: 'border-gray-700', label: 'Vercel' };
+    return { icon: VercelIcon, color: 'text-foreground', label: 'Vercel' };
   }
-
-  // Prisma
   if (name.includes('prisma') || attrs['db.system'] === 'prisma') {
-    return { icon: PrismaIcon, bgColor: 'bg-[#2D3748]', borderColor: 'border-[#2D3748]/30', label: 'Prisma' };
+    return { icon: PrismaIcon, color: 'text-[#5A67D8]', label: 'Prisma' };
   }
-
-  // Supabase
   if (serviceName.includes('supabase') || httpUrl.includes('supabase')) {
-    return { icon: SupabaseIcon, bgColor: 'bg-[#3ECF8E]', borderColor: 'border-[#3ECF8E]/30', label: 'Supabase' };
+    return { icon: SupabaseIcon, color: 'text-[#3ECF8E]', label: 'Supabase' };
   }
-
-  // PostgreSQL
   if (dbSystem.includes('postgres') || dbSystem.includes('pg')) {
-    return { icon: PostgresIcon, bgColor: 'bg-[#336791]', borderColor: 'border-[#336791]/30', label: 'PostgreSQL' };
+    return { icon: PostgresIcon, color: 'text-[#4F8CC9]', label: 'PostgreSQL' };
   }
-
-  // MongoDB
   if (dbSystem.includes('mongo')) {
-    return { icon: MongoIcon, bgColor: 'bg-[#47A248]', borderColor: 'border-[#47A248]/30', label: 'MongoDB' };
+    return { icon: MongoIcon, color: 'text-[#47A248]', label: 'MongoDB' };
   }
-
-  // Redis
   if (dbSystem.includes('redis') || name.includes('redis') || name.includes('cache')) {
-    return { icon: RedisIcon, bgColor: 'bg-[#DC382D]', borderColor: 'border-[#DC382D]/30', label: 'Redis' };
+    return { icon: RedisIcon, color: 'text-[#DC382D]', label: 'Redis' };
   }
-
-  // Kafka
   if (attrs['messaging.system'] === 'kafka' || name.includes('kafka')) {
-    return { icon: KafkaIcon, bgColor: 'bg-black', borderColor: 'border-gray-700', label: 'Kafka' };
+    return { icon: KafkaIcon, color: 'text-foreground', label: 'Kafka' };
   }
-
-  // GraphQL
   if (name.includes('graphql') || attrs['graphql.operation.name']) {
-    return { icon: GraphQLIcon, bgColor: 'bg-[#E10098]', borderColor: 'border-[#E10098]/30', label: 'GraphQL' };
+    return { icon: GraphQLIcon, color: 'text-[#E10098]', label: 'GraphQL' };
   }
-
-  // AWS Lambda
   if (serviceName.includes('lambda') || attrs['faas.name'] || attrs['cloud.provider'] === 'aws') {
-    return { icon: AwsLambdaIcon, bgColor: 'bg-[#FF9900]', borderColor: 'border-[#FF9900]/30', label: 'Lambda' };
+    return { icon: AwsLambdaIcon, color: 'text-[#FF9900]', label: 'Lambda' };
   }
-
-  // Cloudflare
   if (serviceName.includes('cloudflare') || httpUrl.includes('cloudflare')) {
-    return { icon: CloudflareIcon, bgColor: 'bg-[#F38020]', borderColor: 'border-[#F38020]/30', label: 'Cloudflare' };
+    return { icon: CloudflareIcon, color: 'text-[#F38020]', label: 'Cloudflare' };
   }
-
-  // Express
   if (serviceName.includes('express') || name.includes('express')) {
-    return { icon: ExpressIcon, bgColor: 'bg-black', borderColor: 'border-gray-700', label: 'Express' };
+    return { icon: ExpressIcon, color: 'text-foreground', label: 'Express' };
   }
-
-  // Fastify
   if (serviceName.includes('fastify') || name.includes('fastify')) {
-    return { icon: FastifyIcon, bgColor: 'bg-black', borderColor: 'border-gray-700', label: 'Fastify' };
+    return { icon: FastifyIcon, color: 'text-foreground', label: 'Fastify' };
   }
-
-  // Generic HTTP
-  if (attrs['http.method'] || attrs['http.url'] || name.includes('http') || name.includes('fetch')) {
-    return { icon: Globe, bgColor: 'bg-orange-500', borderColor: 'border-orange-500/30', label: 'HTTP' };
+  if (name.startsWith('fetch')) {
+    return { icon: Globe, color: 'text-[#F38020]', label: 'Fetch' };
   }
-
-  // Generic Database
+  if (attrs['http.method'] || attrs['http.url'] || name.includes('http')) {
+    return { icon: HttpMark, color: 'text-[#2F80ED]', label: 'HTTP' };
+  }
   if (attrs['db.system'] || attrs['db.statement'] || name.includes('query') || name.includes('db.')) {
-    return { icon: Database, bgColor: 'bg-slate-500', borderColor: 'border-slate-500/30', label: 'DB' };
+    return { icon: Database, color: 'text-[#4F8CC9]', label: 'DB' };
   }
-
-  // Queue/Messaging
   if (attrs['messaging.system'] || name.includes('queue') || name.includes('message') || name.includes('publish')) {
-    return { icon: MessageSquare, bgColor: 'bg-blue-500', borderColor: 'border-blue-500/30', label: 'Queue' };
+    return { icon: MessageSquare, color: 'text-[#2F80ED]', label: 'Queue' };
   }
-
-  // KV/Cache
-  if (name.includes('kv') || name.includes('cache')) {
-    return { icon: Box, bgColor: 'bg-amber-600', borderColor: 'border-amber-600/30', label: 'KV' };
+  if (name.includes('kv')) {
+    return { icon: SquareMenu, color: 'text-[#F38020]', label: 'KV' };
   }
-
-  // Internal
   if (span.kind === 'INTERNAL' || name.includes('internal')) {
-    return { icon: Cog, bgColor: 'bg-purple-500', borderColor: 'border-purple-500/30', label: 'Internal' };
+    return { icon: Cog, color: 'text-muted-foreground', label: 'Internal' };
   }
-
-  // Default - Server/Service
-  return { icon: Server, bgColor: 'bg-green-500', borderColor: 'border-green-500/30', label: span.serviceName };
+  return { icon: Server, color: 'text-primary', label: span.serviceName };
 }
 
-function formatSpanName(span: Span): string {
-  const attrs = (span.attributes || {}) as Record<string, unknown>;
+const { width: NODE_WIDTH, height: NODE_HEIGHT } = TRACE_NODE_SIZE;
 
-  if (attrs['http.method'] && attrs['http.target']) {
-    return `${attrs['http.method']} ${attrs['http.target']}`;
-  }
-  if (attrs['http.method'] && attrs['http.url']) {
-    try {
-      const url = new URL(String(attrs['http.url']));
-      return `${attrs['http.method']} ${url.pathname}`;
-    } catch {
-      return `${attrs['http.method']} ${attrs['http.url']}`;
-    }
-  }
-
-  if (attrs['rpc.method']) {
-    return String(attrs['rpc.method']);
-  }
-
-  if (attrs['db.operation'] && attrs['db.sql.table']) {
-    return `${attrs['db.operation']} ${attrs['db.sql.table']}`;
-  }
-
-  return span.name;
-}
-
-function SpanNodeComponent({
-  node,
-  selectedSpanId,
-  onSpanClick,
-  depth = 0,
-  isLastChild = true,
-  parentLines = [],
+function SpanNode({
+  span,
+  x,
+  y,
+  selected,
+  onClick,
 }: {
-  node: SpanNode;
-  selectedSpanId?: string;
-  onSpanClick?: (span: Span) => void;
-  depth?: number;
-  isLastChild?: boolean;
-  parentLines?: boolean[];
+  span: Span;
+  x: number;
+  y: number;
+  selected: boolean;
+  onClick?: (span: Span) => void;
 }) {
-  const [isExpanded, setIsExpanded] = useState(true);
-  const { icon: Icon, bgColor, borderColor, label } = getSpanStyle(node.span);
-  const isSelected = selectedSpanId === node.span.spanId;
-  const hasError = node.span.statusCode === 'ERROR';
-  const displayName = formatSpanName(node.span);
-  const hasChildren = node.children.length > 0;
+  const { icon: Icon, color, label } = getSpanStyle(span);
+  const { lead, rest } = spanLabel(span);
+  const failed = span.statusCode === 'ERROR';
+  const title = `${label} · ${lead} ${rest} · ${formatDuration(span.durationMs || 0)}${failed ? ' · error' : ''}`;
 
   return (
-    <div className="relative">
-      {/* Node row */}
-      <div className="flex items-stretch">
-        {/* Connector lines from parent */}
-        {depth > 0 && (
-          <div className="flex items-stretch">
-            {parentLines.map((showLine, idx) => (
-              <div key={idx} className="w-6 flex-shrink-0 relative">
-                {showLine && (
-                  <div className="absolute left-3 top-0 bottom-0 w-px bg-border" />
-                )}
-              </div>
-            ))}
-            <div className="w-6 flex-shrink-0 relative flex items-center">
-              {/* Vertical line to this node */}
-              <div className={cn(
-                "absolute left-3 w-px bg-border",
-                isLastChild ? "top-0 h-5" : "top-0 bottom-0"
-              )} />
-              {/* Horizontal line to node */}
-              <div className="absolute left-3 top-5 w-3 h-px bg-border" />
-            </div>
-          </div>
-        )}
-
-        {/* The span node */}
-        <div
-          className={cn(
-            'flex items-center gap-2 px-3 py-2 rounded-lg border cursor-pointer transition-all my-0.5',
-            'hover:border-primary/50 hover:bg-accent/30',
-            isSelected ? 'border-primary bg-primary/10 ring-1 ring-primary/30' : borderColor + ' bg-card',
-            hasError && 'border-red-500/50 bg-red-500/5'
-          )}
-          onClick={() => onSpanClick?.(node.span)}
-        >
-          {/* Expand/collapse toggle */}
-          {hasChildren ? (
-            <button
-              className="p-0.5 hover:bg-accent rounded -ml-1"
-              onClick={(e) => {
-                e.stopPropagation();
-                setIsExpanded(!isExpanded);
-              }}
-            >
-              {isExpanded ? (
-                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-              ) : (
-                <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
-              )}
-            </button>
-          ) : (
-            <div className="w-4" />
-          )}
-
-          {/* Icon */}
-          <div className={cn('p-1.5 rounded', hasError ? 'bg-red-500' : bgColor)}>
-            <Icon className="h-3.5 w-3.5 text-white" />
-          </div>
-
-          {/* Label & Name */}
-          <div className="flex items-center gap-2 min-w-0">
-            <span className={cn(
-              'text-[10px] font-medium px-1.5 py-0.5 rounded whitespace-nowrap',
-              hasError ? 'bg-red-500/20 text-red-400' : 'bg-muted text-muted-foreground'
-            )}>
-              {label}
-            </span>
-            <span className="text-sm font-medium truncate max-w-[300px]">
-              {displayName}
-            </span>
-          </div>
-
-          {/* Duration */}
-          <span className="text-[11px] text-muted-foreground font-mono ml-auto whitespace-nowrap pl-4">
-            {formatDuration(node.span.durationMs || 0)}
-          </span>
-        </div>
-      </div>
-
-      {/* Children */}
-      {hasChildren && isExpanded && (
-        <div className="relative">
-          {node.children.map((child, idx) => (
-            <SpanNodeComponent
-              key={child.span.spanId}
-              node={child}
-              selectedSpanId={selectedSpanId}
-              onSpanClick={onSpanClick}
-              depth={depth + 1}
-              isLastChild={idx === node.children.length - 1}
-              parentLines={[...parentLines, !isLastChild]}
-            />
-          ))}
-        </div>
+    <Button
+      type="button"
+      variant="ghost"
+      title={title}
+      aria-label={title}
+      aria-pressed={selected}
+      onClick={() => onClick?.(span)}
+      className={cn(
+        'absolute justify-start gap-3 rounded-[6px] border bg-muted px-3 py-0 font-sans text-xs font-normal normal-case tracking-normal',
+        'hover:border-muted-foreground/60 hover:bg-accent',
+        selected ? 'border-primary bg-accent' : failed ? 'border-destructive/70' : 'border-transparent',
       )}
-    </div>
+      style={{ left: x, top: y, width: NODE_WIDTH, height: NODE_HEIGHT }}
+    >
+      <Icon className={cn('h-6 w-6 shrink-0', failed ? 'text-destructive' : color)} />
+      <span className="min-w-0 truncate">
+        {lead && <span className="text-muted-foreground">{lead} </span>}
+        <span className={failed ? 'text-destructive' : 'text-foreground'}>{rest}</span>
+      </span>
+    </Button>
   );
 }
 
+/** A trace drawn as a top-down graph: one card per span, linked to its parent, on a dotted canvas. */
 export function TraceTree({ spans, selectedSpanId, onSpanClick }: TraceTreeProps) {
-  const tree = useMemo(() => {
-    const spanMap = new Map<string, Span>();
-    const childrenMap = new Map<string, Span[]>();
-
-    for (const span of spans) {
-      spanMap.set(span.spanId, span);
-      if (span.parentSpanId) {
-        const children = childrenMap.get(span.parentSpanId) || [];
-        children.push(span);
-        childrenMap.set(span.parentSpanId, children);
-      }
-    }
-
-    const rootSpans = spans.filter((s) => !s.parentSpanId || !spanMap.has(s.parentSpanId));
-
-    const buildTree = (span: Span): SpanNode => {
-      const children = childrenMap.get(span.spanId) || [];
-      children.sort(
-        (a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime()
-      );
-      return {
-        span,
-        children: children.map((c) => buildTree(c)),
-      };
-    };
-
-    return rootSpans
-      .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())
-      .map((s) => buildTree(s));
-  }, [spans]);
+  const layout = useMemo(() => layoutTraceTree(spans), [spans]);
 
   return (
-    <div className="p-4 font-sans">
-      {tree.map((node, idx) => (
-        <SpanNodeComponent
-          key={node.span.spanId}
-          node={node}
-          selectedSpanId={selectedSpanId}
-          onSpanClick={onSpanClick}
-          isLastChild={idx === tree.length - 1}
-        />
-      ))}
+    <div className="flex min-h-full min-w-full w-max justify-center bg-[radial-gradient(hsl(var(--border))_1px,transparent_1px)] [background-size:16px_16px] p-10">
+      <div className="relative shrink-0" style={{ width: layout.width, height: layout.height }}>
+        <svg
+          aria-hidden
+          className="pointer-events-none absolute inset-0 overflow-visible"
+          width={layout.width}
+          height={layout.height}
+        >
+          {layout.edges.map((edge) => (
+            <path
+              key={edge.id}
+              d={connectorPath(edge.from, edge.to)}
+              fill="none"
+              stroke="hsl(var(--muted-foreground) / 0.55)"
+              strokeWidth={1.25}
+            />
+          ))}
+        </svg>
+        {layout.nodes.map(({ span, x, y }) => (
+          <SpanNode
+            key={span.spanId}
+            span={span}
+            x={x}
+            y={y}
+            selected={span.spanId === selectedSpanId}
+            onClick={onSpanClick}
+          />
+        ))}
+      </div>
     </div>
   );
 }
