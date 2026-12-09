@@ -62,6 +62,10 @@ function newAlert(id: string, changes: Partial<AlertDefinition> = {}): Alert {
 describe('DrizzleAlertRepository', () => {
   const repository = () => new DrizzleAlertRepository(drizzle(sql));
   const ALERT = '1d2e3f40-5a6b-4c7d-8e9f-0a1b2c3d4e5f';
+  const recordOn = (alert: Alert, check: AlertCheck, checkedBefore: Date | null) => {
+    alert.record(check);
+    return repository().recordCheck(alert, check, checkedBefore);
+  };
 
   it('stores an alert and finds it in its project only', async () => {
     await repository().save(newAlert(ALERT));
@@ -76,8 +80,7 @@ describe('DrizzleAlertRepository', () => {
     await repository().save(newAlert(ALERT));
     const checked = await repository().findById(PROJECT, ALERT);
     const check = AlertCheck.of({ operator: '>', value: 500 }, 'max', [{ group: 'a', value: 900 }], minutesAgo(5));
-    checked?.record(check);
-    if (checked) await repository().recordCheck(checked, check);
+    if (checked) await recordOn(checked, check, null);
     await sql.unsafe(`UPDATE ${TEST_SCHEMA}.alerts_extended SET enabled = false`);
 
     // The page saves a copy read before the check: its state is stale, its definition is new.
@@ -95,9 +98,10 @@ describe('DrizzleAlertRepository', () => {
     await repository().save(alert);
     const checkAt = (at: Date, value: number) => AlertCheck.of({ operator: '>', value: 500 }, 'max', [{ group: 'svc', value }], at);
 
-    await repository().recordCheck(alert, checkAt(new Date(NOW.getTime() - 8 * 24 * 60 * 60_000), 1));
-    await repository().recordCheck(alert, checkAt(minutesAgo(10), 600));
-    await repository().recordCheck(alert, checkAt(NOW, 100));
+    const weekAgo = new Date(NOW.getTime() - 8 * 24 * 60 * 60_000);
+    await recordOn(alert, checkAt(weekAgo, 1), null);
+    await recordOn(alert, checkAt(minutesAgo(10), 600), weekAgo);
+    await recordOn(alert, checkAt(NOW, 100), minutesAgo(10));
 
     const checks = await repository().latestChecks(ALERT, 6);
     expect(checks.map((check) => [check.checkedAt, check.triggered, check.worstValue])).toEqual([
@@ -105,6 +109,30 @@ describe('DrizzleAlertRepository', () => {
       [minutesAgo(10), true, 600],
     ]);
     expect(checks[1]?.groups).toEqual([{ group: 'svc', value: 600, breached: true }]);
+  });
+
+  it('records a check only over the check it was read after, and tells whether it did', async () => {
+    await repository().save(newAlert(ALERT));
+    const check = (at: Date) => AlertCheck.of({ operator: '>', value: 500 }, 'max', [{ group: 'a', value: 900 }], at);
+    const first = await repository().findById(PROJECT, ALERT);
+    const second = await repository().findById(PROJECT, ALERT);
+    if (!first || !second) expect.fail('the alert was not stored');
+
+    expect(await recordOn(first, check(minutesAgo(1)), null)).toBe(true);
+    expect(await recordOn(second, check(NOW), null)).toBe(false);
+
+    expect((await repository().findById(PROJECT, ALERT))?.lastCheckedAt).toEqual(minutesAgo(1));
+    expect(await repository().latestChecks(ALERT, 6)).toHaveLength(1);
+  });
+
+  it('matches the check it was read after to the millisecond, however finely it was stored', async () => {
+    await repository().save(newAlert(ALERT));
+    await sql.unsafe(`UPDATE ${TEST_SCHEMA}.alerts_extended SET last_evaluated_at = '${minutesAgo(5).toISOString().replace('Z', '123Z')}'`);
+    const alert = await repository().findById(PROJECT, ALERT);
+    if (!alert?.lastCheckedAt) expect.fail('the alert was not stored');
+
+    const check = AlertCheck.of({ operator: '>', value: 500 }, 'max', [], NOW);
+    expect(await recordOn(alert, check, alert.lastCheckedAt)).toBe(true);
   });
 
   it('records the transitions in the history of the alert', async () => {

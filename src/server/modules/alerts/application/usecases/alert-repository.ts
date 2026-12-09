@@ -17,8 +17,12 @@ export interface AlertRepository {
    * left as stored: checks write the state, and enabling or disabling is done on its own.
    */
   save(alert: Alert): Promise<void>;
-  /** Records the check and the state the alert reached with it, leaving its definition as stored. */
-  recordCheck(alert: Alert, check: AlertCheck): Promise<void>;
+  /**
+   * Records the check and the state the alert reached with it, leaving its definition as stored, but only when the
+   * stored alert was last checked at `checkedBefore`, as the checker read it. Returns false when another checker
+   * recorded a check in between: that one stands, so the alert changes state and notifies once.
+   */
+  recordCheck(alert: Alert, check: AlertCheck, checkedBefore: Date | null): Promise<boolean>;
   /** The latest checks of the alert, newest first. */
   latestChecks(alertId: string, limit: number): Promise<AlertCheck[]>;
   recordTransition(alert: Alert, transition: AlertTransitionRecord): Promise<void>;

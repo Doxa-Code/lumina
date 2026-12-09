@@ -38,13 +38,15 @@ export class RunAlertChecks {
     return run;
   }
 
-  private async check(alert: Alert, now: Date): Promise<boolean> {
+  /** Whether the check triggered, or null when another checker recorded this check first. */
+  private async check(alert: Alert, now: Date): Promise<boolean | null> {
     const { query, threshold } = alert.definition;
     const totals = await this.runner.totals(alert.projectId, query, windowEndingAt(alert.definition, now));
     const check = AlertCheck.of(threshold, query.calculation.operator, totals, now);
 
+    const checkedBefore = alert.lastCheckedAt;
     const transition = alert.record(check);
-    await this.alerts.recordCheck(alert, check);
+    if (!(await this.alerts.recordCheck(alert, check, checkedBefore))) return null;
     if (transition !== null) {
       await this.alerts.recordTransition(alert, { event: transition, at: now, value: check.worstValue });
     }

@@ -174,6 +174,21 @@ describe('RunAlertChecks', () => {
     expect(await alerts.latestChecks(alert.id, 6)).toHaveLength(3);
   });
 
+  it('leaves the check to the checker that recorded it first, so a firing alert notifies once', async () => {
+    const alert = await storedAlert({ channelIds: [CHANNEL] });
+    runner.groups = [{ group: '', value: 521 }];
+    const findEnabled = alerts.findEnabled.bind(alerts);
+    const readBeforeEitherRecords = await findEnabled();
+    alerts.findEnabled = async () => readBeforeEitherRecords.map((read) => Alert.reconstitute(read.snapshot()));
+
+    await runChecks().execute();
+    expect(await runChecks().execute()).toEqual({ checked: 0, triggered: 0 });
+
+    expect(notifier.notified).toHaveLength(1);
+    expect(alerts.transitionsOf(alert.id)).toEqual(['triggered']);
+    expect(await alerts.latestChecks(alert.id, 6)).toHaveLength(1);
+  });
+
   it('skips alerts that are not due yet and alerts that are disabled', async () => {
     await storedAlert();
     const disabled = Alert.reconstitute({ ...(await storedAlert()).snapshot(), id: 'disabled-alert', enabled: false });
