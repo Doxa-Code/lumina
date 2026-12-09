@@ -16,7 +16,10 @@ async function setup() {
     issue: () => ({ token: 'the-token', tokenHash: 'hash-of-the-token' }),
     hashOf: (token) => `hash-of-${token}`,
   };
-  const hasher: PasswordHasher = { hash: async (password) => `hashed(${password})` };
+  const hasher: PasswordHasher = {
+    hash: async (password) => `hashed(${password})`,
+    verify: async (password, passwordHash) => passwordHash === `hashed(${password})`,
+  };
 
   const users = new InMemoryUserRepository();
   const ada = User.reconstitute({

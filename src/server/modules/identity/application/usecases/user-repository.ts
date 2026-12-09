@@ -11,6 +11,7 @@ export class UserChangedMeanwhileError extends ConflictError<'USER_CHANGED_MEANW
 }
 
 export interface UserRepository {
+  findById(id: string): Promise<User | null>;
   findByEmail(email: Email): Promise<User | null>;
   /** The user whose pending password reset was requested with the token of this hash. */
   findByPasswordResetTokenHash(tokenHash: string): Promise<User | null>;

@@ -10,6 +10,10 @@ export class InMemoryUserRepository implements UserRepository {
   /** The row each user was found with, as the Drizzle repository keeps it. */
   private readonly foundRows = new WeakMap<User, UserRow>();
 
+  async findById(id: string): Promise<User | null> {
+    return this.findBy((row) => row.id === id);
+  }
+
   async findByEmail(email: Email): Promise<User | null> {
     return this.findBy((row) => row.email === email.value);
   }

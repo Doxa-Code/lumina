@@ -53,6 +53,37 @@ export function describeUserRepositoryContract(name: string, createRepository: (
       expect(found?.updatedAt).toEqual(REGISTERED_AT);
     });
 
+    it('finds a saved user by id', async () => {
+      await repository.save(ada());
+      await repository.save(grace());
+
+      const found = await repository.findById('0b0f6a52-3c0e-4a52-9d55-0f3a1f1f7a02');
+
+      expect(found?.email.value).toBe('grace@example.com');
+    });
+
+    it('finds nobody by an id that no user has', async () => {
+      await repository.save(ada());
+
+      expect(await repository.findById('0b0f6a52-3c0e-4a52-9d55-0f3a1f1f7a09')).toBeNull();
+    });
+
+    it('saves the new name and email of a found user', async () => {
+      await repository.save(ada());
+      const found = await repository.findById('0b0f6a52-3c0e-4a52-9d55-0f3a1f1f7a01');
+      found?.rename('Augusta Ada King', NOW);
+      found?.changeEmail(Email.restore('ada@lovelace.dev'), NOW);
+
+      const saved = found ? await repository.save(found) : null;
+
+      expect(saved).toEqual({ ok: true, value: undefined });
+      const again = await repository.findById('0b0f6a52-3c0e-4a52-9d55-0f3a1f1f7a01');
+      expect(again?.name).toBe('Augusta Ada King');
+      expect(again?.email.value).toBe('ada@lovelace.dev');
+      expect(again?.emailVerified).toBe(false);
+      expect(await repository.findByEmail(Email.restore('ada@example.com'))).toBeNull();
+    });
+
     it('finds nobody by an email that no user has', async () => {
       await repository.save(ada());
 

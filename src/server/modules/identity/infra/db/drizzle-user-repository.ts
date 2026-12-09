@@ -16,6 +16,11 @@ export class DrizzleUserRepository implements UserRepository {
 
   constructor(private readonly db: Database) {}
 
+  async findById(id: string): Promise<User | null> {
+    const [row] = await this.db.select().from(users).where(eq(users.id, id)).limit(1);
+    return row ? this.userOf(row) : null;
+  }
+
   async findByEmail(email: Email): Promise<User | null> {
     const [row] = await this.db.select().from(users).where(eq(users.email, email.value)).limit(1);
     return row ? this.userOf(row) : null;
