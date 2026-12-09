@@ -18,9 +18,10 @@ export function createAlertRouter(useCases: AlertUseCases) {
       .input(getAlertSchema)
       .query(({ ctx, input }) => unwrap(() => useCases.getAlert.execute({ projectId: ctx.project.id, id: input.id }))),
 
+    /** A read: it runs the definition and saves nothing, so the page can cache and refetch it. */
     check: projectProcedure
       .input(checkAlertSchema)
-      .mutation(({ ctx, input }) => unwrap(() => useCases.checkAlert.execute({ projectId: ctx.project.id, definition: input.definition }))),
+      .query(({ ctx, input }) => unwrap(() => useCases.checkAlert.execute({ projectId: ctx.project.id, definition: input.definition }))),
 
     save: projectProcedure
       .input(saveAlertSchema)

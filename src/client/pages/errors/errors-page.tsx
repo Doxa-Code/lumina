@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, BellRing, Search, Server } from 'lucide-react';
+import { AlertCircle, BellPlus, BellRing, Search, Server } from 'lucide-react';
+import { ERRORS_ALERT_DRAFT, draftUrlOf } from '../../components/alerts/alert-draft';
 import { ERROR_GROUP_SORTS, ERROR_GROUP_STATUSES, type ErrorGroupSort, type ErrorGroupStatus } from '../../../shared/error-groups';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
@@ -103,12 +104,20 @@ export function ErrorsPage() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-bold">Errors</h1>
-        <Button variant="outline" asChild>
-          <Link to="/alerts/channels">
-            <BellRing className="mr-2 h-4 w-4" aria-hidden />
-            Notification settings
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" asChild>
+            <Link to="/alerts/channels">
+              <BellRing className="mr-2 h-4 w-4" aria-hidden />
+              Notification settings
+            </Link>
+          </Button>
+          <Button asChild>
+            <Link to={draftUrlOf(ERRORS_ALERT_DRAFT)}>
+              <BellPlus className="mr-2 h-4 w-4" aria-hidden />
+              Notify me
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <ErrorsSummaryCard overview={overview.data} />

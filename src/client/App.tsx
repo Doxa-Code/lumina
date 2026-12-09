@@ -23,7 +23,7 @@ import { TeamMembersPage } from './pages/settings/TeamMembersPage';
 import { DataRetentionPage } from './pages/settings/DataRetentionPage';
 import { SecurityPage } from './pages/settings/SecurityPage';
 import { AlertsPage } from './pages/alerts/AlertsPage';
-import { AlertDetailPage } from './pages/alerts/AlertDetailPage';
+import { AlertPage } from './pages/alerts/alert-page';
 import { ChannelsPage } from './pages/alerts/ChannelsPage';
 import { DashboardsPage } from './pages/dashboards/DashboardsPage';
 import { DashboardViewPage } from './pages/dashboards/DashboardViewPage';
@@ -114,7 +114,8 @@ export function App() {
               <Route path="/metrics" element={<MetricsPage />} />
               <Route path="/alerts" element={<AlertsPage />} />
               <Route path="/alerts/channels" element={<ChannelsPage />} />
-              <Route path="/alerts/:alertId" element={<AlertDetailPage />} />
+              <Route path="/alerts/new" element={<AlertPage />} />
+              <Route path="/alerts/:alertId" element={<AlertPage />} />
               <Route path="/dashboards" element={<DashboardsPage />} />
               <Route path="/dashboards/:id" element={<DashboardViewPage />} />
               <Route path="/dashboards/:id/edit" element={<DashboardEditPage />} />

@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Play, Save, Plus, Trash2, Code, Table, BarChart3, Network } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Play, Save, Plus, Trash2, Code, Table, BarChart3, Network, BellPlus } from 'lucide-react';
+import { draftOfBuilderQuery, draftUrlOf } from '../../components/alerts/alert-draft';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -314,6 +316,12 @@ export function QueryBuilderPage() {
               </DialogFooter>
             </DialogContent>
           </Dialog>
+          <Button variant="outline" size="sm" asChild>
+            <Link to={draftUrlOf(draftOfBuilderQuery(queryConfig))}>
+              <BellPlus className="h-4 w-4 mr-2" />
+              Notify me
+            </Link>
+          </Button>
           <Button size="sm" onClick={runQuery} disabled={isRunning}>
             <Play className="h-4 w-4 mr-2" />
             {isRunning ? 'Running...' : 'Run Query'}

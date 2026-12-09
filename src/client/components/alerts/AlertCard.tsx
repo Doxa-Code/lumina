@@ -5,8 +5,12 @@ import { Card, CardContent } from '../ui/card';
 import { Button } from '../ui/button';
 import { ConfirmDialog } from '../ui/confirm-dialog';
 import { AlertStatusBadge } from './AlertStatusBadge';
-import type { AlertSeverity, AlertSummary } from './alert-form';
+import type { AlertSeverity } from '../../../shared/alert-definition';
+import type { RouterOutputs } from '../../lib/trpc';
 import { timeAgo } from '../../lib/utils';
+
+/** An alert as the list shows it. */
+type AlertSummary = RouterOutputs['alerts']['list'][number];
 
 interface AlertCardProps {
   alert: AlertSummary;

@@ -72,14 +72,14 @@ describe('alert router', () => {
 
   it('checks a definition without saving it', async () => {
     const { call } = setup();
-    const checked = await call('check', { definition }, 'POST');
+    const checked = await call('check', { definition }, 'GET');
     expect(checked.body.result?.data.json).toMatchObject({ triggered: true, groups: [{ group: 'prod-slack-handler', value: 521, breached: true }] });
   });
 
   it('answers an invalid definition with 400 and its code, and a missing alert with 404', async () => {
     const { call } = setup();
 
-    const invalid = await call('check', { definition: { ...definition, windowMinutes: 0 } }, 'POST');
+    const invalid = await call('check', { definition: { ...definition, windowMinutes: 0 } }, 'GET');
     expect(invalid.status).toBe(400);
     expect(invalid.body.error?.json.data.appError?.code).toBe('ALERT_WINDOW_OUT_OF_RANGE');
 

@@ -7,8 +7,8 @@ import { calculationOf, conditionsOf, groupKeyOf, seriesStepSeconds, sliceOf, so
 
 /** A check compares at most this many groups: a query grouped by something unique (a trace id) stops here. */
 const CHECKED_GROUPS = 1000;
-/** The series draws only the largest groups, so the chart stays readable. */
-const DRAWN_GROUPS = 10;
+/** The series draws only the largest groups: the chart has seven series colors (red is kept for the threshold). */
+const DRAWN_GROUPS = 7;
 
 const MINUTE_MS = 60_000;
 

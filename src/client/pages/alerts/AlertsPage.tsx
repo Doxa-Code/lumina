@@ -6,8 +6,9 @@ import { Input } from '../../components/ui/input';
 import { trpc } from '../../lib/trpc';
 import { useProjectStore } from '../../stores/projectStore';
 import { AlertCard } from '../../components/alerts/AlertCard';
-import { CreateAlertDialog } from '../../components/alerts/CreateAlertDialog';
-import { newAlertOf, type AlertForm, type AlertSeverity, type AlertState } from '../../components/alerts/alert-form';
+import { Link } from 'react-router-dom';
+import type { AlertSeverity } from '../../../shared/alert-definition';
+import type { AlertState } from '../../components/alerts/AlertStatusBadge';
 
 type StateFilter = 'all' | AlertState;
 type SeverityFilter = 'all' | AlertSeverity;
@@ -35,19 +36,7 @@ export function AlertsPage() {
     enabled: !!currentProject,
   });
 
-  // Fetch available channels
-  const { data: channels } = trpc.alerts.listChannels.useQuery({}, {
-    enabled: !!currentProject,
-  });
-
   // Mutations
-  const createMutation = trpc.alerts.create.useMutation({
-    onSuccess: () => {
-      utils.alerts.list.invalidate();
-      utils.alerts.stats.invalidate();
-    },
-  });
-
   const deleteMutation = trpc.alerts.delete.useMutation({
     onSuccess: () => {
       utils.alerts.list.invalidate();
@@ -68,10 +57,6 @@ export function AlertsPage() {
       utils.alerts.stats.invalidate();
     },
   });
-
-  const handleCreate = async (form: AlertForm) => {
-    await createMutation.mutateAsync(newAlertOf(form));
-  };
 
   const handleDelete = async (alertId: string) => {
     await deleteMutation.mutateAsync({ id: alertId });
@@ -109,10 +94,12 @@ export function AlertsPage() {
             Monitor and manage your alert configurations
           </p>
         </div>
-        <CreateAlertDialog
-          channels={channels?.map((c) => ({ id: c.id, name: c.name, type: c.type })) || []}
-          onSubmit={handleCreate}
-        />
+        <Button asChild>
+          <Link to="/alerts/new">
+            <Bell className="h-4 w-4 mr-2" />
+            New alert
+          </Link>
+        </Button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -245,16 +232,12 @@ export function AlertsPage() {
                   : 'Create your first alert to start monitoring your application'}
               </p>
               {!search && stateFilter === 'all' && severityFilter === 'all' && (
-                <CreateAlertDialog
-                  channels={channels?.map((c) => ({ id: c.id, name: c.name, type: c.type })) || []}
-                  onSubmit={handleCreate}
-                  trigger={
-                    <Button>
-                      <Bell className="h-4 w-4 mr-2" />
-                      Create Your First Alert
-                    </Button>
-                  }
-                />
+                <Button asChild>
+                  <Link to="/alerts/new">
+                    <Bell className="h-4 w-4 mr-2" />
+                    Create Your First Alert
+                  </Link>
+                </Button>
               )}
             </div>
           </CardContent>
