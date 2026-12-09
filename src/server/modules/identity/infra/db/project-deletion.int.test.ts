@@ -15,14 +15,16 @@ afterAll(async () => {
 });
 
 describe('deleting a project', () => {
-  it('takes along every row that points to it, so a project that already received telemetry can be deleted', async () => {
+  it('takes along every row that points to it, so a project with error groups, alerts or dashboards can be deleted', async () => {
     const references = await sql<{ table: string; onDelete: string }[]>`
       SELECT c.conrelid::regclass::text AS table, c.confdeltype AS "onDelete"
       FROM pg_constraint c
       WHERE c.contype = 'f' AND c.confrelid = 'public.projects'::regclass
       ORDER BY 1`;
 
-    expect(references.map((r) => r.table)).toEqual(expect.arrayContaining(['spans', 'logs', 'metrics']));
+    // Spans, logs and metrics live in ClickHouse: the projects router erases them there before deleting the project.
+    expect(references.map((r) => r.table)).toEqual(expect.arrayContaining(['error_groups', 'api_keys']));
+    expect(references.map((r) => r.table)).not.toEqual(expect.arrayContaining(['spans']));
     const blocking = references.filter((r) => r.onDelete !== 'c').map((r) => r.table);
     expect(blocking).toEqual([]);
   });
