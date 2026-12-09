@@ -133,6 +133,21 @@ import { SearchLogs } from './modules/logs/application/usecases/search-logs.js';
 import { DrizzleLogDropRuleRepository } from './modules/logs/infra/db/drizzle-log-drop-rule-repository.js';
 import { DrizzleLogSearch } from './modules/logs/infra/db/drizzle-log-search.js';
 import { DrizzleLogStore } from './modules/logs/infra/db/drizzle-log-store.js';
+import type { AnyRouter } from '@trpc/server';
+import { AuthenticateMcpRequest } from './modules/mcp/application/usecases/authenticate-mcp-request.js';
+import { ApproveAuthorization, DenyAuthorization, ReviewAuthorizationRequest } from './modules/mcp/application/usecases/authorize-mcp-client.js';
+import { ExchangeAuthorizationCode, RefreshMcpTokens } from './modules/mcp/application/usecases/issue-mcp-tokens.js';
+import { ListMcpConnections, RevokeMcpConnection } from './modules/mcp/application/usecases/manage-mcp-connections.js';
+import { RegisterOAuthClient } from './modules/mcp/application/usecases/register-oauth-client.js';
+import {
+  DrizzleAuthorizationCodeRepository,
+  DrizzleMcpConnectionRepository,
+  DrizzleOAuthClientRepository,
+} from './modules/mcp/infra/db/drizzle-mcp-repositories.js';
+import { CryptoTokenSecrets } from './modules/mcp/infra/drivers/crypto/crypto-token-secrets.js';
+import { OPERATION_DESCRIPTIONS } from './modules/mcp/infra/drivers/mcp/operation-descriptions.js';
+import { PlatformOperations } from './modules/mcp/infra/drivers/mcp/platform-operations.js';
+import type { contextFor } from './modules/identity/infra/drivers/trpc/create-context.js';
 
 /** Password reset requests one client address may make in a window. */
 const PASSWORD_RESET_REQUESTS_PER_ADDRESS = 10;
@@ -355,3 +370,34 @@ export function createSupportCenter(database: Database, env: SupportCenterEnv & 
 }
 
 export type SupportCenter = ReturnType<typeof createSupportCenter>;
+
+/**
+ * MCP access: the OAuth server that lets a user connect an assistant, and the platform operations the assistant
+ * then runs as that user.
+ */
+export function createMcpAccess(database: Database, clock: SupportClock = new SystemSupportClock()) {
+  const clients = new DrizzleOAuthClientRepository(database);
+  const codes = new DrizzleAuthorizationCodeRepository(database);
+  const connections = new DrizzleMcpConnectionRepository(database);
+  const secrets = new CryptoTokenSecrets();
+  const ids = new RandomIdGenerator();
+  const users = new DrizzleUserRepository(database);
+  return {
+    registerOAuthClient: new RegisterOAuthClient(clients, secrets, ids, clock),
+    reviewAuthorizationRequest: new ReviewAuthorizationRequest(clients),
+    approveAuthorization: new ApproveAuthorization(clients, codes, secrets, clock),
+    denyAuthorization: new DenyAuthorization(clients),
+    exchangeAuthorizationCode: new ExchangeAuthorizationCode(clients, codes, connections, secrets, ids, clock),
+    refreshMcpTokens: new RefreshMcpTokens(clients, connections, secrets, clock),
+    authenticateMcpRequest: new AuthenticateMcpRequest(connections, secrets, clock),
+    listMcpConnections: new ListMcpConnections(connections),
+    revokeMcpConnection: new RevokeMcpConnection(connections),
+    /** The procedures of the app router as MCP tools, each run as the user of the connection, in the context the web app builds. */
+    platformOperations: (appRouter: AnyRouter, contextOf: typeof contextFor) =>
+      new PlatformOperations(appRouter, OPERATION_DESCRIPTIONS, async ({ req, res, userId, projectId }) =>
+        contextOf({ req, res, user: (await users.findById(userId)) ?? undefined, projectId }),
+      ),
+  };
+}
+
+export type McpAccess = ReturnType<typeof createMcpAccess>;

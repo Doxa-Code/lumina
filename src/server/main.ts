@@ -4,11 +4,13 @@ import cors from 'cors';
 import type { Server } from 'http';
 import { createExpressMiddleware } from '@trpc/server/adapters/express';
 import { isLeft } from '../shared/either.js';
-import { createAdapters, createContainer, createSupportCenter } from './container.js';
+import { createAdapters, createContainer, createMcpAccess, createSupportCenter } from './container.js';
 import { loadSupportCenterEnv } from './kernel/infra/drivers/env/support-center-env.js';
 import { loadEnv } from './kernel/infra/drivers/env/env.js';
 import { createAppRouter } from './router.js';
-import { createContext } from './modules/identity/infra/drivers/trpc/create-context.js';
+import { contextFor, createContext } from './modules/identity/infra/drivers/trpc/create-context.js';
+import { createOAuthHttpRouter } from './modules/mcp/infra/drivers/http/oauth-http-router.js';
+import { createMcpHttpRouter } from './modules/mcp/infra/drivers/http/mcp-http-router.js';
 import { authMiddleware } from './modules/identity/infra/drivers/http/auth-middleware.js';
 import { createTracesRouter } from '../infrastructure/otlp/http/traces.js';
 import { createDeploymentHttpRouter } from './modules/deployments/infra/drivers/http/deployment-http-router.js';
@@ -71,7 +73,8 @@ async function main() {
   }
   const supportCenter = createSupportCenter(db, { ...supportCenterEnv.value, appUrl: env.value.appUrl });
   const container = createContainer(createAdapters(db, env.value));
-  const appRouter = createAppRouter(container, supportCenter);
+  const mcpAccess = createMcpAccess(db);
+  const appRouter = createAppRouter(container, supportCenter, mcpAccess);
   const applyLogRetention = async () => {
     const applied = await container.applyLogRetention.execute();
     console.log(`[Logs] Retention deleted ${applied.deleted} log(s)`);
@@ -97,6 +100,15 @@ async function main() {
       createContext: ({ req, res }) => createContext({ req, res }),
     })
   );
+
+  // MCP: the OAuth server that connects an assistant, and the MCP server it then calls. Both announce APP_URL.
+  const { appUrl } = env.value;
+  if (appUrl) {
+    app.use(createOAuthHttpRouter({ appUrl, ...mcpAccess }));
+    app.use(createMcpHttpRouter({ appUrl, authenticateMcpRequest: mcpAccess.authenticateMcpRequest, operations: mcpAccess.platformOperations(appRouter, contextFor) }));
+  } else {
+    console.warn('[MCP] APP_URL is not set: the MCP server and its OAuth endpoints are off.');
+  }
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });
@@ -140,6 +152,7 @@ async function main() {
     console.log(`  - OTLP Traces: POST http://localhost:${PORT}/v1/traces`);
     console.log(`  - OTLP Logs: POST http://localhost:${PORT}/v1/logs`);
     console.log(`  - OTLP Metrics: POST http://localhost:${PORT}/v1/metrics`);
+    console.log(`  - MCP: POST http://localhost:${PORT}/mcp (OAuth)`);
 
     // Start background jobs for alerts, SLOs, and anomaly detection
     startScheduler({ checkAlerts, applyLogRetention });

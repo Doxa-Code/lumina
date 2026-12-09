@@ -143,7 +143,7 @@ describe('the catalog of descriptions', () => {
     vi.stubEnv('DATABASE_URL', process.env.DATABASE_URL || 'postgres://unused@localhost/unused');
     const { createAppRouter } = await import('../../../../../router.js');
     const unused = new Proxy({}, { get: (_target, _key, receiver: unknown) => receiver }) as never;
-    const offered = new PlatformOperations(createAppRouter(unused, unused), OPERATION_DESCRIPTIONS, async () => ({}) as Context).paths;
+    const offered = new PlatformOperations(createAppRouter(unused, unused, unused), OPERATION_DESCRIPTIONS, async () => ({}) as Context).paths;
 
     expect(offered.filter((path) => !OPERATION_DESCRIPTIONS[path])).toEqual([]);
     expect(Object.keys(OPERATION_DESCRIPTIONS).filter((path) => !offered.includes(path))).toEqual([]);
