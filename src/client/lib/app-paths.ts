@@ -4,6 +4,9 @@ export const LANDING_PATH = '/';
 /** The first screen of the app after signing in: the health of the services of the current project. */
 export const OVERVIEW_PATH = '/overview';
 
+/** The signed-in user's own profile and password. */
+export const ACCOUNT_PATH = '/account';
+
 /** The end users seen lately, and the timeline of one of them. */
 export const END_USERS_PATH = '/end-users';
 export const endUserPath = (identifier: string) => `${END_USERS_PATH}/${encodeURIComponent(identifier)}`;

@@ -24,6 +24,10 @@ interface AuthState {
   setAuth: (user: User, token: string, organizations: Organization[]) => void;
   setCurrentOrganization: (org: Organization) => void;
   setOrganizations: (orgs: Organization[]) => void;
+  /** Takes the profile the server answered after the user edited it. */
+  updateUser: (user: User) => void;
+  /** Keeps the session going with the token the server issued, e.g. after a password change ended the old one. */
+  renewToken: (token: string) => void;
   logout: () => void;
 }
 
@@ -48,6 +52,13 @@ export const useAuthStore = create<AuthState>()(
       },
       setOrganizations: (orgs) => {
         set({ organizations: orgs });
+      },
+      updateUser: (user) => {
+        set({ user });
+      },
+      renewToken: (token) => {
+        localStorage.setItem('token', token);
+        set({ token });
       },
       logout: () => {
         localStorage.removeItem('token');
