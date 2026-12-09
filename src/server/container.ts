@@ -38,7 +38,7 @@ import { DetectDeployments } from './modules/deployments/application/usecases/de
 import { ListDeployments } from './modules/deployments/application/usecases/list-deployments.js';
 import { ReportDeployment } from './modules/deployments/application/usecases/report-deployment.js';
 import { DrizzleDeploymentRepository } from './modules/deployments/infra/db/drizzle-deployment-repository.js';
-import { DrizzleDeploymentTelemetry } from './modules/deployments/infra/db/drizzle-deployment-telemetry.js';
+import { ClickHouseDeploymentTelemetry } from './modules/deployments/infra/db/clickhouse-deployment-telemetry.js';
 import type { FileStorage } from './kernel/application/usecases/file-storage.js';
 import { S3FileStorage } from './kernel/infra/drivers/storage/s3-file-storage.js';
 import { UnavailableFileStorage } from './kernel/infra/drivers/storage/unavailable-file-storage.js';
@@ -328,7 +328,7 @@ export function createSupportCenter(
     searchEverything: new SearchEverything(new DrizzleSearchIndex(database, () => clock.now())),
     reportDeployment: new ReportDeployment(deployments, ids, clock),
     detectDeployments: new DetectDeployments(deployments, ids),
-    listDeployments: new ListDeployments(deployments, new DrizzleDeploymentTelemetry(database)),
+    listDeployments: new ListDeployments(deployments, new ClickHouseDeploymentTelemetry(telemetry, database)),
     uploadSourceMap: new UploadSourceMap(sourceMaps, storage, ids, clock),
     listSourceMaps: new ListSourceMaps(sourceMaps),
     symbolicateStack: new SymbolicateStack(sourceMaps, storage, new SourceMapJsReader()),

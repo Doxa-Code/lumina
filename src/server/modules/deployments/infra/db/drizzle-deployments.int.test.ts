@@ -1,9 +1,10 @@
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { openTestTelemetryDatabase, spanRow, type TestTelemetryDatabase } from '../../../../kernel/infra/db/telemetry-test-database.js';
 import { Deployment } from '../../domain/deployment.js';
 import { DrizzleDeploymentRepository } from './drizzle-deployment-repository.js';
-import { DrizzleDeploymentTelemetry } from './drizzle-deployment-telemetry.js';
+import { ClickHouseDeploymentTelemetry } from './clickhouse-deployment-telemetry.js';
 
 /** Its own schema, copied from `public`, so it never writes there nor races other integration test files. */
 const TEST_SCHEMA = 'tracklime_test_deployments';
@@ -12,6 +13,7 @@ const DEPLOYED_AT = new Date('2026-12-08T10:00:00Z');
 const AFTER = new Date('2026-12-08T11:00:00Z');
 
 let sql: postgres.Sql;
+let telemetry: TestTelemetryDatabase;
 
 beforeAll(async () => {
   const databaseUrl = process.env.DATABASE_URL;
@@ -19,29 +21,30 @@ beforeAll(async () => {
   sql = postgres(databaseUrl as string, { max: 1, connection: { search_path: TEST_SCHEMA }, onnotice: () => {} });
   await sql.unsafe(`DROP SCHEMA IF EXISTS ${TEST_SCHEMA} CASCADE`);
   await sql.unsafe(`CREATE SCHEMA ${TEST_SCHEMA}`);
-  for (const table of ['deployments', 'spans', 'error_groups']) {
+  for (const table of ['deployments', 'error_groups']) {
     await sql.unsafe(`CREATE TABLE ${TEST_SCHEMA}.${table} (LIKE public.${table} INCLUDING ALL)`);
   }
+  telemetry = await openTestTelemetryDatabase('deployments');
 });
 
 afterAll(async () => {
+  await telemetry.drop();
   await sql.unsafe(`DROP SCHEMA IF EXISTS ${TEST_SCHEMA} CASCADE`);
   await sql.end();
 });
 
 beforeEach(async () => {
-  await sql.unsafe(`TRUNCATE TABLE ${TEST_SCHEMA}.deployments, ${TEST_SCHEMA}.spans, ${TEST_SCHEMA}.error_groups`);
+  await sql.unsafe(`TRUNCATE TABLE ${TEST_SCHEMA}.deployments, ${TEST_SCHEMA}.error_groups`);
+  await telemetry.truncate();
 });
 
 let spanCount = 0;
 async function rootSpan(serviceName: string, statusCode: string, start: Date, parentSpanId: string | null = null) {
   spanCount += 1;
   const id = spanCount.toString(16).padStart(16, '0');
-  await sql`
-    INSERT INTO spans (trace_id, span_id, parent_span_id, project_id, service_name, name, kind, status_code,
-      start_time, end_time, duration_ms, attributes, resource_attributes)
-    VALUES (${id.padStart(32, '0')}, ${id}, ${parentSpanId}, ${PROJECT}, ${serviceName}, 'GET /', 'SERVER', ${statusCode},
-      ${start.toISOString()}, ${start.toISOString()}, 1, '{}'::jsonb, '{}'::jsonb)`;
+  await telemetry.telemetry.insert('spans', [
+    spanRow({ projectId: PROJECT, traceId: id.padStart(32, '0'), spanId: id, parentSpanId, serviceName, statusCode, startTime: start }),
+  ]);
 }
 
 describe('DrizzleDeploymentRepository', () => {
@@ -67,7 +70,7 @@ describe('DrizzleDeploymentRepository', () => {
   });
 });
 
-describe('DrizzleDeploymentTelemetry', () => {
+describe('ClickHouseDeploymentTelemetry', () => {
   it('counts the requests and failed requests of the service in the window, by their root spans', async () => {
     await rootSpan('checkout', 'OK', DEPLOYED_AT);
     await rootSpan('checkout', 'ERROR', new Date('2026-12-08T10:30:00Z'));
@@ -75,7 +78,7 @@ describe('DrizzleDeploymentTelemetry', () => {
     await rootSpan('checkout', 'OK', AFTER);
     await rootSpan('search', 'ERROR', DEPLOYED_AT);
 
-    const counts = await new DrizzleDeploymentTelemetry(drizzle(sql)).requestCounts(PROJECT, 'checkout', DEPLOYED_AT, AFTER);
+    const counts = await new ClickHouseDeploymentTelemetry(telemetry.telemetry, drizzle(sql)).requestCounts(PROJECT, 'checkout', DEPLOYED_AT, AFTER);
     expect(counts).toEqual({ requests: 2, failedRequests: 1 });
   });
 
@@ -87,7 +90,7 @@ describe('DrizzleDeploymentTelemetry', () => {
     await group('Older', ['checkout'], new Date('2026-12-08T09:00:00Z'));
     await group('Other service', ['search'], new Date('2026-12-08T10:05:00Z'));
 
-    const found = await new DrizzleDeploymentTelemetry(drizzle(sql)).errorGroupsFirstSeen(PROJECT, 'checkout', DEPLOYED_AT, AFTER, 5);
+    const found = await new ClickHouseDeploymentTelemetry(telemetry.telemetry, drizzle(sql)).errorGroupsFirstSeen(PROJECT, 'checkout', DEPLOYED_AT, AFTER, 5);
     expect(found.map((errorGroup) => errorGroup.title)).toEqual(['Card declined']);
   });
 });
