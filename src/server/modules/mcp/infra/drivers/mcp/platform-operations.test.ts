@@ -181,6 +181,7 @@ describe('the queries of a project, run in a request that already has the projec
 describe('the catalog of descriptions', () => {
   it('describes every operation of the platform the MCP server offers, and nothing else', async () => {
     vi.stubEnv('DATABASE_URL', process.env.DATABASE_URL || 'postgres://unused@localhost/unused');
+    vi.stubEnv('CLICKHOUSE_URL', process.env.CLICKHOUSE_URL || 'http://unused.localhost:8123');
     const { createAppRouter } = await import('../../../../../router.js');
     const unused = new Proxy({}, { get: (_target, _key, receiver: unknown) => receiver }) as never;
     const offered = new PlatformOperations(createAppRouter(unused, unused, unused), OPERATION_DESCRIPTIONS, async () => ({}) as Context).paths;
