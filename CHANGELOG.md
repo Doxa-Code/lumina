@@ -2,6 +2,17 @@
 
 Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.3.2] - 2026-12-09
+
+### Corrigido
+
+- O tipo de cada span (`kind`) era gravado uma posição adiante do real: requisições recebidas apareciam como CLIENT, spans internos como SERVER, chamadas de saída como PRODUCER, e consumidores de fila como INTERNAL. O receptor OTLP lia o número como se começasse em 0 (INTERNAL), mas no OTLP o 0 é "não especificado" e o INTERNAL é 1. Filtros, alertas e widgets com `kind`, e as cores do flame graph, passam a ver o tipo certo.
+
+### Deploy
+
+- A migração `0013` corrige os spans já guardados no boot, antes de o servidor subir (cerca de 1,8 milhão de linhas em 09/12). Os spans gravados como INTERNAL ficam assim: entre eles estão os CONSUMER antigos, que não dá para separar dos que vieram sem tipo.
+- Spans recebidos pela versão anterior depois que a migração rodar (enquanto as duas versões convivem no deploy) ficam com o tipo deslocado.
+
 ## [1.3.1] - 2026-12-09
 
 ### Corrigido
