@@ -36,6 +36,7 @@ function model(answer: Awaited<ReturnType<LanguageModel['complete']>> = right('#
       asked.push([...messages]);
       return answer;
     },
+    converse: async () => expect.fail('not asked'),
   };
   return { languageModel, asked };
 }
@@ -69,7 +70,7 @@ describe('ExplainErrorGroup', () => {
 });
 
 describe('SummarizeTimeline and GetAssistantStatus', () => {
-  const off: LanguageModel = { available: false, complete: async () => left(new AssistantUnavailableError()) };
+  const off: LanguageModel = { available: false, complete: async () => left(new AssistantUnavailableError()), converse: async () => left(new AssistantUnavailableError()) };
 
   it('says the assistant is off when no model is configured', async () => {
     expect(new GetAssistantStatus(off).execute()).toEqual({ available: false });

@@ -46,6 +46,71 @@ describe('AzureLanguageModel', () => {
   });
 });
 
+describe('AzureLanguageModel.converse', () => {
+  async function azureAnswering(message: Record<string, unknown>) {
+    const bodies: Array<Record<string, unknown>> = [];
+    const azure = await serve((req, res) => {
+      let body = '';
+      req.on('data', (chunk) => (body += chunk));
+      req.on('end', () => {
+        bodies.push(JSON.parse(body) as Record<string, unknown>);
+        res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ choices: [{ message }] }));
+      });
+    });
+    return { model: new AzureLanguageModel({ endpoint: azure.url, apiKey: 'k', model: 'gpt-test' }), bodies, close: azure.close };
+  }
+
+  const TOOL = { name: 'errors_list', description: 'The error groups.', parameters: { type: 'object', properties: {} } };
+
+  it('offers the tools as functions and answers the tool calls of the model', async () => {
+    const azure = await azureAnswering({ content: null, tool_calls: [{ id: 'c1', type: 'function', function: { name: 'errors_list', arguments: '{"status":"active"}' } }] });
+
+    const turn = await azure.model.converse([{ role: 'user', content: 'Errors?' }], [TOOL]);
+    azure.close();
+
+    expect(turn).toEqual({ ok: true, value: { text: '', toolCalls: [{ id: 'c1', name: 'errors_list', arguments: '{"status":"active"}' }] } });
+    expect(azure.bodies[0]).toMatchObject({
+      model: 'gpt-test',
+      tool_choice: 'auto',
+      tools: [{ type: 'function', function: { name: 'errors_list', description: 'The error groups.', parameters: { type: 'object', properties: {} } } }],
+    });
+  });
+
+  it('sends the earlier tool calls and their results in the wire format, and answers the text', async () => {
+    const azure = await azureAnswering({ content: ' Two errors grew. ' });
+
+    const turn = await azure.model.converse(
+      [
+        { role: 'user', content: 'Errors?' },
+        { role: 'assistant', content: '', toolCalls: [{ id: 'c1', name: 'errors_list', arguments: '{}' }] },
+        { role: 'tool', toolCallId: 'c1', content: '[]' },
+      ],
+      [TOOL],
+      'none',
+    );
+    azure.close();
+
+    expect(turn).toEqual({ ok: true, value: { text: 'Two errors grew.', toolCalls: [] } });
+    expect(azure.bodies[0]).toMatchObject({
+      tool_choice: 'none',
+      messages: [
+        { role: 'user', content: 'Errors?' },
+        { role: 'assistant', content: null, tool_calls: [{ id: 'c1', type: 'function', function: { name: 'errors_list', arguments: '{}' } }] },
+        { role: 'tool', tool_call_id: 'c1', content: '[]' },
+      ],
+    });
+  });
+
+  it('sends no tools when there are none, and fails on an answer without text or tool calls', async () => {
+    const azure = await azureAnswering({ content: '' });
+
+    expect(await azure.model.converse([{ role: 'user', content: 'Hi' }], [])).toMatchObject({ ok: false, error: { code: 'ASSISTANT_FAILED', params: { reason: 'empty answer' } } });
+    azure.close();
+    expect(azure.bodies[0]).not.toHaveProperty('tools');
+    expect(azure.bodies[0]).not.toHaveProperty('tool_choice');
+  });
+});
+
 describe('assistant router', () => {
   const sources: AssistantSources = {
     errorGroup: async () => expect.fail('not asked'),
