@@ -64,6 +64,13 @@
       "when": 1796780405363,
       "tag": "0008_alert_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796780715351,
+      "tag": "0009_support_center_tables",
+      "breakpoints": true
     }
   ]
 }
