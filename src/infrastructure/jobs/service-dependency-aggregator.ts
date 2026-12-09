@@ -1,6 +1,6 @@
 import { eq, and, sql } from 'drizzle-orm';
 import { db } from '../database/connection.js';
-import { serviceDependencies, spans } from '../database/schema/index.js';
+import { projects, serviceDependencies } from '../database/schema/index.js';
 
 interface DependencyStats {
   sourceService: string;
@@ -16,21 +16,16 @@ export async function aggregateServiceDependencies(): Promise<void> {
   console.log('[ServiceDependencyAggregator] Starting service dependency aggregation...');
 
   try {
-    // Get all projects with trace data
-    const projects = await db
-      .select({
-        projectId: spans.projectId,
-      })
-      .from(spans)
-      .groupBy(spans.projectId);
+    // Every project: grouping the spans by project to find them read the whole table every 10 minutes.
+    const projectIds = await db.select({ projectId: projects.id }).from(projects);
 
     console.log(
-      `[ServiceDependencyAggregator] Analyzing dependencies for ${projects.length} projects`
+      `[ServiceDependencyAggregator] Analyzing dependencies for ${projectIds.length} projects`
     );
 
     let totalDependencies = 0;
 
-    for (const { projectId } of projects) {
+    for (const { projectId } of projectIds) {
       try {
         const dependencies = await aggregateDependenciesForProject(projectId);
         totalDependencies += dependencies.length;
