@@ -45,10 +45,11 @@ describe('syncing error groups', () => {
     const { groups, sync } = setup([occurrence('2026-12-08T10:00:00Z', 'timeout'), occurrence('2026-12-08T11:00:00Z', 'timeout')]);
 
     await sync.execute(PROJECT);
-    await sync.execute(PROJECT);
+    const again = await sync.execute(PROJECT);
 
     const [group] = await groups.allOf(PROJECT);
     expect(group?.eventCount).toBe(2);
+    expect(again).toEqual({ ok: true, value: { synced: 0 } });
   });
 
   it('keeps the status and assignee people set', async () => {

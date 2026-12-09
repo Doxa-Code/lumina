@@ -7,7 +7,13 @@ import type { ErrorGroupRepository } from './error-group-repository.js';
 import type { ErrorOccurrences } from './error-occurrences.js';
 import type { IdGenerator } from './id-generator.js';
 
-/** Brings the error groups of a project up to date with its error occurrences: opens new ones, recounts the others. */
+const eventsOf = (group: ErrorGroup) =>
+  JSON.stringify([group.eventCount, group.firstSeenAt.getTime(), group.lastSeenAt.getTime(), group.services]);
+
+/**
+ * Brings the error groups of a project up to date with its error occurrences: opens new ones, recounts the others.
+ * Answers how many groups it opened or changed, and stores only those.
+ */
 export class SyncErrorGroups {
   constructor(
     private readonly groups: ErrorGroupRepository,
@@ -38,10 +44,14 @@ export class SyncErrorGroups {
       occurrencesOf.set(group, [...(occurrencesOf.get(group) ?? []), ...ofFingerprint]);
     }
 
-    for (const [group, ofGroup] of occurrencesOf) group.record(tallyOf(ofGroup));
-    const recounted = [...occurrencesOf.keys()].filter((group) => !opened.includes(group));
+    const recounted: ErrorGroup[] = [];
+    for (const [group, ofGroup] of occurrencesOf) {
+      const before = eventsOf(group);
+      group.record(tallyOf(ofGroup));
+      if (!opened.includes(group) && eventsOf(group) !== before) recounted.push(group);
+    }
     await this.groups.add(opened);
     await this.groups.recordEvents(recounted);
-    return right({ synced: occurrencesOf.size });
+    return right({ synced: opened.length + recounted.length });
   }
 }
