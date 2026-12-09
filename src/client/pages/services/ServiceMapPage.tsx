@@ -4,6 +4,7 @@ import { Activity, ArrowLeft, RefreshCw, Clock } from 'lucide-react';
 import { ServiceMap, ServiceNode } from '../../components/visualizations/ServiceMap';
 import { Button } from '../../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
+import { Notice } from '../../components/ui/notice';
 import { trpc } from '../../lib/trpc';
 import { useProjectStore } from '../../stores/projectStore';
 import { formatDuration } from '../../lib/utils';
@@ -211,9 +212,9 @@ export function ServiceMapPage() {
       ) : (
         <>
         {dependenciesQuery.isError && (
-          <p role="alert" className="text-sm text-red-500">
+          <Notice tone="error">
             Showing the services without their connections. {errorMessageOf(dependenciesQuery.error)}
-          </p>
+          </Notice>
         )}
         <ServiceMap
           nodes={nodes}
