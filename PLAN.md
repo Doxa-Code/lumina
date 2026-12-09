@@ -747,7 +747,10 @@ Fica para depois:
 - [x] `JWT_SECRET` de production com entrega `process` (o JWT é assinado dentro do processo), trocada pelo MCP sem recriar a variável
 - [x] Cofre ressincronizado com o Dokploy depois da troca para `tracklime.io`: `APP_URL=https://tracklime.io` e o remetente novo em production; chave e remetente do Resend atualizados também em development (Resend respondeu 200 pelo gateway)
 - [x] Binding do `RESEND_API_KEY` no host `api.resend.com`, injeção `replace`, em development e production (feito pelo MCP); conferido com uma chamada ao Resend pelo gateway (200) e com a simulação: outro host continua negado
-- [ ] Push da imagem com o Passron; token de serviço de production (dá para criar pelo MCP) e `PASSRON_TOKEN` no Dokploy; depois de conferir o health e um e-mail de reset, tirar os outros segredos do env do Dokploy
+- [x] Produção roda dentro do `passron gateway` (2026-12-09): token de serviço `dokploy-production` criado pelo MCP e `PASSRON_TOKEN` no Dokploy; sessão `workload` ativa; migração e servidor conectam no Postgres pelo binding; e-mail de redefinição de senha saiu pelo Resend via gateway (200)
+- [x] `DATABASE_URL`, `JWT_SECRET` e `RESEND_API_KEY` saíram do env do Dokploy; lá ficaram `PORT`, `JWT_EXPIRES_IN`, `NODE_ENV`, `RESEND_FROM_EMAIL`, `APP_URL` e `PASSRON_TOKEN`
+- [x] Remetente dos e-mails: `Fernando da Tracklime<no-reply@tracklime.io>` (Passron nos dois ambientes e Dokploy)
+- Rollback: tirar o `PASSRON_TOKEN` não basta mais, porque os segredos saíram do Dokploy. É preciso devolvê-los ao env do Dokploy (o workspace não permite revelar segredos: liberar a revelação ou gerar valores novos)
 
 ### Correção: cards de seção em Settings (2026-12-08)
 
