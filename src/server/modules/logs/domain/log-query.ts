@@ -74,10 +74,12 @@ export class LogQuery {
   private constructor(
     readonly text: string,
     readonly clauses: readonly LogQueryClause[],
+    /** The text each clause was written as, in the same order. */
+    readonly sources: readonly string[],
   ) {}
 
   static empty(): LogQuery {
-    return new LogQuery('', []);
+    return new LogQuery('', [], []);
   }
 
   /** A field named on its own, as the fields panel asks for its values. */
@@ -92,6 +94,7 @@ export class LogQuery {
     if (text.length > LOG_QUERY_MAX_LENGTH) return left(new InvalidLogQueryError('too-long', text));
 
     const clauses: LogQueryClause[] = [];
+    const sources: string[] = [];
     let position = 0;
     while (position < text.length) {
       if (/\s/.test(text[position])) {
@@ -101,10 +104,11 @@ export class LogQuery {
       const read = readClause(text, position);
       if ('fail' in read) return left(read.fail);
       clauses.push(read.clause);
+      sources.push(text.slice(position, read.end));
       if (clauses.length > LOG_QUERY_MAX_CLAUSES) return left(new InvalidLogQueryError('too-many-clauses', text));
       position = read.end;
     }
-    return right(new LogQuery(text, clauses));
+    return right(new LogQuery(text, clauses, sources));
   }
 }
 

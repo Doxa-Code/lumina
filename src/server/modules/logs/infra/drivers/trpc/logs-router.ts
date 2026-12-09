@@ -3,6 +3,7 @@ import { right } from '../../../../../../shared/either.js';
 import { LOG_DROP_RULE_KINDS } from '../../../../../../shared/log-drop-rules.js';
 import { unwrap } from '../../../../../kernel/infra/drivers/trpc/to-transport-error.js';
 import { projectProcedure, router } from '../../../../../kernel/infra/drivers/trpc/trpc.js';
+import type { DraftLogAlert } from '../../../application/usecases/draft-log-alert.js';
 import type { GetLogHistogram } from '../../../application/usecases/get-log-histogram.js';
 import type { ListFieldValues } from '../../../application/usecases/list-field-values.js';
 import type { ListLogFields } from '../../../application/usecases/list-log-fields.js';
@@ -17,6 +18,7 @@ export interface LogsUseCases {
   listLogDropRules: ListLogDropRules;
   addLogDropRule: AddLogDropRule;
   removeLogDropRule: RemoveLogDropRule;
+  draftLogAlert: DraftLogAlert;
 }
 
 /** Most logs one page of a search shows. */
@@ -51,6 +53,10 @@ export function createLogsModuleRouter(useCases: LogsUseCases) {
     fields: projectProcedure
       .input(z.object({ from: z.coerce.date().optional(), to: z.coerce.date().optional() }))
       .query(({ ctx, input }) => unwrap(() => useCases.listLogFields.execute({ projectId: ctx.project.id, ...input }))),
+
+    alertFilters: projectProcedure
+      .input(z.object({ query: z.string().max(2000).default('') }))
+      .query(({ input }) => unwrap(async () => useCases.draftLogAlert.execute(input))),
 
     dropRules: projectProcedure.query(({ ctx }) =>
       unwrap(async () => right(await useCases.listLogDropRules.execute({ projectId: ctx.project.id }))),

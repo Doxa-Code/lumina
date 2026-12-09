@@ -7,6 +7,7 @@ import type { LogRecord } from '../../domain/log-record.js';
 import type { LogSearchPeriod } from '../../domain/log-search-period.js';
 import type { FieldValue, LogCursor, LogFieldCount, LogView } from '../dto/log-search-dto.js';
 import { ApplyLogRetention } from './apply-log-retention.js';
+import { DraftLogAlert } from './draft-log-alert.js';
 import { GetLogHistogram } from './get-log-histogram.js';
 import { IngestLogs } from './ingest-logs.js';
 import { ListFieldValues } from './list-field-values.js';
@@ -251,5 +252,17 @@ describe('ApplyLogRetention', () => {
     const store = new FakeLogStore();
     expect(await new ApplyLogRetention(store, clock).execute()).toEqual({ deleted: 7 });
     expect(store.expiredAt).toEqual(NOW);
+  });
+});
+
+describe('DraftLogAlert', () => {
+  it('translates the search into alert filters', () => {
+    const draft = new DraftLogAlert().execute({ query: 'service:checkout /x/' });
+    expect(draft.ok && draft.value).toEqual({ filters: [{ field: 'serviceName', operator: '=', value: 'checkout' }], untranslated: ['/x/'] });
+  });
+
+  it('refuses an invalid search', () => {
+    const draft = new DraftLogAlert().execute({ query: '"open' });
+    expect(!draft.ok && draft.error.code).toBe('LOG_QUERY_INVALID');
   });
 });

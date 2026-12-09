@@ -66,6 +66,7 @@ import type { ServiceCalls } from './modules/tracing/application/usecases/servic
 import type { SpanLogs } from './modules/tracing/application/usecases/span-logs.js';
 import { DrizzleTracingTelemetry } from './modules/tracing/infra/db/drizzle-tracing-telemetry.js';
 import { ApplyLogRetention } from './modules/logs/application/usecases/apply-log-retention.js';
+import { DraftLogAlert } from './modules/logs/application/usecases/draft-log-alert.js';
 import { GetLogHistogram } from './modules/logs/application/usecases/get-log-histogram.js';
 import { IngestLogs } from './modules/logs/application/usecases/ingest-logs.js';
 import { ListFieldValues } from './modules/logs/application/usecases/list-field-values.js';
@@ -194,6 +195,7 @@ export function createContainer(adapters: Adapters) {
     listLogDropRules: new ListLogDropRules(adapters.logDropRules),
     addLogDropRule: new AddLogDropRule(adapters.logDropRules, adapters.ids, adapters.clock),
     removeLogDropRule: new RemoveLogDropRule(adapters.logDropRules),
+    draftLogAlert: new DraftLogAlert(),
     ingestLogs: new IngestLogs(adapters.logDropRules, adapters.logStore),
     applyLogRetention: new ApplyLogRetention(adapters.logStore, adapters.clock),
   };

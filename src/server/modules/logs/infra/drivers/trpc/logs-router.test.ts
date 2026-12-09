@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { right } from '../../../../../../shared/either.js';
 import { callProcedure } from '../../../../../kernel/infra/drivers/trpc/procedure-caller.js';
 import { router } from '../../../../../kernel/infra/drivers/trpc/trpc.js';
+import { DraftLogAlert } from '../../../application/usecases/draft-log-alert.js';
 import { GetLogHistogram } from '../../../application/usecases/get-log-histogram.js';
 import { ListFieldValues } from '../../../application/usecases/list-field-values.js';
 import { ListLogFields } from '../../../application/usecases/list-log-fields.js';
@@ -31,6 +32,7 @@ function setup() {
       listLogDropRules: new ListLogDropRules(rules),
       addLogDropRule: new AddLogDropRule(rules, { next: () => 'r1' }, clock),
       removeLogDropRule: new RemoveLogDropRule(rules),
+      draftLogAlert: new DraftLogAlert(),
     }),
   });
 }
