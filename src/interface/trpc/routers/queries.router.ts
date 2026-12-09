@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { router, protectedProcedure } from '../../../server/kernel/infra/drivers/trpc/trpc';
+import { router, projectProcedure } from '../../../server/kernel/infra/drivers/trpc/trpc';
 import { db } from '../../../infrastructure/database/connection';
 import { savedQueries } from '../../../infrastructure/database/schema/query';
 import { spans, logs, metrics } from '../../../infrastructure/database/schema/telemetry';
@@ -45,11 +45,11 @@ function parseTimeRange(range: string): Date {
 }
 
 export const queriesRouter = router({
-  execute: protectedProcedure
+  execute: projectProcedure
     .input(queryConfigSchema)
     .mutation(async ({ input, ctx }) => {
       const startTime = parseTimeRange(input.timeRange);
-      const projectId = ctx.project!.id;
+      const projectId = ctx.project.id;
 
       // Execute query based on data source
       if (input.dataSource === 'traces') {
@@ -61,7 +61,7 @@ export const queriesRouter = router({
       }
     }),
 
-  save: protectedProcedure
+  save: projectProcedure
     .input(
       z.object({
         name: z.string().min(1).max(255),
@@ -74,7 +74,7 @@ export const queriesRouter = router({
 
       await db.insert(savedQueries).values({
         id,
-        projectId: ctx.project!.id,
+        projectId: ctx.project.id,
         createdBy: ctx.user!.id,
         name: input.name,
         description: input.description || null,
@@ -88,11 +88,11 @@ export const queriesRouter = router({
       return { id };
     }),
 
-  list: protectedProcedure.query(async ({ ctx }) => {
+  list: projectProcedure.query(async ({ ctx }) => {
     const queries = await db
       .select()
       .from(savedQueries)
-      .where(eq(savedQueries.projectId, ctx.project!.id))
+      .where(eq(savedQueries.projectId, ctx.project.id))
       .orderBy(desc(savedQueries.createdAt))
       .limit(50);
 
@@ -110,7 +110,7 @@ export const queriesRouter = router({
     }));
   }),
 
-  get: protectedProcedure
+  get: projectProcedure
     .input(z.object({ queryId: z.string().uuid() }))
     .query(async ({ input, ctx }) => {
       const [query] = await db
@@ -119,7 +119,7 @@ export const queriesRouter = router({
         .where(
           and(
             eq(savedQueries.id, input.queryId),
-            eq(savedQueries.projectId, ctx.project!.id)
+            eq(savedQueries.projectId, ctx.project.id)
           )
         )
         .limit(1);
@@ -140,7 +140,7 @@ export const queriesRouter = router({
       };
     }),
 
-  delete: protectedProcedure
+  delete: projectProcedure
     .input(z.object({ queryId: z.string().uuid() }))
     .mutation(async ({ input, ctx }) => {
       await db
@@ -148,7 +148,7 @@ export const queriesRouter = router({
         .where(
           and(
             eq(savedQueries.id, input.queryId),
-            eq(savedQueries.projectId, ctx.project!.id)
+            eq(savedQueries.projectId, ctx.project.id)
           )
         );
 
