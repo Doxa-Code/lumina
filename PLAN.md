@@ -1133,4 +1133,4 @@ Visto no dashboard da Matilde: `kind = SERVER` trazia spans de use case e as req
 - [x] Migração `0013` devolve os spans guardados ao tipo real (SERVER→INTERNAL, CLIENT→SERVER, PRODUCER→CLIENT, CONSUMER→PRODUCER). Conferida num Postgres local descartável com uma linha de cada número OTLP
 - [ ] INTERNAL guardado fica INTERNAL: mistura os CONSUMER antigos (5 caía no padrão) com os sem tipo. Some com a retenção de 30 dias
 - [ ] Spans gravados pela versão antiga depois da migração, durante a troca de containers do deploy, ficam deslocados
-- [ ] Não publicado: falta commit, release e deploy
+- [x] Publicado na v1.3.2; o deploy da produção sai do push da `master`, conferir o `kind` agrupado num widget depois que subir
