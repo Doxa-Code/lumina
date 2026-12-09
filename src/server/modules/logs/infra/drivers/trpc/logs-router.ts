@@ -37,10 +37,13 @@ export function createLogsModuleRouter(useCases: LogsUseCases) {
       .input(
         searchSchema.extend({
           limit: z.number().int().min(1).max(MAX_PAGE).default(50),
-          before: z.object({ timestamp: z.coerce.date(), id: z.string().uuid() }).optional(),
+          // `cursor` is the name tRPC infinite queries give the page to start from.
+          cursor: z.object({ timestamp: z.coerce.date(), id: z.string().uuid() }).nullish(),
         }),
       )
-      .query(({ ctx, input }) => unwrap(() => useCases.searchLogs.execute({ projectId: ctx.project.id, ...input }))),
+      .query(({ ctx, input: { cursor, ...input } }) =>
+        unwrap(() => useCases.searchLogs.execute({ projectId: ctx.project.id, ...input, before: cursor ?? undefined })),
+      ),
 
     histogram: projectProcedure
       .input(searchSchema)
