@@ -5,6 +5,7 @@ import { spans, apiKeys, projects, errorGroups } from '../../database/schema/ind
 import { verifyApiKey, extractApiKeyFromHeader } from '../../../server/modules/identity/infra/drivers/auth/index.js';
 import { eq, and, sql } from 'drizzle-orm';
 import { createHash } from 'crypto';
+import { spanKindOfOtlp } from '../../../server/modules/tracing/domain/span-kind.js';
 
 interface OTLPAttribute {
   key: string;
@@ -34,7 +35,7 @@ interface OTLPSpan {
   spanId: string;
   parentSpanId?: string;
   name: string;
-  kind: number;
+  kind?: number;
   startTimeUnixNano: string;
   endTimeUnixNano: string;
   attributes?: OTLPAttribute[];
@@ -116,11 +117,6 @@ function getStatusCode(code?: number): string {
   if (code === 1) return 'OK';
   if (code === 2) return 'ERROR';
   return 'UNSET';
-}
-
-function getSpanKind(kind: number): string {
-  const kinds = ['INTERNAL', 'SERVER', 'CLIENT', 'PRODUCER', 'CONSUMER'];
-  return kinds[kind] || 'INTERNAL';
 }
 
 function generateErrorFingerprint(serviceName: string, errorType: string, errorMessage: string): string {
@@ -265,7 +261,7 @@ export function createTracesRouter(options: TracesRouterOptions = {}): Router {
               serviceNamespace,
               serviceVersion,
               name: span.name,
-              kind: getSpanKind(span.kind),
+              kind: spanKindOfOtlp(span.kind),
               statusCode: getStatusCode(span.status?.code),
               statusMessage: span.status?.message,
               startTime,

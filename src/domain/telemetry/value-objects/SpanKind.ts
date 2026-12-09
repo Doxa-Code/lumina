@@ -1,4 +1,5 @@
 import { ValueObject } from '../../../server/kernel/domain/value-object.js';
+import { spanKindOfOtlp } from '../../../server/modules/tracing/domain/span-kind.js';
 
 export enum SpanKindEnum {
   INTERNAL = 'INTERNAL',
@@ -22,16 +23,8 @@ export class SpanKind extends ValueObject<SpanKindProps> {
   }
 
   static create(value: string | number): SpanKind {
-    if (typeof value === 'number') {
-      const kinds: SpanKindEnum[] = [
-        SpanKindEnum.INTERNAL,
-        SpanKindEnum.SERVER,
-        SpanKindEnum.CLIENT,
-        SpanKindEnum.PRODUCER,
-        SpanKindEnum.CONSUMER,
-      ];
-      return new SpanKind({ value: kinds[value] || SpanKindEnum.INTERNAL });
-    }
+    // A number is an OTLP kind, which starts at 1 (INTERNAL).
+    if (typeof value === 'number') return new SpanKind({ value: SpanKindEnum[spanKindOfOtlp(value)] });
 
     const upperValue = value.toUpperCase();
     if (!Object.values(SpanKindEnum).includes(upperValue as SpanKindEnum)) {
