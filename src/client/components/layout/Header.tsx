@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { ChevronDown, Search, Plus, LogOut, Check, Building2, UserRound } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
+import { Notice } from '../ui/notice';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,19 +43,6 @@ export function Header() {
   const [createOrgError, setCreateOrgError] = useState('');
 
   const utils = trpc.useUtils();
-
-  // Cmd+K keyboard shortcut handler
-  const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-      e.preventDefault();
-      navigate('/queries');
-    }
-  }, [navigate]);
-
-  useEffect(() => {
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [handleKeyDown]);
 
   const createProjectMutation = trpc.projects.create.useMutation({
     onSuccess: (newProject) => {
@@ -133,15 +121,16 @@ export function Header() {
   };
 
   return (
-    <header className="flex h-14 items-center justify-between border-b bg-card px-4">
-      <div className="flex items-center gap-4">
+    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b-2 bg-card px-4">
+      <div className="flex min-w-0 items-center gap-2 overflow-hidden">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" className="gap-2">
-              <span className="text-xs font-medium text-muted-foreground">
+            <Button variant="ghost" size="sm" className="shrink-0 gap-2" aria-label={`Organization: ${currentOrganization?.name ?? 'none selected'}`}>
+              <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+              <span className="hidden max-w-48 truncate text-xs text-muted-foreground sm:inline">
                 {currentOrganization?.name || 'Select Organization'}
               </span>
-              <ChevronDown className="h-4 w-4" />
+              <ChevronDown className="hidden h-4 w-4 shrink-0 text-muted-foreground sm:block" aria-hidden />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-56">
@@ -172,12 +161,13 @@ export function Header() {
 
         {currentProject && (
           <>
-            <span className="text-muted-foreground">/</span>
+            <span className="hidden text-lg text-border sm:inline" aria-hidden>/</span>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="gap-2">
-                  <span className="text-sm">{currentProject.name}</span>
-                  <ChevronDown className="h-4 w-4" />
+                <Button variant="outline" size="sm" className="min-w-0 gap-2" aria-label={`Project: ${currentProject.name}`}>
+                  <span className="hidden h-2 w-2 shrink-0 bg-primary sm:block" aria-hidden />
+                  <span className="max-w-24 truncate text-sm sm:max-w-56">{currentProject.name}</span>
+                  <ChevronDown className="h-4 w-4 shrink-0" aria-hidden />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-56">
@@ -209,22 +199,23 @@ export function Header() {
         )}
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex shrink-0 items-center gap-3">
         <button
           type="button"
           onClick={openSearch}
-          className="relative flex h-10 w-64 items-center border-2 border-input bg-background pl-9 pr-16 text-left font-mono text-sm text-muted-foreground hover:border-primary"
+          aria-label="Search Tracklime"
+          className="relative flex h-10 w-10 items-center justify-center whitespace-nowrap border-2 border-input bg-background text-sm text-muted-foreground transition-colors hover:border-primary hover:text-foreground md:w-72 md:justify-start md:pl-9 md:pr-14 md:text-left"
         >
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" />
-          Search Tracklime
-          <kbd className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
-            <span className="text-xs">Cmd</span>K
+          <Search className="h-4 w-4 md:absolute md:left-3 md:top-1/2 md:-translate-y-1/2" aria-hidden />
+          <span className="hidden min-w-0 truncate md:block">Search Tracklime</span>
+          <kbd className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 select-none items-center border border-border bg-muted px-1.5 py-0.5 text-xs text-muted-foreground md:inline-flex">
+            ⌘K
           </kbd>
         </button>
         <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
 
-        <Button size="sm" className="gap-2" onClick={() => navigate('/queries')}>
-          <Plus className="h-4 w-4" />
+        <Button size="sm" className="hidden gap-2 sm:inline-flex" onClick={() => navigate('/queries')}>
+          <Plus className="h-4 w-4" aria-hidden />
           New query
         </Button>
 
@@ -263,11 +254,7 @@ export function Header() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
-            {createProjectError && (
-              <div className="text-sm text-red-500 bg-red-500/10 p-3 rounded-md">
-                {createProjectError}
-              </div>
-            )}
+            {createProjectError && <Notice tone="error">{createProjectError}</Notice>}
             <div className="space-y-2">
               <Label htmlFor="project-name">Project Name</Label>
               <Input
@@ -301,11 +288,7 @@ export function Header() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
-            {createOrgError && (
-              <div className="text-sm text-red-500 bg-red-500/10 p-3 rounded-md">
-                {createOrgError}
-              </div>
-            )}
+            {createOrgError && <Notice tone="error">{createOrgError}</Notice>}
             <div className="space-y-2">
               <Label htmlFor="org-name">Organization Name</Label>
               <Input

@@ -5,28 +5,28 @@
 @layer base {
   /* Brutalist dark theme - raw, bold, unapologetic */
   :root {
-    /* Pure dark backgrounds - no subtle gradients */
-    --background: 0 0% 4%;
+    /* App black: #131415 */
+    --background: 210 5% 7.84%;
     --foreground: 0 0% 98%;
 
     /* Card - slightly visible against background */
-    --card: 0 0% 8%;
+    --card: 210 5% 11%;
     --card-foreground: 0 0% 98%;
 
     /* Popover */
-    --popover: 0 0% 6%;
+    --popover: 210 5% 10%;
     --popover-foreground: 0 0% 98%;
 
     /* Brutalist primary - electric/neon accent */
-    --primary: 150 100% 50%;
-    --primary-foreground: 0 0% 0%;
+    --primary: 83 78.5% 58%;
+    --primary-foreground: 210 5% 7.84%;
 
     /* Secondary - stark contrast */
     --secondary: 0 0% 15%;
     --secondary-foreground: 0 0% 98%;
 
     /* Muted */
-    --muted: 0 0% 12%;
+    --muted: 0 0% 14%;
     --muted-foreground: 0 0% 60%;
 
     /* Accent - visible but not overpowering */
@@ -39,22 +39,22 @@
 
     /* Success - electric green */
     --success: 150 100% 50%;
-    --success-foreground: 0 0% 0%;
+    --success-foreground: 210 5% 7.84%;
 
     /* Warning - stark yellow */
     --warning: 50 100% 50%;
-    --warning-foreground: 0 0% 0%;
+    --warning-foreground: 210 5% 7.84%;
 
     /* Border - thick, visible */
     --border: 0 0% 25%;
     --input: 0 0% 20%;
-    --ring: 150 100% 50%;
+    --ring: 83 78.5% 58%;
 
     /* Brutalist = no radius */
     --radius: 0;
 
     /* Sidebar */
-    --sidebar: 0 0% 3%;
+    --sidebar: 210 5% 7.84%;
     --sidebar-foreground: 0 0% 98%;
     --sidebar-border: 0 0% 20%;
   }
@@ -66,18 +66,17 @@
   }
 
   body {
-    @apply bg-background text-foreground antialiased;
-    font-family: 'Space Mono', 'JetBrains Mono', monospace;
+    @apply bg-background text-foreground antialiased font-sans;
     letter-spacing: -0.01em;
   }
 
-  code, pre {
-    font-family: 'Space Mono', 'JetBrains Mono', monospace;
+  /* Poppins is the platform's typeface; only code and machine data stay monospaced. */
+  code, pre, kbd, samp {
+    @apply font-mono;
   }
 
   /* Brutalist typography - bold headings */
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Space Grotesk', 'Inter', sans-serif;
     font-weight: 700;
     letter-spacing: -0.02em;
     text-transform: uppercase;
@@ -93,6 +92,18 @@
   *:focus-visible {
     outline: 3px solid hsl(var(--primary));
     outline-offset: 2px;
+  }
+}
+
+/* Who asked the system for less motion gets no pulses, spins or slides. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
