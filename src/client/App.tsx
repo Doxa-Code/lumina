@@ -28,12 +28,17 @@ import { ChannelsPage } from './pages/alerts/ChannelsPage';
 import { DashboardsPage } from './pages/dashboards/DashboardsPage';
 import { DashboardViewPage } from './pages/dashboards/DashboardViewPage';
 import { DashboardEditPage } from './pages/dashboards/DashboardEditPage';
-import { InstrumentationExamplesPage } from './pages/docs/InstrumentationExamplesPage';
+import { InstrumentationPage } from './pages/docs/instrumentation-page';
 import { EndUsersPage } from './pages/support/end-users-page';
 import { EndUserPage } from './pages/support/end-user-page';
 import { BrowserSessionPage } from './pages/support/browser-session-page';
 import { DeploymentsPage } from './pages/deployments/deployments-page';
 import { BrowserSdkPage } from './pages/docs/browser-sdk-page';
+import { DocsLayout } from './pages/docs/docs-layout';
+import { FeaturesPage } from './pages/docs/features-page';
+import { FeatureDocPage } from './pages/docs/feature-doc-page';
+import { QueriesPage } from './pages/docs/queries-page';
+import { McpPage } from './pages/docs/mcp-page';
 import { UptimePage } from './pages/uptime/uptime-page';
 import { StatusPageSettingsPage } from './pages/status-pages/status-page-settings-page';
 import { PublicStatusPage } from './pages/status-pages/public-status-page';
@@ -48,12 +53,19 @@ import { useAuthStore } from './stores/authStore';
 import { useProjectStore } from './stores/projectStore';
 import {
   ACCOUNT_PATH,
+  API_KEYS_PATH,
   CONNECTED_APPS_PATH,
   BROWSER_SDK_PATH,
   DEPLOYMENTS_PATH,
+  DOCS_PATH,
   END_USERS_PATH,
   ERROR_GROUP_PATH,
+  FEATURE_DOC_PATH,
+  FEATURE_DOCS_PATH,
   HELPDESK_SETTINGS_PATH,
+  INSTRUMENTATION_DOCS_PATH,
+  QUERIES_DOCS_PATH,
+  MCP_DOCS_PATH,
   LANDING_PATH,
   OVERVIEW_PATH,
   PUBLIC_STATUS_PATH,
@@ -108,6 +120,15 @@ export function App() {
             <Route path={LANDING_PATH} element={<LandingPage />} />
             <Route path={PUBLIC_STATUS_PATH} element={<PublicStatusPage />} />
             <Route path={OAUTH_AUTHORIZE_PATH} element={<OAuthConsentPage />} />
+            <Route element={<DocsLayout />}>
+              <Route path={DOCS_PATH} element={<Navigate to={FEATURE_DOCS_PATH} replace />} />
+              <Route path={FEATURE_DOCS_PATH} element={<FeaturesPage />} />
+              <Route path={FEATURE_DOC_PATH} element={<FeatureDocPage />} />
+              <Route path={INSTRUMENTATION_DOCS_PATH} element={<InstrumentationPage />} />
+              <Route path={QUERIES_DOCS_PATH} element={<QueriesPage />} />
+              <Route path={MCP_DOCS_PATH} element={<McpPage />} />
+              <Route path={BROWSER_SDK_PATH} element={<BrowserSdkPage />} />
+            </Route>
             <Route
               path="/login"
               element={
@@ -151,16 +172,14 @@ export function App() {
               <Route path="/dashboards/:id" element={<DashboardViewPage />} />
               <Route path="/dashboards/:id/edit" element={<DashboardEditPage />} />
               <Route path="/settings" element={<SettingsPage />} />
-              <Route path="/settings/api-keys" element={<ApiKeysPage />} />
+              <Route path={API_KEYS_PATH} element={<ApiKeysPage />} />
               <Route path="/settings/team" element={<TeamMembersPage />} />
               <Route path="/settings/retention" element={<DataRetentionPage />} />
               <Route path="/settings/security" element={<SecurityPage />} />
-              <Route path="/docs/instrumentation" element={<InstrumentationExamplesPage />} />
               <Route path={END_USERS_PATH} element={<EndUsersPage />} />
               <Route path={`${END_USERS_PATH}/:identifier`} element={<EndUserPage />} />
               <Route path="/sessions/:sessionId" element={<BrowserSessionPage />} />
               <Route path={DEPLOYMENTS_PATH} element={<DeploymentsPage />} />
-              <Route path={BROWSER_SDK_PATH} element={<BrowserSdkPage />} />
               <Route path={UPTIME_PATH} element={<UptimePage />} />
               <Route path={STATUS_PAGE_SETTINGS_PATH} element={<StatusPageSettingsPage />} />
               <Route path={RUNBOOKS_PATH} element={<RunbooksPage />} />

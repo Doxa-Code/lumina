@@ -1,30 +1,28 @@
-import React, { useState } from 'react';
-import {
-  Code2,
-  Terminal,
-  Server,
-  Globe,
-  Boxes,
-  ChevronDown,
-  ChevronRight,
-  ExternalLink,
-  Zap,
-  Database,
-  Cloud
-} from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
-import { CodeBlock } from '../../components/ui/code-block';
-import { cn } from '../../lib/utils';
+import type { DocsLocale } from './docs-locale';
+import { INSTRUMENTATION_EXAMPLES_PT, INSTRUMENTATION_LANGUAGES_PT, INSTRUMENTATION_SUMMARY_PT } from './instrumentation-examples-pt';
 
-interface ExampleSection {
+/** What the instrumentation page teaches, in one sentence. */
+export const INSTRUMENTATION_SUMMARY =
+  'Send traces, metrics and logs from any service with OpenTelemetry. Create an API key, point the exporter at Tracklime and copy the setup of your language.';
+
+/** Where each OpenTelemetry signal is sent, over OTLP/HTTP, with the API key in the Authorization header. */
+export const OTLP_SIGNALS = [
+  { name: 'Traces', path: '/v1/traces' },
+  { name: 'Metrics', path: '/v1/metrics' },
+  { name: 'Logs', path: '/v1/logs' },
+] as const;
+
+/** One language, and the ways shown to instrument a service written in it. */
+export interface InstrumentationLanguage {
   id: string;
   title: string;
-  icon: React.ElementType;
+  /** What the examples cover, in a few words. */
   description: string;
-  examples: Example[];
+  examples: InstrumentationExample[];
 }
 
-interface Example {
+/** A complete, copyable setup, with the lines that matter highlighted. */
+export interface InstrumentationExample {
   id: string;
   title: string;
   language: string;
@@ -34,12 +32,11 @@ interface Example {
   tips?: string[];
 }
 
-const INSTRUMENTATION_EXAMPLES: ExampleSection[] = [
+export const INSTRUMENTATION_LANGUAGES: InstrumentationLanguage[] = [
   {
     id: 'node',
     title: 'Node.js / TypeScript',
-    icon: Server,
-    description: 'Full OpenTelemetry instrumentation for Node.js applications',
+    description: 'Node SDK, Express, custom spans',
     examples: [
       {
         id: 'node-basic',
@@ -206,8 +203,7 @@ async function processOrder(orderId: string, items: Item[]) {
   {
     id: 'python',
     title: 'Python',
-    icon: Code2,
-    description: 'OpenTelemetry instrumentation for Python applications',
+    description: 'Flask, FastAPI, Django',
     examples: [
       {
         id: 'python-basic',
@@ -368,8 +364,7 @@ application = get_wsgi_application()`,
   {
     id: 'go',
     title: 'Go',
-    icon: Boxes,
-    description: 'OpenTelemetry instrumentation for Go applications',
+    description: 'net/http, gRPC',
     examples: [
       {
         id: 'go-basic',
@@ -560,8 +555,7 @@ func main() {
   {
     id: 'java',
     title: 'Java / Kotlin',
-    icon: Zap,
-    description: 'OpenTelemetry instrumentation for JVM applications',
+    description: 'Java agent, Spring Boot',
     examples: [
       {
         id: 'java-agent',
@@ -673,8 +667,7 @@ public class OrderService {
   {
     id: 'rust',
     title: 'Rust',
-    icon: Terminal,
-    description: 'OpenTelemetry instrumentation for Rust applications',
+    description: 'tracing crate',
     examples: [
       {
         id: 'rust-basic',
@@ -762,8 +755,7 @@ async fn fetch_user_data(user_id: &str) {
   {
     id: 'browser',
     title: 'Browser / Frontend',
-    icon: Globe,
-    description: 'OpenTelemetry instrumentation for web applications',
+    description: 'Web SDK, React',
     examples: [
       {
         id: 'browser-basic',
@@ -899,8 +891,7 @@ function UserProfile({ userId }: { userId: string }) {
   {
     id: 'dotnet',
     title: '.NET / C#',
-    icon: Database,
-    description: 'OpenTelemetry instrumentation for .NET applications',
+    description: 'ASP.NET Core, custom spans',
     examples: [
       {
         id: 'dotnet-basic',
@@ -1019,8 +1010,7 @@ public class OrderService
   {
     id: 'php',
     title: 'PHP',
-    icon: Cloud,
-    description: 'OpenTelemetry instrumentation for PHP applications',
+    description: 'Laravel',
     examples: [
       {
         id: 'php-basic',
@@ -1115,8 +1105,7 @@ class OrderController extends Controller
   {
     id: 'ruby',
     title: 'Ruby',
-    icon: Terminal,
-    description: 'OpenTelemetry instrumentation for Ruby applications',
+    description: 'Rails',
     examples: [
       {
         id: 'ruby-rails',
@@ -1193,166 +1182,30 @@ end`,
   },
 ];
 
-export function InstrumentationExamplesPage() {
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['node']));
-  const [selectedExample, setSelectedExample] = useState<string>('node-basic');
+/** What the instrumentation page teaches, in one sentence, in the language it is read in. */
+export const instrumentationSummary = (locale: DocsLocale) => (locale === 'pt' ? INSTRUMENTATION_SUMMARY_PT : INSTRUMENTATION_SUMMARY);
 
-  const toggleSection = (sectionId: string) => {
-    setExpandedSections((prev) => {
-      const next = new Set(prev);
-      if (next.has(sectionId)) {
-        next.delete(sectionId);
-      } else {
-        next.add(sectionId);
-      }
-      return next;
-    });
+function localizedLanguage(language: InstrumentationLanguage): InstrumentationLanguage {
+  return {
+    ...language,
+    ...INSTRUMENTATION_LANGUAGES_PT[language.id],
+    examples: language.examples.map((example) => ({ ...example, ...INSTRUMENTATION_EXAMPLES_PT[example.id] })),
   };
+}
 
-  const currentExample = INSTRUMENTATION_EXAMPLES
-    .flatMap((s) => s.examples)
-    .find((e) => e.id === selectedExample);
+const INSTRUMENTATION_LANGUAGES_IN_PT = INSTRUMENTATION_LANGUAGES.map(localizedLanguage);
 
-  const currentSection = INSTRUMENTATION_EXAMPLES.find((s) =>
-    s.examples.some((e) => e.id === selectedExample)
-  );
+/** The languages and their examples, described in the language the docs are read in; the code stays the same. */
+export const instrumentationLanguages = (locale: DocsLocale) => (locale === 'pt' ? INSTRUMENTATION_LANGUAGES_IN_PT : INSTRUMENTATION_LANGUAGES);
 
-  return (
-    <div className="flex h-full">
-      {/* Sidebar */}
-      <div className="w-72 border-r border-border overflow-y-auto bg-muted/30">
-        <div className="p-4 border-b border-border">
-          <h1 className="text-lg font-semibold">Instrumentation</h1>
-          <p className="text-sm text-muted-foreground">
-            OpenTelemetry examples for all languages
-          </p>
-        </div>
-
-        <nav className="p-2">
-          {INSTRUMENTATION_EXAMPLES.map((section) => {
-            const Icon = section.icon;
-            const isExpanded = expandedSections.has(section.id);
-            const isActive = currentSection?.id === section.id;
-
-            return (
-              <div key={section.id} className="mb-1">
-                <button
-                  onClick={() => toggleSection(section.id)}
-                  className={cn(
-                    'w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
-                    isActive
-                      ? 'bg-primary/10 text-primary'
-                      : 'hover:bg-muted text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  <Icon className="h-4 w-4 flex-shrink-0" />
-                  <span className="flex-1 text-left">{section.title}</span>
-                  {isExpanded ? (
-                    <ChevronDown className="h-4 w-4" />
-                  ) : (
-                    <ChevronRight className="h-4 w-4" />
-                  )}
-                </button>
-
-                {isExpanded && (
-                  <div className="ml-6 mt-1 space-y-1">
-                    {section.examples.map((example) => (
-                      <button
-                        key={example.id}
-                        onClick={() => setSelectedExample(example.id)}
-                        className={cn(
-                          'w-full text-left px-3 py-1.5 rounded text-sm transition-colors',
-                          selectedExample === example.id
-                            ? 'bg-primary text-primary-foreground'
-                            : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-                        )}
-                      >
-                        {example.title}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </nav>
-      </div>
-
-      {/* Main content */}
-      <div className="flex-1 overflow-y-auto">
-        {currentExample && currentSection && (
-          <div className="max-w-4xl mx-auto p-6 space-y-6">
-            {/* Header */}
-            <div>
-              <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-                {React.createElement(currentSection.icon, { className: 'h-4 w-4' })}
-                <span>{currentSection.title}</span>
-              </div>
-              <h1 className="text-2xl font-bold">{currentExample.title}</h1>
-              <p className="text-muted-foreground mt-1">{currentExample.description}</p>
-            </div>
-
-            {/* Code block */}
-            <CodeBlock
-              code={currentExample.code}
-              language={currentExample.language}
-              title={currentExample.title}
-              highlightLines={currentExample.highlightLines}
-            />
-
-            {/* Tips */}
-            {currentExample.tips && currentExample.tips.length > 0 && (
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <Zap className="h-4 w-4 text-yellow-500" />
-                    Tips
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <ul className="space-y-2">
-                    {currentExample.tips.map((tip, index) => (
-                      <li key={index} className="flex items-start gap-2 text-sm">
-                        <span className="text-muted-foreground">•</span>
-                        <span>{tip}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Related docs */}
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base">Related Resources</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex flex-wrap gap-2">
-                  <a
-                    href="https://opentelemetry.io/docs/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-muted rounded-lg text-sm hover:bg-muted/80 transition-colors"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" />
-                    OpenTelemetry Docs
-                  </a>
-                  <a
-                    href="https://opentelemetry.io/ecosystem/registry/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-muted rounded-lg text-sm hover:bg-muted/80 transition-colors"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" />
-                    Instrumentation Registry
-                  </a>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        )}
-      </div>
-    </div>
-  );
+/** The language and example the address names; the first of each where it names none, or one that does not exist. */
+export function instrumentationExampleOf(
+  languageId: string,
+  exampleId: string | null,
+  locale: DocsLocale = 'en',
+): { language: InstrumentationLanguage; example: InstrumentationExample } {
+  const languages = instrumentationLanguages(locale);
+  const language = languages.find((candidate) => candidate.id === languageId) ?? languages[0];
+  const example = language.examples.find((candidate) => candidate.id === exampleId) ?? language.examples[0];
+  return { language, example };
 }

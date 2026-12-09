@@ -72,7 +72,6 @@ export const LEGACY = {
     'client/pages/dashboards/DashboardEditPage.tsx',
     'client/pages/dashboards/DashboardViewPage.tsx',
     'client/pages/dashboards/DashboardsPage.tsx',
-    'client/pages/docs/InstrumentationExamplesPage.tsx',
     'client/pages/logs/LogsPage.tsx',
     'client/pages/metrics/MetricsPage.tsx',
     'client/pages/queries/QueryBuilderPage.tsx',
