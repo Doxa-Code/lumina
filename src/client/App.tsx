@@ -41,10 +41,14 @@ import { RunbooksPage } from './pages/runbooks/runbooks-page';
 import { ErrorGroupPage } from './pages/support/error-group-page';
 import { HelpdeskSettingsPage } from './pages/settings/helpdesk-settings-page';
 import { AccountPage } from './pages/account/account-page';
+import { OAuthConsentPage } from './pages/oauth/oauth-consent-page';
+import { ConnectedAppsPage } from './pages/settings/connected-apps-page';
+import { OAUTH_AUTHORIZE_PATH } from '../shared/mcp-paths';
 import { useAuthStore } from './stores/authStore';
 import { useProjectStore } from './stores/projectStore';
 import {
   ACCOUNT_PATH,
+  CONNECTED_APPS_PATH,
   BROWSER_SDK_PATH,
   DEPLOYMENTS_PATH,
   END_USERS_PATH,
@@ -103,6 +107,7 @@ export function App() {
             {/* Open to everyone: a signed-in user sees it too, with a way back to the app. */}
             <Route path={LANDING_PATH} element={<LandingPage />} />
             <Route path={PUBLIC_STATUS_PATH} element={<PublicStatusPage />} />
+            <Route path={OAUTH_AUTHORIZE_PATH} element={<OAuthConsentPage />} />
             <Route
               path="/login"
               element={
@@ -161,6 +166,7 @@ export function App() {
               <Route path={RUNBOOKS_PATH} element={<RunbooksPage />} />
               <Route path={ERROR_GROUP_PATH} element={<ErrorGroupPage />} />
               <Route path={HELPDESK_SETTINGS_PATH} element={<HelpdeskSettingsPage />} />
+              <Route path={CONNECTED_APPS_PATH} element={<ConnectedAppsPage />} />
               <Route path={ACCOUNT_PATH} element={<AccountPage />} />
             </Route>
           </Routes>

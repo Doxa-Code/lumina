@@ -35,3 +35,6 @@ export const errorGroupPath = (errorGroupId: string) => `/error-groups/${errorGr
 
 /** The project's help desk webhook and the API a help desk reads an end user from. */
 export const HELPDESK_SETTINGS_PATH = '/settings/helpdesk';
+
+/** The assistants and IDEs the user connected over MCP. */
+export const CONNECTED_APPS_PATH = '/settings/connected-apps';

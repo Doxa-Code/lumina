@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PASSWORD_RESET_REQUEST_PATH } from '../../../shared/password-reset-link';
 import { AuthShell } from '../../components/layout/auth-shell';
 import { Button } from '../../components/ui/button';
@@ -9,6 +9,7 @@ import { Notice } from '../../components/ui/notice';
 import { TextLink } from '../../components/ui/text-link';
 import { trpc } from '../../lib/trpc';
 import { OVERVIEW_PATH } from '../../lib/app-paths';
+import { safeNextPath } from '../../lib/oauth-authorization';
 import { useAuthStore } from '../../stores/authStore';
 
 export function LoginPage() {
@@ -16,12 +17,14 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const navigate = useNavigate();
+  const [query] = useSearchParams();
   const { setAuth } = useAuthStore();
 
   const loginMutation = trpc.auth.login.useMutation({
     onSuccess: (data) => {
       setAuth(data.user, data.token, data.organizations);
-      navigate(OVERVIEW_PATH);
+      // Back to where signing in was asked for, such as the consent screen of an MCP app.
+      navigate(safeNextPath(query.get('next')) ?? OVERVIEW_PATH);
     },
     onError: (err) => {
       setError(err.message);

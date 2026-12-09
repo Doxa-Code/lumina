@@ -5,7 +5,8 @@ import { type Request, type Response, Router } from 'express';
 import type { McpPrincipal } from '../../../application/dto/mcp-dto.js';
 import type { AuthenticateMcpRequest } from '../../../application/usecases/authenticate-mcp-request.js';
 import type { OperationTransport, PlatformOperations } from '../mcp/platform-operations.js';
-import { MCP_PATH, protectedResourceMetadataUrl } from './oauth-http-router.js';
+import { MCP_PATH } from '../../../../../../shared/mcp-paths.js';
+import { protectedResourceMetadataUrl } from './oauth-http-router.js';
 
 const SERVER_INFO = { name: 'tracklime', title: 'Tracklime', version: '1.0.0' };
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Settings, Key, Users, Bell, Shield, Database, Trash2, Save, AlertTriangle, LifeBuoy } from 'lucide-react';
+import { Settings, Key, Users, Bell, Shield, Database, Trash2, Save, AlertTriangle, LifeBuoy, PlugZap } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from '../../components/ui/dialog';
 import { trpc } from '../../lib/trpc';
-import { HELPDESK_SETTINGS_PATH, OVERVIEW_PATH } from '../../lib/app-paths';
+import { CONNECTED_APPS_PATH, HELPDESK_SETTINGS_PATH, OVERVIEW_PATH } from '../../lib/app-paths';
 import { useProjectStore } from '../../stores/projectStore';
 import { useAuthStore } from '../../stores/authStore';
 import { projectAfterDeletion } from '../../lib/project-after-deletion';
@@ -52,6 +52,13 @@ const settingsSections = [
     description: 'Send error groups to your help desk as tickets',
     icon: LifeBuoy,
     href: HELPDESK_SETTINGS_PATH,
+  },
+  {
+    id: 'connected-apps',
+    name: 'Connected apps',
+    description: 'Connect Claude or your IDE to Tracklime through MCP',
+    icon: PlugZap,
+    href: CONNECTED_APPS_PATH,
   },
   {
     id: 'retention',

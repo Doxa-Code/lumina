@@ -7,10 +7,8 @@ import type { ExchangeAuthorizationCode, RefreshMcpTokens } from '../../../appli
 import type { RegisterOAuthClient } from '../../../application/usecases/register-oauth-client.js';
 import { MCP_SCOPES } from '../../../domain/mcp-scopes.js';
 import { CLIENT_AUTHENTICATIONS } from '../../../domain/oauth-client.js';
+import { MCP_PATH, OAUTH_AUTHORIZE_PATH } from '../../../../../../shared/mcp-paths.js';
 
-/** The consent screen of the client app: the authorization endpoint is a page, where the user signs in and answers. */
-export const OAUTH_AUTHORIZE_PATH = '/oauth/authorize';
-export const MCP_PATH = '/mcp';
 const GRANT_TYPES = ['authorization_code', 'refresh_token'];
 
 export interface OAuthHttpUseCases {
