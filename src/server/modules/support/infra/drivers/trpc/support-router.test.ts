@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { callProcedure } from '../../../../../kernel/infra/drivers/trpc/procedure-caller.js';
 import { router } from '../../../../../kernel/infra/drivers/trpc/trpc.js';
+import { GetErrorGroupBrief } from '../../../application/usecases/get-error-group-brief.js';
 import { GetTimeline } from '../../../application/usecases/get-timeline.js';
 import { ListEndUsers } from '../../../application/usecases/list-end-users.js';
 import { SearchEverything } from '../../../application/usecases/search-everything.js';
@@ -33,6 +34,7 @@ function setup() {
       getTimeline: new GetTimeline(telemetry, clock),
       listEndUsers: new ListEndUsers(telemetry, clock),
       searchEverything: new SearchEverything(index),
+      getErrorGroupBrief: new GetErrorGroupBrief({ find: async () => null, latestErrorSpan: async () => null }),
     }),
   });
 }
@@ -69,5 +71,14 @@ describe('support.search', () => {
     const answer = await callProcedure(setup(), 'support.search', { term: 'B'.repeat(32) });
 
     expect(answer.data).toMatchObject({ kind: 'trace-id', hits: [{ type: 'trace', id: 'b'.repeat(32) }] });
+  });
+});
+
+describe('support.errorGroup', () => {
+  it('answers 404 for an error group the project does not have', async () => {
+    const answer = await callProcedure(setup(), 'support.errorGroup', { errorGroupId: '6f1d2c3b-0000-4000-8000-0000000000e1' });
+
+    expect(answer.status).toBe(404);
+    expect(answer.appError).toMatchObject({ code: 'ERROR_GROUPS_NOT_FOUND' });
   });
 });

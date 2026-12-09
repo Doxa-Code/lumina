@@ -2,7 +2,9 @@ import { Clock, Tag } from 'lucide-react';
 import { BarSparkline } from '../../components/ui/bar-sparkline';
 import { Checkbox } from '../../components/ui/checkbox';
 import type { RouterOutputs } from '../../lib/trpc';
+import { Link } from 'react-router-dom';
 import { timeAgo } from '../../lib/utils';
+import { errorGroupPath } from '../../lib/app-paths';
 import { AssigneeMenu } from './assignee-menu';
 
 type ErrorGroup = RouterOutputs['errors']['list']['items'][number];
@@ -26,7 +28,9 @@ export function ErrorGroupRow({ group, selected, onToggle, assignees, onAssign }
 
       <div className="min-w-0">
         <p className="truncate font-semibold" title={group.title}>
-          {group.title}
+          <Link to={errorGroupPath(group.id)} className="hover:underline">
+            {group.title}
+          </Link>
         </p>
         <p className="mt-1 truncate font-mono text-sm text-muted-foreground">{group.services.join(', ')}</p>
         <div className="mt-2 flex flex-wrap items-center gap-2 font-mono text-xs text-muted-foreground">

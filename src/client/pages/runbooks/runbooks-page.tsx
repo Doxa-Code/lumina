@@ -13,7 +13,7 @@ import { Notice } from '../../components/ui/notice';
 import { FormField } from '../../components/ui/form-field';
 import { ConfirmDialog } from '../../components/ui/confirm-dialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog';
-import { RunbookBody } from '../../components/runbooks/runbook-body';
+import { Markdown } from '../../components/ui/markdown';
 
 type Runbook = RouterOutputs['runbooks']['list'][number];
 
@@ -71,7 +71,7 @@ export function RunbooksPage() {
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
-                {open === runbook.id && <RunbookBody body={runbook.body} />}
+                {open === runbook.id && <Markdown text={runbook.body} />}
               </li>
             ))}
           </ul>

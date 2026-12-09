@@ -66,6 +66,22 @@ import { DrizzleStatusIncidentRepository, DrizzleStatusPageRepository } from './
 import { UptimeStatusComponents } from './modules/status-pages/infra/drivers/uptime/uptime-status-components.js';
 import { DeleteRunbook, ListRunbooks, PinRunbook, RunbooksForErrorGroup, SaveRunbook } from './modules/runbooks/application/usecases/manage-runbooks.js';
 import { DrizzleRunbookErrorGroups, DrizzleRunbookRepository } from './modules/runbooks/infra/db/drizzle-runbook-repositories.js';
+import { GetErrorGroupBrief } from './modules/support/application/usecases/get-error-group-brief.js';
+import { DrizzleErrorGroupBriefs } from './modules/support/infra/db/drizzle-error-group-briefs.js';
+import {
+  GetHelpdeskIntegration,
+  LinkHelpdeskTicket,
+  ListHelpdeskTickets,
+  SaveHelpdeskIntegration,
+  SendErrorGroupToHelpdesk,
+} from './modules/helpdesk/application/usecases/manage-helpdesk.js';
+import { DrizzleHelpdeskIntegrationRepository, DrizzleHelpdeskTicketRepository } from './modules/helpdesk/infra/db/drizzle-helpdesk-repositories.js';
+import { RandomSigningSecrets } from './modules/helpdesk/infra/drivers/secrets/random-signing-secrets.js';
+import { SupportHelpdeskErrorGroups } from './modules/helpdesk/infra/drivers/support/support-helpdesk-error-groups.js';
+import { SignedHelpdeskWebhook } from './modules/helpdesk/infra/drivers/webhook/signed-helpdesk-webhook.js';
+import { ExplainErrorGroup, GetAssistantStatus, SummarizeTimeline } from './modules/assistant/application/usecases/ask-assistant.js';
+import { AzureLanguageModel, UnavailableLanguageModel } from './modules/assistant/infra/drivers/language-model/azure-language-model.js';
+import { ModuleAssistantSources } from './modules/assistant/infra/drivers/support/module-assistant-sources.js';
 import { AssignErrorGroups } from './modules/errors/application/usecases/assign-error-groups.js';
 import { ChangeErrorGroupsStatus } from './modules/errors/application/usecases/change-error-groups-status.js';
 import type { ErrorFingerprints } from './modules/errors/application/usecases/error-fingerprints.js';
@@ -250,7 +266,8 @@ export type Container = ReturnType<typeof createContainer>;
  * The support center (end users, browser sessions, deployments, uptime, status pages, runbooks, help desk and
  * the assistant): its own adapters, picked from the support center environment.
  */
-export function createSupportCenter(database: Database, env: SupportCenterEnv, clock: SupportClock = new SystemSupportClock()) {
+/** `appUrl` makes the links back to Tracklime in what the help desk receives. */
+export function createSupportCenter(database: Database, env: SupportCenterEnv & { appUrl?: string | null }, clock: SupportClock = new SystemSupportClock()) {
   const telemetry = new DrizzleSupportTelemetry(database);
   const storage: FileStorage = env.storage ? new S3FileStorage(env.storage) : new UnavailableFileStorage();
   const sourceMaps = new DrizzleSourceMapRepository(database);
@@ -264,10 +281,19 @@ export function createSupportCenter(database: Database, env: SupportCenterEnv, c
   const runbooks = new DrizzleRunbookRepository(database);
   const runbookErrorGroups = new DrizzleRunbookErrorGroups(database);
   const ids = new RandomIdGenerator();
+  const getTimeline = new GetTimeline(telemetry, clock);
+  const getErrorGroupBrief = new GetErrorGroupBrief(new DrizzleErrorGroupBriefs(database));
+  const runbooksForErrorGroup = new RunbooksForErrorGroup(runbooks, runbookErrorGroups);
+  const helpdeskIntegrations = new DrizzleHelpdeskIntegrationRepository(database);
+  const helpdeskTickets = new DrizzleHelpdeskTicketRepository(database);
+  const helpdeskErrorGroups = new SupportHelpdeskErrorGroups(getErrorGroupBrief);
+  const languageModel = env.languageModel ? new AzureLanguageModel(env.languageModel) : new UnavailableLanguageModel();
+  const assistantSources = new ModuleAssistantSources(getErrorGroupBrief, runbooksForErrorGroup, getTimeline);
   const deployments = new DrizzleDeploymentRepository(database);
   return {
     apiKeyCredentials: new DrizzleApiKeyCredentials(database),
-    getTimeline: new GetTimeline(telemetry, clock),
+    getTimeline,
+    getErrorGroupBrief,
     listEndUsers: new ListEndUsers(telemetry, clock),
     searchEverything: new SearchEverything(new DrizzleSearchIndex(database, () => clock.now())),
     reportDeployment: new ReportDeployment(deployments, ids, clock),
@@ -303,8 +329,24 @@ export function createSupportCenter(database: Database, env: SupportCenterEnv, c
     saveRunbook: new SaveRunbook(runbooks, ids, clock),
     deleteRunbook: new DeleteRunbook(runbooks),
     listRunbooks: new ListRunbooks(runbooks),
-    runbooksForErrorGroup: new RunbooksForErrorGroup(runbooks, runbookErrorGroups),
+    runbooksForErrorGroup,
     pinRunbook: new PinRunbook(runbooks, runbookErrorGroups),
+    getHelpdeskIntegration: new GetHelpdeskIntegration(helpdeskIntegrations),
+    saveHelpdeskIntegration: new SaveHelpdeskIntegration(helpdeskIntegrations, new RandomSigningSecrets(), clock),
+    listHelpdeskTickets: new ListHelpdeskTickets(helpdeskTickets),
+    linkHelpdeskTicket: new LinkHelpdeskTicket(helpdeskTickets, helpdeskErrorGroups, ids, clock),
+    sendErrorGroupToHelpdesk: new SendErrorGroupToHelpdesk(
+      helpdeskIntegrations,
+      helpdeskTickets,
+      helpdeskErrorGroups,
+      new SignedHelpdeskWebhook(),
+      ids,
+      clock,
+      env.appUrl ?? null,
+    ),
+    getAssistantStatus: new GetAssistantStatus(languageModel),
+    explainErrorGroup: new ExplainErrorGroup(assistantSources, languageModel),
+    summarizeTimeline: new SummarizeTimeline(assistantSources, languageModel),
   };
 }
 

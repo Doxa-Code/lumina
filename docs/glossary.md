@@ -67,6 +67,7 @@ Vocabulário do negócio do Tracklime. Cada conceito tem **um** termo em inglês
 | filtro por atributo | attribute filter | `chave=valor` que mantém só spans ou logs com esse atributo (ou atributo de recurso). Número e booleano também casam com o valor tipado (`status=500` acha o número 500). |
 | busca global | global search | Caixa única (⌘K) que leva um trace id, um span id, um e-mail ou um texto ao que ele nomeia: trace, usuário final, grupo de erros, serviço, requisição ou log. |
 | termo de busca | search term | O que se digita na busca global: de 2 a 200 caracteres. Classificado como trace id (32 hex), span id (16 hex), e-mail ou texto. |
+| resumo do grupo de erros | error group brief | O grupo de erros com a ocorrência mais recente: o span de erro mais novo dos seus serviços com a mesma mensagem (ou o mesmo começo dela, até o primeiro número), com usuário final, sessão, release e pilha. Base da página do grupo de erros, do help desk e do assistente. |
 
 ## Deploys (`src/server/modules/deployments`)
 
@@ -117,6 +118,25 @@ Vocabulário do negócio do Tracklime. Cada conceito tem **um** termo em inglês
 | runbook | runbook | Passos em Markdown para tratar um tipo de erro: o que olhar, quem chamar, como resolver. |
 | regra do runbook | runbook rule | Texto do erro (contido no tipo ou no título do grupo de erros, sem diferenciar maiúsculas; 3 a 200 caracteres) e/ou serviço. Um runbook sem regra só aparece onde for fixado. |
 | fixar runbook | pin a runbook | Ligar à mão um runbook a um grupo de erros. Os fixados aparecem antes dos que casam pela regra. |
+
+## Help desk (`src/server/modules/helpdesk`)
+
+| Português | English | Significado |
+|---|---|---|
+| integração de help desk | helpdesk integration | O webhook do help desk do projeto (https; http só em localhost), com a chave de assinatura e se está ligado. Uma por projeto. |
+| chave de assinatura | signing secret | Segredo gerado pelo Tracklime (`whsec_...`). Cada requisição leva `X-Tracklime-Signature: sha256=<HMAC-SHA256 do corpo>`. Uma chave nova invalida a anterior na hora. |
+| enviar ao help desk | send to help desk | POST do grupo de erros (com a ocorrência mais recente, a nota e os links de volta) ao webhook. Qualquer 2xx aceita; `ticketUrl` (ou `url`) na resposta vira o link do ticket. |
+| ticket | helpdesk ticket | Ticket do help desk ligado a um grupo de erros: `opened` (enviado pelo Tracklime) ou `linked` (link colado à mão). |
+| API de contexto | context API | `GET /v1/end-users/:identifier/context` com uma chave `read`: a timeline do usuário final (7 dias por padrão, até 31), para o help desk mostrar ao lado do ticket. |
+
+## Assistente (`src/server/modules/assistant`)
+
+| Português | English | Significado |
+|---|---|---|
+| assistente | assistant | Modelo de linguagem (Azure AI, API v1 de chat completions) que explica um grupo de erros ou resume uma timeline. Desligado (e escondido nas telas) sem `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY` e `AZURE_OPENAI_MODEL`. |
+| explicar grupo de erros | explain error group | O que aconteceu, a causa provável e os próximos passos, a partir dos fatos do grupo, da pilha e dos runbooks. |
+| resumir timeline | summarize timeline | O que o usuário final (ou a sessão) fez, o que deu errado e o que dizer a ele, no período da tela. |
+| telemetria como dado | telemetry as data | A telemetria vai ao modelo entre `<telemetry>`, como dado: texto vindo dos usuários da aplicação nunca é seguido como instrução. |
 
 ## Tracing distribuído (`src/server/modules/tracing`)
 

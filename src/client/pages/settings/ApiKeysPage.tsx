@@ -5,14 +5,24 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../..
 import { CodeBlock } from '../../components/ui/code-block';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
+import { ChoiceSelect } from '../../components/ui/choice-select';
 import { trpc } from '../../lib/trpc';
 import { useProjectStore } from '../../stores/projectStore';
 import { timeAgo } from '../../lib/utils';
+
+type KeyPermission = 'ingest' | 'read';
+
+/** Ingest keys may sit in a browser, so they never read; read keys are for servers, like a help desk. */
+const PERMISSION_CHOICES = [
+  { value: 'ingest', label: 'Send telemetry (ingest)' },
+  { value: 'read', label: 'Read data (read)' },
+] as const;
 
 export function ApiKeysPage() {
   const { currentProject } = useProjectStore();
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [newKeyName, setNewKeyName] = useState('');
+  const [newKeyPermission, setNewKeyPermission] = useState<KeyPermission>('ingest');
   const [createdKey, setCreatedKey] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -28,6 +38,7 @@ export function ApiKeysPage() {
     onSuccess: (data) => {
       setCreatedKey(data.key);
       setNewKeyName('');
+      setNewKeyPermission('ingest');
       setShowCreateForm(false);
       utils.projects.listApiKeys.invalidate();
     },
@@ -44,7 +55,7 @@ export function ApiKeysPage() {
     createKeyMutation.mutate({
       projectId: currentProject.id,
       name: newKeyName,
-      permissions: ['ingest'],
+      permissions: [newKeyPermission],
     });
   };
 
@@ -131,6 +142,13 @@ export function ApiKeysPage() {
                   value={newKeyName}
                   onChange={(e) => setNewKeyName(e.target.value)}
                   className="flex-1"
+                />
+                <ChoiceSelect
+                  aria-label="Permission"
+                  className="w-56"
+                  value={newKeyPermission}
+                  choices={PERMISSION_CHOICES}
+                  onValueChange={setNewKeyPermission}
                 />
                 <Button
                   onClick={handleCreateKey}

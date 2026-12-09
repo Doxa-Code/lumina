@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ExternalLink, Megaphone } from 'lucide-react';
+import { Megaphone } from 'lucide-react';
+import { ExternalTextLink } from '../../components/ui/text-link';
 import { trpc, type RouterOutputs } from '../../lib/trpc';
 import { useProjectStore } from '../../stores/projectStore';
 import { errorMessageOf } from '../../lib/error-messages';
@@ -88,9 +89,9 @@ export function StatusPageSettingsPage() {
                 {save.isPending ? 'Saving…' : 'Save'}
               </Button>
               {settings.data?.published && (
-                <a className="inline-flex items-center gap-1 text-sm text-primary hover:underline" href={statusPageUrl(window.location.origin, settings.data.slug)} target="_blank" rel="noreferrer">
-                  Open the public page <ExternalLink className="h-3.5 w-3.5" />
-                </a>
+                <span className="text-sm">
+                  <ExternalTextLink href={statusPageUrl(window.location.origin, settings.data.slug)}>Open the public page</ExternalTextLink>
+                </span>
               )}
             </div>
           </form>

@@ -14,6 +14,7 @@ import { createTracesRouter } from '../infrastructure/otlp/http/traces.js';
 import { createDeploymentHttpRouter } from './modules/deployments/infra/drivers/http/deployment-http-router.js';
 import { firstSeenVersions } from './modules/deployments/application/usecases/detect-deployments.js';
 import { requireApiKey } from './modules/identity/infra/drivers/http/require-api-key.js';
+import { createSupportHttpRouter } from './modules/support/infra/drivers/http/support-http-router.js';
 import { createBrowserHttpRouter } from './modules/browser/infra/drivers/http/browser-http-router.js';
 import { createSdkScriptsRouter, esbuildBundle } from './modules/browser/infra/drivers/http/sdk-scripts.js';
 import { createLogsRouter } from '../infrastructure/otlp/http/logs.js';
@@ -68,7 +69,7 @@ async function main() {
     console.error(`Failed to start server: ${supportCenterEnv.error.message}`);
     process.exit(1);
   }
-  const supportCenter = createSupportCenter(db, supportCenterEnv.value);
+  const supportCenter = createSupportCenter(db, { ...supportCenterEnv.value, appUrl: env.value.appUrl });
   const container = createContainer(createAdapters(db, env.value));
   const appRouter = createAppRouter(container, supportCenter);
   const applyLogRetention = async () => {
@@ -109,6 +110,7 @@ async function main() {
   );
   app.use(createDeploymentHttpRouter(supportCenter.reportDeployment, requireApiKey(supportCenter.apiKeyCredentials, 'ingest')));
   app.use(createBrowserHttpRouter(supportCenter, requireApiKey(supportCenter.apiKeyCredentials, 'ingest')));
+  app.use(createSupportHttpRouter(supportCenter.getTimeline, requireApiKey(supportCenter.apiKeyCredentials, 'read')));
   if (isDev) app.use(createSdkScriptsRouter(esbuildBundle));
   app.use(createLogsRouter(container.ingestLogs));
   app.use(createMetricsRouter());

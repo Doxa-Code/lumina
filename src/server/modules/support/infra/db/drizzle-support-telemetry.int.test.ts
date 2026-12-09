@@ -1,6 +1,7 @@
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { DrizzleErrorGroupBriefs } from './drizzle-error-group-briefs.js';
 import { DrizzleSearchIndex } from './drizzle-search-index.js';
 import { DrizzleSupportTelemetry } from './drizzle-support-telemetry.js';
 
@@ -160,5 +161,40 @@ describe('DrizzleSearchIndex', () => {
       VALUES (${PROJECT}, 'f1', 'Card declined', 'PaymentError', ${NOW.toISOString()}, ${NOW.toISOString()})`;
 
     expect((await index().errorGroups(PROJECT, 'paymenterr', 5)).map((hit) => hit.title)).toEqual(['Card declined']);
+  });
+});
+
+describe('DrizzleErrorGroupBriefs', () => {
+  const briefs = () => new DrizzleErrorGroupBriefs(drizzle(sql));
+
+  async function errorGroup(title: string) {
+    const [row] = await sql<Array<{ id: string }>>`INSERT INTO error_groups (project_id, fingerprint, title, type, first_seen_at, last_seen_at, event_count, services)
+      VALUES (${PROJECT}, ${title}, ${title}, 'PaymentError', ${PERIOD.from.toISOString()}, ${NOW.toISOString()}, '3', '["shop"]'::text::jsonb) RETURNING id`;
+    const group = await briefs().find(PROJECT, row?.id ?? '');
+    if (!group) return expect.fail('expected the error group');
+    return group;
+  }
+
+  it('reads the error group with its numbers, only in its project', async () => {
+    const group = await errorGroup('Card declined for order 1');
+
+    expect(group).toMatchObject({ title: 'Card declined for order 1', occurrences: 3, services: ['shop'], status: 'active' });
+    expect(await briefs().find(OTHER_PROJECT, group.id)).toBeNull();
+  });
+
+  it('finds the latest error span of the group by its message, in its services', async () => {
+    const group = await errorGroup('Card declined for order 1');
+    await span({ traceId: trace('d'), spanId: 'd'.repeat(16), statusCode: 'ERROR', statusMessage: 'Card declined for order 1', startTime: new Date('2026-12-08T10:00:00Z') });
+    await span({ traceId: trace('e'), spanId: 'e'.repeat(16), statusCode: 'ERROR', statusMessage: 'Card declined for order 1', serviceName: 'billing', startTime: new Date('2026-12-08T11:00:00Z') });
+    await span({ traceId: trace('f'), spanId: 'f'.repeat(16), statusCode: 'OK', statusMessage: 'Card declined for order 1', startTime: new Date('2026-12-08T11:30:00Z') });
+
+    expect((await briefs().latestErrorSpan(PROJECT, group))?.traceId).toBe(trace('d'));
+  });
+
+  it('falls back to the start of the message when the numbers at its end changed', async () => {
+    const group = await errorGroup('Card declined for order 1');
+    await span({ traceId: trace('a'), spanId: 'a'.repeat(16), statusCode: 'ERROR', statusMessage: 'Card declined for order 2' });
+
+    expect((await briefs().latestErrorSpan(PROJECT, group))?.traceId).toBe(trace('a'));
   });
 });

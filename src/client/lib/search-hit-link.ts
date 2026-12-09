@@ -1,5 +1,5 @@
 import type { RouterOutputs } from './trpc';
-import { browserSessionPath, endUserPath, tracePath } from './app-paths';
+import { browserSessionPath, endUserPath, errorGroupPath, tracePath } from './app-paths';
 
 export type SearchHit = RouterOutputs['support']['search']['hits'][number];
 
@@ -18,7 +18,7 @@ export function searchHitLink(hit: Pick<SearchHit, 'type' | 'id' | 'title'> & { 
     case 'service':
       return withSearch('/traces', { serviceName: hit.id });
     case 'error-group':
-      return withSearch('/errors', { search: hit.title });
+      return errorGroupPath(hit.id);
     case 'log':
       return hit.traceId ? tracePath(hit.traceId) : withSearch('/logs', { search: hit.title });
     default:

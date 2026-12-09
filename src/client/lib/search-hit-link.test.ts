@@ -12,8 +12,8 @@ describe('searchHitLink', () => {
     expect(searchHitLink({ ...hit, type: 'service', id: 'payments' })).toBe('/traces?serviceName=payments');
   });
 
-  it('finds an error group by its title, in any status', () => {
-    expect(searchHitLink({ ...hit, type: 'error-group', id: 'g1', title: 'Card declined' })).toBe('/errors?search=Card+declined');
+  it('opens the page of the error group', () => {
+    expect(searchHitLink({ ...hit, type: 'error-group', id: 'g1', title: 'Card declined' })).toBe('/error-groups/g1');
   });
 
   it('opens a log in its trace, or in the logs searched by its text', () => {

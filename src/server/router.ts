@@ -4,6 +4,8 @@ import { createAlertRouter } from './modules/alerts/infra/drivers/trpc/alert-rou
 import { createUptimeRouter } from './modules/uptime/infra/drivers/trpc/uptime-router.js';
 import { createStatusPageRouter } from './modules/status-pages/infra/drivers/trpc/status-page-router.js';
 import { createRunbookRouter } from './modules/runbooks/infra/drivers/trpc/runbook-router.js';
+import { createHelpdeskRouter } from './modules/helpdesk/infra/drivers/trpc/helpdesk-router.js';
+import { createAssistantRouter } from './modules/assistant/infra/drivers/trpc/assistant-router.js';
 import { createBrowserRouter } from './modules/browser/infra/drivers/trpc/browser-router.js';
 import { createDeploymentRouter } from './modules/deployments/infra/drivers/trpc/deployment-router.js';
 import { createSupportRouter } from './modules/support/infra/drivers/trpc/support-router.js';
@@ -42,6 +44,8 @@ export function createAppRouter(container: Container, supportCenter: SupportCent
     uptime: createUptimeRouter(supportCenter),
     statusPages: createStatusPageRouter(supportCenter),
     runbooks: createRunbookRouter(supportCenter),
+    helpdesk: createHelpdeskRouter(supportCenter),
+    assistant: createAssistantRouter(supportCenter),
   });
 }
 

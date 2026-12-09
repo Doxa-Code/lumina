@@ -25,3 +25,10 @@ export const RUNBOOKS_PATH = '/runbooks';
 
 /** The public status page of a project, open to anyone. */
 export const PUBLIC_STATUS_PATH = '/status/:slug';
+
+/** Everything the support team needs to act on an error group: runbooks, help desk and assistant. */
+export const ERROR_GROUP_PATH = '/error-groups/:errorGroupId';
+export const errorGroupPath = (errorGroupId: string) => `/error-groups/${errorGroupId}`;
+
+/** The project's help desk webhook and the API a help desk reads an end user from. */
+export const HELPDESK_SETTINGS_PATH = '/settings/helpdesk';

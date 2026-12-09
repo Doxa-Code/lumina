@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Settings, Key, Users, Bell, Shield, Database, Trash2, Save, AlertTriangle } from 'lucide-react';
+import { Settings, Key, Users, Bell, Shield, Database, Trash2, Save, AlertTriangle, LifeBuoy } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from '../../components/ui/dialog';
 import { trpc } from '../../lib/trpc';
-import { OVERVIEW_PATH } from '../../lib/app-paths';
+import { HELPDESK_SETTINGS_PATH, OVERVIEW_PATH } from '../../lib/app-paths';
 import { useProjectStore } from '../../stores/projectStore';
 import { useAuthStore } from '../../stores/authStore';
 import { projectAfterDeletion } from '../../lib/project-after-deletion';
@@ -45,6 +45,13 @@ const settingsSections = [
     description: 'Configure alerting and notification channels',
     icon: Bell,
     href: '/alerts',
+  },
+  {
+    id: 'helpdesk',
+    name: 'Help desk',
+    description: 'Send error groups to your help desk as tickets',
+    icon: LifeBuoy,
+    href: HELPDESK_SETTINGS_PATH,
   },
   {
     id: 'retention',

@@ -38,12 +38,16 @@ import { UptimePage } from './pages/uptime/uptime-page';
 import { StatusPageSettingsPage } from './pages/status-pages/status-page-settings-page';
 import { PublicStatusPage } from './pages/status-pages/public-status-page';
 import { RunbooksPage } from './pages/runbooks/runbooks-page';
+import { ErrorGroupPage } from './pages/support/error-group-page';
+import { HelpdeskSettingsPage } from './pages/settings/helpdesk-settings-page';
 import { useAuthStore } from './stores/authStore';
 import { useProjectStore } from './stores/projectStore';
 import {
   BROWSER_SDK_PATH,
   DEPLOYMENTS_PATH,
   END_USERS_PATH,
+  ERROR_GROUP_PATH,
+  HELPDESK_SETTINGS_PATH,
   LANDING_PATH,
   OVERVIEW_PATH,
   PUBLIC_STATUS_PATH,
@@ -153,6 +157,8 @@ export function App() {
               <Route path={UPTIME_PATH} element={<UptimePage />} />
               <Route path={STATUS_PAGE_SETTINGS_PATH} element={<StatusPageSettingsPage />} />
               <Route path={RUNBOOKS_PATH} element={<RunbooksPage />} />
+              <Route path={ERROR_GROUP_PATH} element={<ErrorGroupPage />} />
+              <Route path={HELPDESK_SETTINGS_PATH} element={<HelpdeskSettingsPage />} />
             </Route>
           </Routes>
           </NuqsAdapter>

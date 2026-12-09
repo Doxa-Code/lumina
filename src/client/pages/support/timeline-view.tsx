@@ -12,6 +12,7 @@ import { Button } from '../../components/ui/button';
 import { Badge } from '../../components/ui/badge';
 import { Notice } from '../../components/ui/notice';
 import { CopyLinkButton } from '../../components/support/copy-link-button';
+import { AssistantPanel } from '../../components/assistant/assistant-panel';
 import { DEFAULT_TIMELINE_PERIOD_DAYS, TIMELINE_PERIOD_OPTIONS, timelinePeriodOf } from './timeline-period';
 
 type Timeline = RouterOutputs['support']['timeline'];
@@ -64,6 +65,8 @@ export function TimelineView({ kind, identifier, title, backTo, children }: Time
       {timeline.error && <Notice tone="error">{errorMessageOf(timeline.error)}</Notice>}
 
       {timeline.data && <TimelineSummaryCards summary={timeline.data.summary} />}
+
+      <TimelineAssistant kind={kind} identifier={identifier} period={period} />
 
       {children}
 
@@ -166,5 +169,20 @@ function TimelineEntryRow({ entry }: { entry: TimelineEntry }) {
       </div>
       <time className="shrink-0 text-xs text-muted-foreground">{formatMoment(entry.timestamp)}</time>
     </li>
+  );
+}
+
+/** Sums up the period on screen for the agent answering the ticket. */
+function TimelineAssistant({ kind, identifier, period }: { kind: TimelineViewProps['kind']; identifier: string; period: { from: Date; to: Date } }) {
+  const summarize = trpc.assistant.summarizeTimeline.useMutation();
+  return (
+    <AssistantPanel
+      description={`A summary of what this ${kind === 'end-user' ? 'end user' : 'session'} went through in the period, for answering their ticket.`}
+      actionLabel="Summarize"
+      onAsk={() => summarize.mutate({ kind, identifier, from: period.from, to: period.to })}
+      pending={summarize.isPending}
+      answer={summarize.data?.text}
+      error={summarize.error}
+    />
   );
 }

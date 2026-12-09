@@ -45,6 +45,12 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   STATUS_INCIDENT_NOT_FOUND: 'This incident no longer exists. Reload the page.',
   RUNBOOK_INVALID: 'Check the runbook: a title, the steps, and an error text of at least 3 characters when you set one.',
   RUNBOOK_NOT_FOUND: 'This runbook no longer exists. Reload the page.',
+  HELPDESK_WEBHOOK_INVALID: 'The webhook must be an https URL (http only on localhost).',
+  HELPDESK_NOT_CONFIGURED: 'Set up the help desk webhook of this project first, in Settings.',
+  HELPDESK_UNREACHABLE: 'The help desk did not accept the ticket. Check the webhook and try again.',
+  HELPDESK_TICKET_URL_INVALID: 'Paste the full link of the ticket, starting with https://.',
+  ASSISTANT_UNAVAILABLE: 'The assistant is not set up on this server.',
+  ASSISTANT_FAILED: 'The assistant could not answer now. Try again in a moment.',
   UNEXPECTED_ERROR: 'Something went wrong on our side. Try again in a few minutes.',
 };
 
