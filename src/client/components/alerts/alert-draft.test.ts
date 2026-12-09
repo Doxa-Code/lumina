@@ -125,7 +125,7 @@ describe('texts of the alert page', () => {
 
 describe('chartOf', () => {
   it('puts one row per slice with the value of each group, and lists the groups in the order of the table', () => {
-    const series = [
+    const series: Array<{ time: Date; values: Record<string, number> }> = [
       { time: new Date('2026-12-08T13:34:00.000Z'), values: { 'prod-slack-handler': 521 } },
       { time: new Date('2026-12-08T13:35:00.000Z'), values: { 'prod-vortex-command': 300, 'prod-slack-handler': 100 } },
     ];
