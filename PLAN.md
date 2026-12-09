@@ -1134,3 +1134,17 @@ Visto no dashboard da Matilde: `kind = SERVER` trazia spans de use case e as req
 - [ ] INTERNAL guardado fica INTERNAL: mistura os CONSUMER antigos (5 caía no padrão) com os sem tipo. Some com a retenção de 30 dias
 - [ ] Spans gravados pela versão antiga depois da migração, durante a troca de containers do deploy, ficam deslocados
 - [x] Publicado na v1.3.2; o deploy da produção sai do push da `master`, conferir o `kind` agrupado num widget depois que subir
+
+### Assistente do projeto: tela de perguntas sobre o projeto (2026-12-09)
+
+Pedido: uma tela de assistant por projeto, para fazer perguntas sobre o projeto. Vocabulário em `docs/glossary.md`, seção "Assistente" (assistente do projeto, conversa do projeto, consulta do assistente).
+
+- [x] Domínio: `ProjectConversation` (termina numa pergunta de até 2.000 caracteres; lê só as 20 mensagens mais recentes, começando numa pergunta; respostas antigas cortadas em 4.000 caracteres), erro `ASSISTANT_QUESTION_INVALID`; `projectAssistantPrompt` (projeto, hora atual, regras: só fatos das consultas, citar ids, responder no idioma da pergunta) e `toolResultMessage` (resultado entre `<telemetry>`, cortado em 12.000 caracteres)
+- [x] Caso de uso `AskProjectAssistant`: o modelo chama as consultas do projeto em até 6 rodadas (até 8 por rodada) e depois responde sem ferramentas; devolve o texto e as consultas feitas. `LanguageModel.converse` com `tools`/`tool_calls` na Azure (API v1 de chat completions)
+- [x] As consultas são as queries de projeto do app router, as mesmas do servidor MCP (`PlatformOperations.projectQueries`/`runInProject`), rodadas no contexto da própria requisição: como o membro, no projeto dele. 44 consultas; ficam de fora as do assistente, `helpdesk.integration` e `alerts.listChannels` (segredos) e `browser.recording` (grande demais)
+- [x] Procedure `assistant.ask` (também oferecida pelo MCP) e tela `/assistant` (item "Assistant" na sidebar): perguntas sugeridas, conversa com Markdown (tabelas e blocos de código passaram a ter estilo no `Markdown`), "Consulted", Enter envia, "New conversation". A conversa fica no navegador por projeto (session storage); a resposta entra mesmo se o membro sair da tela; no erro a pergunta volta para a caixa
+- [x] Conferido no build servido localmente com a Azure de development: perguntas em português com resposta em tabela e ids de traces reais dos spans enviados por OTLP, pergunta de seguimento usando a conversa, pergunta vazia com 400; no Chrome, a tela vazia, o "Reading the project…", duas perguntas, a conversa mantida ao sair e voltar, "New conversation" e o layout em 390 px. Usuário, organização, projeto e spans de teste apagados
+- [ ] Produção ainda sem `AZURE_OPENAI_*`: lá a tela mostra que o assistente não está configurado
+- [ ] Cada pergunta pode chamar o modelo até 7 vezes (cerca de 4 a 10 s com poucas consultas); sem limite de perguntas por membro nem registro de custo
+- [ ] A conversa não fica no servidor: some ao fechar a aba e não é compartilhável
+- [ ] Sem página nos docs (`/docs/features`) nem print da tela
