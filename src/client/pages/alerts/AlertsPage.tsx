@@ -9,6 +9,8 @@ import { AlertCard } from '../../components/alerts/AlertCard';
 import { Link } from 'react-router-dom';
 import type { AlertSeverity } from '../../../shared/alert-definition';
 import type { AlertState } from '../../components/alerts/AlertStatusBadge';
+import { PageHeader } from '../../components/ui/page-header';
+import { StatTile } from '../../components/ui/stat-tile';
 
 type StateFilter = 'all' | AlertState;
 type SeverityFilter = 'all' | AlertSeverity;
@@ -87,75 +89,27 @@ export function AlertsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Alerts</h1>
-          <p className="text-muted-foreground">
-            Monitor and manage your alert configurations
-          </p>
-        </div>
-        <Button asChild>
-          <Link to="/alerts/new">
-            <Bell className="h-4 w-4 mr-2" />
-            New alert
-          </Link>
-        </Button>
-      </div>
+      <PageHeader
+        title="Alerts"
+        description="Monitor and manage your alert configurations"
+        actions={
+          <>
+            <Button asChild>
+              <Link to="/alerts/new">
+                <Bell className="h-4 w-4 mr-2" />
+                New alert
+              </Link>
+            </Button>
+          </>
+        }
+      />
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-red-500/10 rounded">
-                <XCircle className="h-5 w-5 text-red-500" />
-              </div>
-              <div>
-                <div className="text-2xl font-bold text-red-500">{firingCount}</div>
-                <div className="text-sm text-muted-foreground">Firing</div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-green-500/10 rounded">
-                <CheckCircle className="h-5 w-5 text-green-500" />
-              </div>
-              <div>
-                <div className="text-2xl font-bold text-green-500">{okCount}</div>
-                <div className="text-sm text-muted-foreground">OK</div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-gray-500/10 rounded">
-                <BellOff className="h-5 w-5 text-gray-500" />
-              </div>
-              <div>
-                <div className="text-2xl font-bold text-gray-500">{silencedCount}</div>
-                <div className="text-sm text-muted-foreground">Silenced</div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-primary/10 rounded">
-                <Bell className="h-5 w-5 text-primary" />
-              </div>
-              <div>
-                <div className="text-2xl font-bold">{totalAlerts}</div>
-                <div className="text-sm text-muted-foreground">Total Alerts</div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <section aria-label="Alerts by state" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatTile label="Firing" icon={XCircle} value={firingCount} tone={firingCount > 0 ? 'destructive' : undefined} />
+        <StatTile label="OK" icon={CheckCircle} value={okCount} tone={okCount > 0 ? 'success' : undefined} />
+        <StatTile label="Silenced" icon={BellOff} value={silencedCount} />
+        <StatTile label="Total alerts" icon={Bell} value={totalAlerts} />
+      </section>
 
       <div className="flex flex-col sm:flex-row gap-4">
         <div className="flex-1">
@@ -179,7 +133,7 @@ export function AlertsPage() {
             >
               {state === 'all' ? 'All' : state.charAt(0).toUpperCase() + state.slice(1)}
               {state === 'firing' && firingCount > 0 && (
-                <span className="ml-1.5 bg-red-500 text-white text-xs px-1.5 rounded-full">
+                <span className="ml-1.5 bg-destructive text-white text-xs px-1.5 rounded-full">
                   {firingCount}
                 </span>
               )}

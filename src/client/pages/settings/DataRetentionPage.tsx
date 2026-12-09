@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Database, Save, AlertTriangle, Trash2, Clock } from 'lucide-react';
+import { Save, AlertTriangle, Trash2, Clock } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -14,6 +14,7 @@ import {
 import { LogDropRulesCard } from '../../components/logs/log-drop-rules-card';
 import { trpc } from '../../lib/trpc';
 import { useProjectStore } from '../../stores/projectStore';
+import { PageHeader } from '../../components/ui/page-header';
 
 const retentionOptions = [
   { days: 7, label: '7 days', description: 'Minimal retention for development' },
@@ -100,16 +101,12 @@ export function DataRetentionPage() {
   const hasChanges = retentionDays !== (currentProject.retentionDays || 30);
 
   return (
-    <div className="max-w-4xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <Database className="h-6 w-6" />
-          Data Retention
-        </h1>
-        <p className="text-muted-foreground">
-          Configure how long data is stored for {currentProject.name}
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Settings"
+        title="Data Retention"
+        description={`Configure how long data is stored for ${currentProject.name}`}
+      />
 
       <Card>
         <CardHeader>
@@ -214,9 +211,9 @@ export function DataRetentionPage() {
         </CardContent>
       </Card>
 
-      <Card className="border-red-500/20">
+      <Card className="border-destructive/20">
         <CardHeader>
-          <CardTitle className="text-red-500 flex items-center gap-2">
+          <CardTitle className="text-destructive flex items-center gap-2">
             <AlertTriangle className="h-5 w-5" />
             Danger Zone
           </CardTitle>
@@ -225,9 +222,9 @@ export function DataRetentionPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-between p-4 border rounded-lg border-red-500/50">
+          <div className="flex items-center justify-between p-4 border rounded-lg border-destructive/50">
             <div>
-              <h4 className="font-medium text-red-500">Purge All Data</h4>
+              <h4 className="font-medium text-destructive">Purge All Data</h4>
               <p className="text-sm text-muted-foreground">
                 Permanently delete all traces, logs, and metrics for this project
               </p>
@@ -243,7 +240,7 @@ export function DataRetentionPage() {
       <Dialog open={purgeDialogOpen} onOpenChange={setPurgeDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-red-500">
+            <DialogTitle className="flex items-center gap-2 text-destructive">
               <AlertTriangle className="h-5 w-5" />
               Purge All Data
             </DialogTitle>

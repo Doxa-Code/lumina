@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/ca
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
+import { ChoiceSelect, type Choice } from '../../components/ui/choice-select';
 import {
   Dialog,
   DialogContent,
@@ -18,6 +19,7 @@ import {
 import { useProjectStore } from '../../stores/projectStore';
 import { trpc } from '../../lib/trpc';
 import { QueryTraces } from './query-traces';
+import { PageHeader } from '../../components/ui/page-header';
 
 type DataSource = 'traces' | 'logs' | 'metrics';
 type Aggregation = 'count' | 'avg' | 'sum' | 'min' | 'max' | 'p50' | 'p95' | 'p99';
@@ -67,7 +69,16 @@ const DATA_SOURCE_FIELDS: Record<DataSource, string[]> = {
   ],
 };
 
-const OPERATORS: { value: Operator; label: string }[] = [
+const AGGREGATIONS: ReadonlyArray<Choice<Aggregation>> = (
+  ['count', 'avg', 'sum', 'min', 'max', 'p50', 'p95', 'p99'] as const
+).map((value) => ({ value, label: value.toUpperCase() }));
+
+/** The fields of a data source, as choices of a select. */
+function fieldChoicesOf(dataSource: DataSource): ReadonlyArray<Choice<string>> {
+  return DATA_SOURCE_FIELDS[dataSource].map((field) => ({ value: field, label: field }));
+}
+
+const OPERATORS: ReadonlyArray<Choice<Operator>> = [
   { value: '=', label: 'equals' },
   { value: '!=', label: 'not equals' },
   { value: '>', label: 'greater than' },
@@ -261,73 +272,71 @@ export function QueryBuilderPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Query Builder</h1>
-          <p className="text-muted-foreground">
-            Build and run queries against your telemetry data
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Dialog open={saveDialogOpen} onOpenChange={setSaveDialogOpen}>
-            <DialogTrigger asChild>
-              <Button variant="outline" size="sm">
-                <Save className="h-4 w-4 mr-2" />
-                Save Query
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Save Query</DialogTitle>
-                <DialogDescription>
-                  Save this query to reuse it later.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="query-name">Name</Label>
-                  <Input
-                    id="query-name"
-                    placeholder="My Query"
-                    value={queryName}
-                    onChange={(e) => setQueryName(e.target.value)}
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="query-description">Description (optional)</Label>
-                  <Input
-                    id="query-description"
-                    placeholder="Description of this query"
-                    value={queryDescription}
-                    onChange={(e) => setQueryDescription(e.target.value)}
-                  />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setSaveDialogOpen(false)}>
-                  Cancel
+      <PageHeader
+        title="Query Builder"
+        description="Build and run queries against your telemetry data"
+        actions={
+          <>
+            <Dialog open={saveDialogOpen} onOpenChange={setSaveDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" size="sm">
+                  <Save className="h-4 w-4 mr-2" />
+                  Save Query
                 </Button>
-                <Button
-                  onClick={handleSaveQuery}
-                  disabled={!queryName.trim() || saveQueryMutation.isPending}
-                >
-                  {saveQueryMutation.isPending ? 'Saving...' : 'Save'}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-          <Button variant="outline" size="sm" asChild>
-            <Link to={draftUrlOf(draftOfBuilderQuery(queryConfig))}>
-              <BellPlus className="h-4 w-4 mr-2" />
-              Notify me
-            </Link>
-          </Button>
-          <Button size="sm" onClick={runQuery} disabled={isRunning}>
-            <Play className="h-4 w-4 mr-2" />
-            {isRunning ? 'Running...' : 'Run Query'}
-          </Button>
-        </div>
-      </div>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Save Query</DialogTitle>
+                  <DialogDescription>
+                    Save this query to reuse it later.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                  <div className="grid gap-2">
+                    <Label htmlFor="query-name">Name</Label>
+                    <Input
+                      id="query-name"
+                      placeholder="My Query"
+                      value={queryName}
+                      onChange={(e) => setQueryName(e.target.value)}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="query-description">Description (optional)</Label>
+                    <Input
+                      id="query-description"
+                      placeholder="Description of this query"
+                      value={queryDescription}
+                      onChange={(e) => setQueryDescription(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setSaveDialogOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={handleSaveQuery}
+                    disabled={!queryName.trim() || saveQueryMutation.isPending}
+                  >
+                    {saveQueryMutation.isPending ? 'Saving...' : 'Save'}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+            <Button variant="outline" size="sm" asChild>
+              <Link to={draftUrlOf(draftOfBuilderQuery(queryConfig))}>
+                <BellPlus className="h-4 w-4 mr-2" />
+                Notify me
+              </Link>
+            </Button>
+            <Button size="sm" onClick={runQuery} disabled={isRunning}>
+              <Play className="h-4 w-4 mr-2" />
+              {isRunning ? 'Running...' : 'Run Query'}
+            </Button>
+          </>
+        }
+      />
 
       <div className="flex gap-2 border-b">
         <button
@@ -413,45 +422,24 @@ export function QueryBuilderPage() {
             </CardHeader>
             <CardContent>
               <div className="flex gap-4 items-center">
-                <select
-                  className="flex h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                <ChoiceSelect
                   value={queryConfig.aggregation}
-                  onChange={(e) =>
-                    setQueryConfig((prev) => ({
-                      ...prev,
-                      aggregation: e.target.value as Aggregation,
-                    }))
-                  }
-                >
-                  <option value="count">COUNT</option>
-                  <option value="avg">AVG</option>
-                  <option value="sum">SUM</option>
-                  <option value="min">MIN</option>
-                  <option value="max">MAX</option>
-                  <option value="p50">P50</option>
-                  <option value="p95">P95</option>
-                  <option value="p99">P99</option>
-                </select>
+                  choices={AGGREGATIONS}
+                  onValueChange={(aggregation) => setQueryConfig((prev) => ({ ...prev, aggregation }))}
+                  aria-label="Aggregation"
+                  className="w-32"
+                />
 
                 {queryConfig.aggregation !== 'count' && (
                   <>
                     <span className="text-muted-foreground">of</span>
-                    <select
-                      className="flex h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    <ChoiceSelect
                       value={queryConfig.aggregationField}
-                      onChange={(e) =>
-                        setQueryConfig((prev) => ({
-                          ...prev,
-                          aggregationField: e.target.value,
-                        }))
-                      }
-                    >
-                      {DATA_SOURCE_FIELDS[queryConfig.dataSource].map((field) => (
-                        <option key={field} value={field}>
-                          {field}
-                        </option>
-                      ))}
-                    </select>
+                      choices={fieldChoicesOf(queryConfig.dataSource)}
+                      onValueChange={(aggregationField) => setQueryConfig((prev) => ({ ...prev, aggregationField }))}
+                      aria-label="Aggregated field"
+                      className="w-56"
+                    />
                   </>
                 )}
               </div>
@@ -478,30 +466,20 @@ export function QueryBuilderPage() {
                       {index > 0 && (
                         <span className="text-xs text-muted-foreground w-8">AND</span>
                       )}
-                      <select
-                        className="flex h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring flex-1"
+                      <ChoiceSelect
                         value={filter.field}
-                        onChange={(e) => updateFilter(filter.id, { field: e.target.value })}
-                      >
-                        {DATA_SOURCE_FIELDS[queryConfig.dataSource].map((field) => (
-                          <option key={field} value={field}>
-                            {field}
-                          </option>
-                        ))}
-                      </select>
-                      <select
-                        className="flex h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                        choices={fieldChoicesOf(queryConfig.dataSource)}
+                        onValueChange={(field) => updateFilter(filter.id, { field })}
+                        aria-label="Filter field"
+                        className="flex-1"
+                      />
+                      <ChoiceSelect
                         value={filter.operator}
-                        onChange={(e) =>
-                          updateFilter(filter.id, { operator: e.target.value as Operator })
-                        }
-                      >
-                        {OPERATORS.map((op) => (
-                          <option key={op.value} value={op.value}>
-                            {op.label}
-                          </option>
-                        ))}
-                      </select>
+                        choices={OPERATORS}
+                        onValueChange={(operator) => updateFilter(filter.id, { operator })}
+                        aria-label="Filter operator"
+                        className="w-44"
+                      />
                       <Input
                         placeholder="Value"
                         value={filter.value}
@@ -513,7 +491,7 @@ export function QueryBuilderPage() {
                         size="icon"
                         onClick={() => removeFilter(filter.id)}
                       >
-                        <Trash2 className="h-4 w-4 text-red-500" />
+                        <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
                     </div>
                   ))}
@@ -558,20 +536,13 @@ export function QueryBuilderPage() {
             <CardContent>
               <div className="flex gap-4">
                 <div className="flex-1">
-                  <label className="text-sm text-muted-foreground mb-1 block">Time Range</label>
-                  <select
-                    className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  <label htmlFor="query-time-range" className="text-sm text-muted-foreground mb-1 block">Time Range</label>
+                  <ChoiceSelect
+                    id="query-time-range"
                     value={queryConfig.timeRange}
-                    onChange={(e) =>
-                      setQueryConfig((prev) => ({ ...prev, timeRange: e.target.value }))
-                    }
-                  >
-                    {TIME_RANGES.map((range) => (
-                      <option key={range.value} value={range.value}>
-                        {range.label}
-                      </option>
-                    ))}
-                  </select>
+                    choices={TIME_RANGES}
+                    onValueChange={(timeRange) => setQueryConfig((prev) => ({ ...prev, timeRange }))}
+                  />
                 </div>
                 <div className="w-32">
                   <label className="text-sm text-muted-foreground mb-1 block">Limit</label>
@@ -634,7 +605,7 @@ export function QueryBuilderPage() {
                     {results.map((row, idx) => (
                       <tr key={idx} className="border-b hover:bg-muted/50">
                         {Object.values(row).map((value, vidx) => (
-                          <td key={vidx} className="py-2 px-4 font-mono">
+                          <td key={vidx} className="py-2 px-4">
                             {String(value)}
                           </td>
                         ))}

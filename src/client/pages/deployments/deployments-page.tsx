@@ -15,6 +15,8 @@ import { CodeBlock } from '../../components/ui/code-block';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog';
 import { serializeErrorListSearchParams } from '../errors/error-list-search-params';
 import { formatErrorRate, reportDeploymentCommand, verdictBadge } from './deployment-impact-view';
+import { SourceMapsCard } from './source-maps-card';
+import { PageHeader } from '../../components/ui/page-header';
 
 type Deployment = RouterOutputs['deployments']['list'][number];
 
@@ -26,18 +28,18 @@ export function DeploymentsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">Deployments</h1>
-          <p className="text-muted-foreground">
-            Each version of a service, reported by CI or detected from a new service.version, with the failures of the hour after it.
-          </p>
-        </div>
-        <Button onClick={() => setReporting(true)}>
-          <Rocket className="mr-2 h-4 w-4" />
-          Report deployment
-        </Button>
-      </div>
+      <PageHeader
+        title="Deployments"
+        description="Each version of a service, reported by CI or detected from a new service.version, with the failures of the hour after it."
+        actions={
+          <>
+            <Button onClick={() => setReporting(true)}>
+              <Rocket className="mr-2 h-4 w-4" />
+              Report deployment
+            </Button>
+          </>
+        }
+      />
 
       {deployments.error && <Notice tone="error">{errorMessageOf(deployments.error)}</Notice>}
 
@@ -73,6 +75,8 @@ export function DeploymentsPage() {
         </CardContent>
       </Card>
 
+      <SourceMapsCard />
+
       <ReportDeploymentDialog open={reporting} onOpenChange={setReporting} />
     </div>
   );
@@ -84,7 +88,7 @@ function DeploymentRow({ deployment }: { deployment: Deployment }) {
     <li className="space-y-2 px-4 py-3">
       <div className="flex flex-wrap items-center gap-3">
         <span className="font-medium">{deployment.serviceName}</span>
-        <span className="font-mono text-sm">{deployment.version}</span>
+        <span className="text-sm">{deployment.version}</span>
         {deployment.environment && <Badge>{deployment.environment}</Badge>}
         <Badge tone={deployment.source === 'reported' ? 'info' : 'neutral'}>{deployment.source === 'reported' ? 'Reported' : 'Detected'}</Badge>
         <Badge tone={verdict.tone}>{verdict.label}</Badge>
@@ -97,7 +101,7 @@ function DeploymentRow({ deployment }: { deployment: Deployment }) {
           Failed requests: {formatErrorRate(deployment.impact.errorRateBefore)} before → {formatErrorRate(deployment.impact.errorRateAfter)} after
         </span>
         {deployment.commitSha && (
-          <span className="inline-flex items-center gap-1 font-mono">
+          <span className="inline-flex items-center gap-1">
             <GitCommit className="h-3.5 w-3.5" aria-hidden="true" />
             {deployment.commitSha.slice(0, 7)}
           </span>

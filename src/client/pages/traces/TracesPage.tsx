@@ -12,6 +12,7 @@ import { useToast } from '../../hooks/useToast';
 import { TracesFilters } from '../../components/traces/TracesFilters';
 import { TraceList } from '../../components/traces/trace-list';
 import { ToastContainer } from '../../components/ui/toast';
+import { PageHeader } from '../../components/ui/page-header';
 
 export function TracesPage() {
   const { currentProject } = useProjectStore();
@@ -73,48 +74,46 @@ export function TracesPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Requests</h1>
-          <p className="text-muted-foreground">
-            View and analyze distributed traces
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <TracesFilters />
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={handleToggleLive}
-          >
-            {filters.live ? (
-              <>
-                <span className="relative mr-2 flex h-3 w-3">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500 opacity-75"></span>
-                  <span className="relative inline-flex h-3 w-3 rounded-full bg-green-500"></span>
-                </span>
-                Stop
-              </>
-            ) : (
-              <>
-                <Play className="h-4 w-4 mr-2" />
-                Start
-              </>
-            )}
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Requests"
+        description="View and analyze distributed traces"
+        actions={
+          <>
+            <TracesFilters />
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleToggleLive}
+            >
+              {filters.live ? (
+                <>
+                  <span className="relative mr-2 flex h-3 w-3">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full motion-reduce:animate-none bg-success opacity-75"></span>
+                    <span className="relative inline-flex h-3 w-3 rounded-full bg-success"></span>
+                  </span>
+                  Stop
+                </>
+              ) : (
+                <>
+                  <Play className="h-4 w-4 mr-2" />
+                  Start
+                </>
+              )}
+            </Button>
+          </>
+        }
+      />
 
       {filters.live && (
-        <div className="flex items-center gap-2 rounded-lg border border-green-500/30 bg-green-500/10 px-4 py-2.5">
+        <div className="flex items-center gap-2 rounded-lg border border-success/30 bg-success/10 px-4 py-2.5">
           <span className="relative flex h-2.5 w-2.5">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500 opacity-75"></span>
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-green-500"></span>
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full motion-reduce:animate-none bg-success opacity-75"></span>
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-success"></span>
           </span>
-          <span className="text-sm font-medium text-green-600 dark:text-green-400">
+          <span className="text-sm font-medium text-success">
             Live tail active
           </span>
-          <span className="text-sm text-green-600/70 dark:text-green-400/70">
+          <span className="text-sm text-success/70">
             — refreshing every 2 seconds
           </span>
         </div>

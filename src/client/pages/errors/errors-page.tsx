@@ -22,6 +22,7 @@ import { useErrorListSearchParams } from './error-list-search-params';
 import { selectionStateOf, toggleAll, toggleOne } from './error-selection';
 import { ErrorsSummaryCard } from './errors-summary-card';
 import { useErrorGroupActions } from './use-error-group-actions';
+import { PageHeader } from '../../components/ui/page-header';
 
 const STATUS_LABELS: Record<ErrorGroupStatus, string> = { active: 'Active', ignored: 'Ignored', resolved: 'Resolved' };
 const SORT_LABELS: Record<ErrorGroupSort, string> = { 'last-seen': 'Last seen', 'first-seen': 'First seen', events: 'Events' };
@@ -101,24 +102,27 @@ export function ErrorsPage() {
   };
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-bold">Errors</h1>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" asChild>
-            <Link to="/alerts/channels">
-              <BellRing className="mr-2 h-4 w-4" aria-hidden />
-              Notification settings
-            </Link>
-          </Button>
-          <Button asChild>
-            <Link to={draftUrlOf(ERRORS_ALERT_DRAFT)}>
-              <BellPlus className="mr-2 h-4 w-4" aria-hidden />
-              Notify me
-            </Link>
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Errors"
+        description="Errors grouped by cause, with who they reached and how they moved"
+        actions={
+          <>
+            <Button variant="outline" asChild>
+              <Link to="/alerts/channels">
+                <BellRing className="mr-2 h-4 w-4" aria-hidden />
+                Notification settings
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link to={draftUrlOf(ERRORS_ALERT_DRAFT)}>
+                <BellPlus className="mr-2 h-4 w-4" aria-hidden />
+                Notify me
+              </Link>
+            </Button>
+          </>
+        }
+      />
 
       <ErrorsSummaryCard overview={overview.data} />
 
@@ -241,7 +245,7 @@ export function ErrorsPage() {
 
         {list.data && list.data.total > 0 && (
           <div className="flex items-center justify-between border-t-2 border-border px-5 py-3">
-            <span className="font-mono text-sm text-muted-foreground">
+            <span className="text-sm text-muted-foreground">
               {list.data.total.toLocaleString()} {list.data.total === 1 ? 'error' : 'errors'}
             </span>
             <Pagination page={list.data.page} pageCount={list.data.pageCount} onPageChange={(page) => setParams({ page })} />

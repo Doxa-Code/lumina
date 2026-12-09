@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Megaphone } from 'lucide-react';
 import { ExternalTextLink } from '../../components/ui/text-link';
 import { trpc, type RouterOutputs } from '../../lib/trpc';
@@ -14,6 +14,7 @@ import { Notice } from '../../components/ui/notice';
 import { FormField } from '../../components/ui/form-field';
 import { ChoiceSelect } from '../../components/ui/choice-select';
 import { INCIDENT_STATUS_LABEL, type IncidentStatus, statusPageUrl } from './status-view';
+import { PageHeader } from '../../components/ui/page-header';
 
 type Incident = RouterOutputs['statusPages']['incidents'][number];
 
@@ -38,17 +39,17 @@ export function StatusPageSettingsPage() {
     },
   });
 
-  useEffect(() => {
+  // The form follows the saved page (or, before there is one, the project) each time it loads, during render rather than in an effect.
+  const [loaded, setLoaded] = useState<{ data: typeof settings.data; project: typeof currentProject } | null>(null);
+  if (!loaded || settings.data !== loaded.data || currentProject !== loaded.project) {
+    setLoaded({ data: settings.data, project: currentProject });
     if (settings.data) setForm({ slug: settings.data.slug, title: settings.data.title, description: settings.data.description ?? '', published: settings.data.published });
     else if (settings.data === null && currentProject) setForm((current) => (current.slug ? current : { ...current, slug: currentProject.slug, title: `${currentProject.name} status` }));
-  }, [settings.data, currentProject]);
+  }
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Status page</h1>
-        <p className="text-muted-foreground">A public page for your customers: the monitors marked to be shown and the incidents you post.</p>
-      </div>
+      <PageHeader title="Status page" description="A public page for your customers: the monitors marked to be shown and the incidents you post." />
 
       <Card>
         <CardHeader>
@@ -69,7 +70,7 @@ export function StatusPageSettingsPage() {
             <FormField label="Address">
               {(control) => (
                 <div className="flex items-center gap-2">
-                  <span className="shrink-0 font-mono text-sm text-muted-foreground">{window.location.origin}/status/</span>
+                  <span className="shrink-0 text-sm text-muted-foreground">{window.location.origin}/status/</span>
                   <Input {...control} value={form.slug} onChange={(event) => setForm({ ...form, slug: event.target.value })} required />
                 </div>
               )}

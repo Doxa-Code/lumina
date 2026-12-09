@@ -1,6 +1,7 @@
 import { Shield, Key, Lock, Globe, CheckCircle2 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
 import { useProjectStore } from '../../stores/projectStore';
+import { PageHeader } from '../../components/ui/page-header';
 
 interface SecuritySetting {
   id: string;
@@ -46,16 +47,12 @@ export function SecurityPage() {
   }
 
   return (
-    <div className="max-w-4xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <Shield className="h-6 w-6" />
-          Security
-        </h1>
-        <p className="text-muted-foreground">
-          Security settings and compliance for {currentProject.name}
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Settings"
+        title="Security"
+        description={`Security settings and compliance for ${currentProject.name}`}
+      />
 
       <Card>
         <CardHeader>
@@ -72,15 +69,15 @@ export function SecurityPage() {
                 className="flex items-center justify-between p-4 rounded-lg border"
               >
                 <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-md bg-green-500/10">
-                    <setting.icon className="h-5 w-5 text-green-500" />
+                  <div className="p-2 rounded-md bg-success/10">
+                    <setting.icon className="h-5 w-5 text-success" />
                   </div>
                   <div>
                     <p className="font-medium">{setting.name}</p>
                     <p className="text-sm text-muted-foreground">{setting.description}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 text-green-500">
+                <div className="flex items-center gap-2 text-success">
                   <CheckCircle2 className="h-5 w-5" />
                   <span className="text-sm font-medium">Enabled</span>
                 </div>

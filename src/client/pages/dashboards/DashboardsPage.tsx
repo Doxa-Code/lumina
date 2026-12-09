@@ -11,6 +11,8 @@ import { useProjectStore } from '../../stores/projectStore';
 import { timeAgo } from '../../lib/utils';
 import { errorMessageOf } from '../../lib/error-messages';
 import type { DashboardSummary } from '../../components/dashboards/widget-content';
+import { PageHeader } from '../../components/ui/page-header';
+import { Notice } from '../../components/ui/notice';
 
 interface DashboardCardProps {
   dashboard: DashboardSummary;
@@ -121,7 +123,7 @@ function DashboardCard({ dashboard, onDuplicate, onDelete }: DashboardCardProps)
           <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
             <DialogTrigger asChild>
               <Button variant="ghost" size="sm">
-                <Trash2 className="h-3 w-3 text-red-500" />
+                <Trash2 className="h-3 w-3 text-destructive" />
               </Button>
             </DialogTrigger>
             <DialogContent>
@@ -205,68 +207,64 @@ export function DashboardsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Dashboards</h1>
-          <p className="text-muted-foreground">
-            Create and manage custom dashboards to visualize your data
-          </p>
-          {cardError && (
-            <p className="text-sm text-destructive" role="alert">
-              {errorMessageOf(cardError)}
-            </p>
-          )}
-        </div>
+      <PageHeader
+        title="Dashboards"
+        description="Create and manage custom dashboards to visualize your data"
+        actions={
+          <>
+            <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Create Dashboard
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Create Dashboard</DialogTitle>
+                  <DialogDescription>
+                    Create a new custom dashboard to visualize your telemetry data
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="name">Dashboard Name</Label>
+                    <Input
+                      id="name"
+                      value={newDashboardName}
+                      onChange={(e) => setNewDashboardName(e.target.value)}
+                      placeholder="e.g., API Performance Overview"
+                    />
 
-        <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="h-4 w-4 mr-2" />
-              Create Dashboard
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Create Dashboard</DialogTitle>
-              <DialogDescription>
-                Create a new custom dashboard to visualize your telemetry data
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="name">Dashboard Name</Label>
-                <Input
-                  id="name"
-                  value={newDashboardName}
-                  onChange={(e) => setNewDashboardName(e.target.value)}
-                  placeholder="e.g., API Performance Overview"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="description">Description (Optional)</Label>
-                <Input
-                  id="description"
-                  value={newDashboardDescription}
-                  onChange={(e) => setNewDashboardDescription(e.target.value)}
-                  placeholder="e.g., Monitor API latency and error rates"
-                />
-              </div>
-              {createMutation.error && <p className="text-sm text-destructive">{errorMessageOf(createMutation.error)}</p>}
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
-                Cancel
-              </Button>
-              <Button
-                onClick={handleCreateDashboard}
-                disabled={!newDashboardName.trim() || createMutation.isPending}
-              >
-                {createMutation.isPending ? 'Creating...' : 'Create'}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </div>
+      {cardError && <Notice tone="error">{errorMessageOf(cardError)}</Notice>}
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="description">Description (Optional)</Label>
+                    <Input
+                      id="description"
+                      value={newDashboardDescription}
+                      onChange={(e) => setNewDashboardDescription(e.target.value)}
+                      placeholder="e.g., Monitor API latency and error rates"
+                    />
+                  </div>
+                  {createMutation.error && <p className="text-sm text-destructive">{errorMessageOf(createMutation.error)}</p>}
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={handleCreateDashboard}
+                    disabled={!newDashboardName.trim() || createMutation.isPending}
+                  >
+                    {createMutation.isPending ? 'Creating...' : 'Create'}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </>
+        }
+      />
 
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

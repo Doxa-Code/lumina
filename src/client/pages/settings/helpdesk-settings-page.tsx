@@ -16,6 +16,7 @@ import { CodeBlock } from '../../components/ui/code-block';
 import { ConfirmDialog } from '../../components/ui/confirm-dialog';
 import { TextLink } from '../../components/ui/text-link';
 import { contextApiCurl, maskedSecret, SIGNATURE_CHECK_SNIPPET, TICKET_REQUEST_EXAMPLE } from './helpdesk-snippets';
+import { PageHeader } from '../../components/ui/page-header';
 
 /** The project's help desk: where "Send to help desk" posts, the secret that signs it, and the API to read an end user. */
 export function HelpdeskSettingsPage() {
@@ -40,17 +41,16 @@ export function HelpdeskSettingsPage() {
   }
 
   return (
-    <div className="max-w-4xl space-y-6">
-      <div className="space-y-1">
-        <Link to="/settings" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="h-4 w-4" /> Settings
-        </Link>
-        <h1 className="text-2xl font-bold">Help desk</h1>
-        <p className="text-muted-foreground">
-          Any help desk that receives webhooks (Zendesk, Freshdesk, Intercom, your own) can get tickets from the page of an error group, with the end user, the
-          stack trace and links back here.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow={
+          <Link to="/settings" className="inline-flex items-center gap-1 hover:underline">
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> Settings
+          </Link>
+        }
+        title="Help desk"
+        description="Any help desk that receives webhooks (Zendesk, Freshdesk, Intercom, your own) can get tickets from the page of an error group, with the end user, the stack trace and links back here."
+      />
 
       <Card>
         <CardHeader>

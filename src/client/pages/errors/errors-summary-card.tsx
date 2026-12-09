@@ -24,8 +24,8 @@ export function ErrorsSummaryCard({ overview }: { overview: ErrorsOverview | und
         <div className="flex items-center gap-4">
           <Bug className="h-10 w-10 shrink-0 text-muted-foreground" aria-hidden />
           <div>
-            <h2 className="text-2xl font-bold">Errors</h2>
-            <p className="text-muted-foreground">Total number of errors in the last 24 hours</p>
+            <h2 className="text-xl font-bold">Last 24 hours</h2>
+            <p className="text-muted-foreground">Total number of errors, compared with the 24 hours before</p>
           </div>
         </div>
 
@@ -34,7 +34,7 @@ export function ErrorsSummaryCard({ overview }: { overview: ErrorsOverview | und
             <span className="h-9 w-20 animate-pulse bg-muted" />
           ) : change && style ? (
             <span
-              className={cn('inline-flex items-center gap-1.5 px-3 py-1.5 font-mono text-lg font-bold', style.className)}
+              className={cn('inline-flex items-center gap-1.5 px-3 py-1.5 text-lg font-bold', style.className)}
               title="Compared with the 24 hours before"
             >
               <style.icon className="h-5 w-5" aria-hidden />
@@ -42,7 +42,7 @@ export function ErrorsSummaryCard({ overview }: { overview: ErrorsOverview | und
               {change.label}
             </span>
           ) : (
-            <span className="font-mono text-sm text-muted-foreground">No errors in the 24 hours before</span>
+            <span className="text-sm text-muted-foreground">No errors in the 24 hours before</span>
           )}
         </div>
 

@@ -1,3 +1,4 @@
+import { PageHeader } from '../../components/ui/page-header';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Key, Plus, Copy, Trash2, Check, BookOpen, ArrowRight } from 'lucide-react';
@@ -9,6 +10,7 @@ import { ChoiceSelect } from '../../components/ui/choice-select';
 import { trpc } from '../../lib/trpc';
 import { useProjectStore } from '../../stores/projectStore';
 import { timeAgo } from '../../lib/utils';
+import { INSTRUMENTATION_DOCS_PATH } from '../../lib/app-paths';
 
 type KeyPermission = 'ingest' | 'read';
 
@@ -74,21 +76,16 @@ export function ApiKeysPage() {
   }
 
   return (
-    <div className="max-w-4xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">API Keys</h1>
-        <p className="text-muted-foreground">
-          Manage API keys for {currentProject.name}
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader eyebrow="Settings" title="API Keys" description={`Manage API keys for ${currentProject.name}`} />
 
       {createdKey && (
-        <Card className="border-green-500/50 bg-green-500/10">
+        <Card className="border-success/50 bg-success/10">
           <CardContent className="pt-6">
             <div className="flex items-start gap-4">
-              <Check className="h-5 w-5 text-green-500 mt-0.5" />
+              <Check className="h-5 w-5 text-success mt-0.5" />
               <div className="flex-1">
-                <h3 className="font-medium text-green-500 mb-2">API Key Created</h3>
+                <h3 className="font-medium text-success mb-2">API Key Created</h3>
                 <p className="text-sm text-muted-foreground mb-3">
                   Make sure to copy your API key now. You won't be able to see it again!
                 </p>
@@ -102,7 +99,7 @@ export function ApiKeysPage() {
                     onClick={() => copyToClipboard(createdKey, 'new-key')}
                   >
                     {copiedId === 'new-key' ? (
-                      <Check className="h-4 w-4 text-green-500" />
+                      <Check className="h-4 w-4 text-success" />
                     ) : (
                       <Copy className="h-4 w-4" />
                     )}
@@ -208,7 +205,7 @@ export function ApiKeysPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="text-red-500 hover:text-red-600 hover:bg-red-500/10"
+                      className="text-destructive hover:text-destructive hover:bg-destructive/10"
                       onClick={() => deleteKeyMutation.mutate({ keyId: key.id })}
                       disabled={deleteKeyMutation.isPending}
                     >
@@ -234,7 +231,7 @@ export function ApiKeysPage() {
                 Complete OpenTelemetry setup guides for all major languages and frameworks
               </CardDescription>
             </div>
-            <Link to="/docs/instrumentation">
+            <Link to={INSTRUMENTATION_DOCS_PATH} target="_blank" rel="noopener noreferrer">
               <Button>
                 View All Examples
                 <ArrowRight className="h-4 w-4 ml-2" />
@@ -247,7 +244,9 @@ export function ApiKeysPage() {
             {['Node.js', 'Python', 'Go', 'Java', 'Rust', '.NET', 'Ruby', 'PHP'].map((lang) => (
               <Link
                 key={lang}
-                to="/docs/instrumentation"
+                to={INSTRUMENTATION_DOCS_PATH}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/50 hover:bg-muted transition-colors text-sm"
               >
                 <span>{lang}</span>
@@ -291,7 +290,9 @@ sdk.start();`}
 
           <div className="pt-2">
             <Link
-              to="/docs/instrumentation"
+              to={INSTRUMENTATION_DOCS_PATH}
+              target="_blank"
+              rel="noopener noreferrer"
               className="text-primary hover:underline text-sm flex items-center gap-1"
             >
               See all instrumentation examples

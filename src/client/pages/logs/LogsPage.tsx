@@ -19,6 +19,7 @@ import { LOG_TIME_RANGES, type LogTimeRange, periodOf, zoomedPeriod } from '../.
 import { trpc } from '../../lib/trpc';
 import { formatNumber } from '../../lib/utils';
 import { useProjectStore } from '../../stores/projectStore';
+import { PageHeader } from '../../components/ui/page-header';
 
 /** Live mode searches again this often, moving the period up to now. */
 const LIVE_INTERVAL_MS = 3000;
@@ -110,42 +111,42 @@ function LogsExplorer() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Logs</h1>
-          <p className="text-muted-foreground">Search every log and field of the project</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <ChoiceSelect aria-label="Period" value={absolute ? CUSTOM_RANGE : filters.range} choices={rangeChoices} onValueChange={pickRange} className="w-56" />
-          {absolute && (
-            <Button variant="outline" onClick={() => pickRange(filters.range)} aria-label="Back to the relative period">
-              <RotateCcw className="h-4 w-4" />
-            </Button>
-          )}
-          <Button variant="outline" onClick={() => void setFilters({ live: !filters.live, from: null, to: null })} aria-pressed={filters.live}>
-            {filters.live ? (
-              <>
-                <Pause className="mr-2 h-4 w-4" />
-                Live
-              </>
-            ) : (
-              <>
-                <Play className="mr-2 h-4 w-4" />
-                Live tail
-              </>
+      <PageHeader
+        title="Logs"
+        description="Search every log and field of the project"
+        actions={
+          <>
+            <ChoiceSelect aria-label="Period" value={absolute ? CUSTOM_RANGE : filters.range} choices={rangeChoices} onValueChange={pickRange} className="w-56" />
+            {absolute && (
+              <Button variant="outline" onClick={() => pickRange(filters.range)} aria-label="Back to the relative period">
+                <RotateCcw className="h-4 w-4" />
+              </Button>
             )}
-          </Button>
-          <Button variant="outline" onClick={() => void createAlert()}>
-            <Bell className="mr-2 h-4 w-4" />
-            Create alert
-          </Button>
-          <Button variant="ghost" asChild>
-            <Link to="/settings/retention" aria-label="Retention and drop rules">
-              <Settings2 className="h-4 w-4" />
-            </Link>
-          </Button>
-        </div>
-      </div>
+            <Button variant="outline" onClick={() => void setFilters({ live: !filters.live, from: null, to: null })} aria-pressed={filters.live}>
+              {filters.live ? (
+                <>
+                  <Pause className="mr-2 h-4 w-4" />
+                  Live
+                </>
+              ) : (
+                <>
+                  <Play className="mr-2 h-4 w-4" />
+                  Live tail
+                </>
+              )}
+            </Button>
+            <Button variant="outline" onClick={() => void createAlert()}>
+              <Bell className="mr-2 h-4 w-4" />
+              Create alert
+            </Button>
+            <Button variant="ghost" asChild>
+              <Link to="/settings/retention" aria-label="Retention and drop rules">
+                <Settings2 className="h-4 w-4" />
+              </Link>
+            </Button>
+          </>
+        }
+      />
 
       <LogSearchBar query={query} onSearch={runSearch} error={searchError} />
       {alertError && <Notice tone="error">{alertError}</Notice>}
@@ -156,7 +157,7 @@ function LogsExplorer() {
             {histogram.error ? 'No count for this search' : total === undefined ? 'Counting...' : `${formatNumber(total)} logs`}
             {histogram.data && ` from ${period.from.slice(0, 19).replace('T', ' ')} to ${period.to.slice(0, 19).replace('T', ' ')} UTC`}
           </span>
-          {filters.live && <span className="font-medium text-green-600">Live: searching every {LIVE_INTERVAL_MS / 1000}s</span>}
+          {filters.live && <span className="font-medium text-success">Live: searching every {LIVE_INTERVAL_MS / 1000}s</span>}
         </div>
         {histogram.data && (
           <div className="border-b-2 border-border px-4 py-3">

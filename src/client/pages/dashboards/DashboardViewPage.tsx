@@ -153,8 +153,8 @@ export function DashboardViewPage() {
           {refreshInterval > 0 && (
             <span className="text-xs text-muted-foreground flex items-center gap-1">
               <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500 opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-green-500" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
               </span>
               Auto-refreshing
             </span>

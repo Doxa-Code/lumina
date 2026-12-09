@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Users, Plus, Trash2, Search, UserPlus, Shield, Crown } from 'lucide-react';
+import { Plus, Trash2, Search, UserPlus, Shield, Crown } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -20,6 +20,7 @@ import {
 } from '../../components/ui/select';
 import { trpc } from '../../lib/trpc';
 import { useAuthStore } from '../../stores/authStore';
+import { PageHeader } from '../../components/ui/page-header';
 
 const roleDescriptions: Record<string, string> = {
   OWNER: 'Full control over organization and all projects',
@@ -29,8 +30,8 @@ const roleDescriptions: Record<string, string> = {
 };
 
 const roleBadgeColors: Record<string, string> = {
-  OWNER: 'bg-yellow-500/10 text-yellow-500',
-  ADMIN: 'bg-red-500/10 text-red-500',
+  OWNER: 'bg-warning/10 text-warning',
+  ADMIN: 'bg-destructive/10 text-destructive',
   MEMBER: 'bg-blue-500/10 text-blue-500',
   VIEWER: 'bg-gray-500/10 text-gray-400',
 };
@@ -106,22 +107,18 @@ export function TeamMembersPage() {
   }
 
   return (
-    <div className="max-w-4xl space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Users className="h-6 w-6" />
-            Team Members
-          </h1>
-          <p className="text-muted-foreground">
-            Manage who has access to {currentOrganization.name}
-          </p>
-        </div>
-        <Button onClick={() => setAddMemberOpen(true)}>
-          <Plus className="h-4 w-4 mr-2" />
-          Add Member
-        </Button>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Settings"
+        title="Team Members"
+        description={`Manage who has access to ${currentOrganization.name}`}
+        actions={
+          <Button onClick={() => setAddMemberOpen(true)}>
+            <Plus className="h-4 w-4 mr-2" />
+            Add Member
+          </Button>
+        }
+      />
 
       <Card>
         <CardHeader>
@@ -133,7 +130,7 @@ export function TeamMembersPage() {
         <CardContent>
           {error ? (
             <div className="text-center py-8">
-              <p className="text-red-500 mb-2">Error loading members</p>
+              <p className="text-destructive mb-2">Error loading members</p>
               <p className="text-sm text-muted-foreground">{error.message}</p>
             </div>
           ) : isLoading ? (
@@ -165,7 +162,7 @@ export function TeamMembersPage() {
                       <p className="font-medium flex items-center gap-2">
                         {member.user.name}
                         {member.role === 'OWNER' && (
-                          <Crown className="h-4 w-4 text-yellow-500" />
+                          <Crown className="h-4 w-4 text-warning" />
                         )}
                       </p>
                       <p className="text-sm text-muted-foreground">{member.user.email}</p>
@@ -200,7 +197,7 @@ export function TeamMembersPage() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="text-red-500 hover:text-red-600 hover:bg-red-500/10"
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
                         onClick={() => setDeleteConfirm(member.id)}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -325,7 +322,7 @@ export function TeamMembersPage() {
               </Select>
             </div>
             {addMemberMutation.error && (
-              <p className="text-sm text-red-500">
+              <p className="text-sm text-destructive">
                 {addMemberMutation.error.message}
               </p>
             )}

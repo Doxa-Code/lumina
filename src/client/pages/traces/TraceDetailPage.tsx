@@ -31,10 +31,10 @@ function LogEntry({ log }: { log: Log }) {
   const severityColors: Record<string, string> = {
     TRACE: 'text-gray-400',
     DEBUG: 'text-blue-400',
-    INFO: 'text-green-400',
-    WARN: 'text-yellow-400',
-    ERROR: 'text-red-400',
-    FATAL: 'text-red-600',
+    INFO: 'text-success',
+    WARN: 'text-warning',
+    ERROR: 'text-destructive',
+    FATAL: 'text-destructive',
   };
 
   const severityColor = severityColors[log.severityText || 'INFO'] || 'text-muted-foreground';
@@ -209,12 +209,12 @@ export function TraceDetailPage() {
           </thead>
           <tbody>
             <tr>
-              <td className="py-3 px-4 font-mono text-xs">
+              <td className="py-3 px-4 text-xs">
                 {new Date(trace.startTime).toISOString().replace('T', ', ').slice(0, -5)}
               </td>
               <td className="py-3 px-4">{rootSpan?.serviceName || '-'}</td>
-              <td className="py-3 px-4 font-mono">{formatDuration(trace.durationMs)}</td>
-              <td className="py-3 px-4 font-mono">{trace.spanCount}</td>
+              <td className="py-3 px-4">{formatDuration(trace.durationMs)}</td>
+              <td className="py-3 px-4">{trace.spanCount}</td>
               <td className="py-3 px-4">{trace.services.join(', ')}</td>
             </tr>
           </tbody>

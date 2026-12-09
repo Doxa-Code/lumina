@@ -11,6 +11,7 @@ import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Badge } from '../../components/ui/badge';
 import { Notice } from '../../components/ui/notice';
+import { PageHeader } from '../../components/ui/page-header';
 
 /** Where the support team starts from a ticket: the end users seen lately, or one found by id or email. */
 export function EndUsersPage() {
@@ -21,12 +22,10 @@ export function EndUsersPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">End users</h1>
-        <p className="text-muted-foreground">
-          The people using your application, named by the enduser.id, user.id or user.email attributes of the telemetry.
-        </p>
-      </div>
+      <PageHeader
+        title="End users"
+        description="The people using your application, named by the enduser.id, user.id or user.email attributes of the telemetry."
+      />
 
       <form
         className="flex gap-2"
@@ -68,7 +67,7 @@ export function EndUsersPage() {
             {endUsers.data.map((endUser) => (
               <li key={endUser.identifier}>
                 <Link to={endUserPath(endUser.identifier)} className="flex items-center gap-4 px-4 py-3 hover:bg-muted/50">
-                  <span className="min-w-0 flex-1 truncate font-mono text-sm">{endUser.identifier}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm">{endUser.identifier}</span>
                   <span className="text-sm text-muted-foreground">{endUser.requestCount} requests</span>
                   {endUser.failedRequestCount > 0 && <Badge tone="danger">{endUser.failedRequestCount} failed</Badge>}
                   <span className="w-28 text-right text-xs text-muted-foreground">{timeAgo(endUser.lastSeenAt)}</span>

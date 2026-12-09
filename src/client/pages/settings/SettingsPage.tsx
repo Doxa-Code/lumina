@@ -4,6 +4,7 @@ import { Settings, Key, Users, Bell, Shield, Database, Trash2, Save, AlertTriang
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
+import { ChoiceSelect, type Choice } from '../../components/ui/choice-select';
 import {
   Dialog,
   DialogContent,
@@ -17,6 +18,20 @@ import { CONNECTED_APPS_PATH, HELPDESK_SETTINGS_PATH, OVERVIEW_PATH } from '../.
 import { useProjectStore } from '../../stores/projectStore';
 import { useAuthStore } from '../../stores/authStore';
 import { projectAfterDeletion } from '../../lib/project-after-deletion';
+import { PageHeader } from '../../components/ui/page-header';
+
+type ProjectEnvironment = 'production' | 'staging' | 'development';
+
+const ENVIRONMENT_CHOICES: ReadonlyArray<Choice<ProjectEnvironment>> = [
+  { value: 'production', label: 'Production' },
+  { value: 'staging', label: 'Staging' },
+  { value: 'development', label: 'Development' },
+];
+
+/** The project's environment when it is one of the choices; production otherwise. */
+function environmentOf(value: string | undefined): ProjectEnvironment {
+  return ENVIRONMENT_CHOICES.find((choice) => choice.value === value)?.value ?? 'production';
+}
 
 const settingsSections = [
   {
@@ -88,7 +103,7 @@ function ProjectSettings() {
   const { currentProject, projects, setCurrentProject, setProjects, clearProject } = useProjectStore();
   const organizationId = useAuthStore((state) => state.currentOrganization?.id);
   const [projectName, setProjectName] = useState(currentProject?.name || '');
-  const [environment, setEnvironment] = useState(currentProject?.environment || 'production');
+  const [environment, setEnvironment] = useState<ProjectEnvironment>(environmentOf(currentProject?.environment));
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
 
@@ -143,7 +158,7 @@ function ProjectSettings() {
     updateProjectMutation.mutate({
       projectId: currentProject.id,
       name: projectName,
-      environment: environment as 'production' | 'staging' | 'development',
+      environment,
     });
   };
 
@@ -163,15 +178,10 @@ function ProjectSettings() {
   }
 
   return (
-    <div className="max-w-4xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Settings</h1>
-        <p className="text-muted-foreground">
-          Manage settings for {currentProject.name}
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader title="Settings" description={`Manage settings for ${currentProject.name}`} />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {settingsSections.map((section) => {
           const header = (
             <CardHeader className="h-full justify-center border-b-0">
@@ -223,16 +233,13 @@ function ProjectSettings() {
             </div>
 
             <div className="grid gap-2">
-              <label className="text-sm font-medium">Environment</label>
-              <select
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              <label htmlFor="project-environment" className="text-sm font-medium">Environment</label>
+              <ChoiceSelect
+                id="project-environment"
                 value={environment}
-                onChange={(e) => setEnvironment(e.target.value)}
-              >
-                <option value="production">Production</option>
-                <option value="staging">Staging</option>
-                <option value="development">Development</option>
-              </select>
+                choices={ENVIRONMENT_CHOICES}
+                onValueChange={setEnvironment}
+              />
             </div>
 
           </div>
@@ -290,15 +297,15 @@ function ProjectSettings() {
         </CardContent>
       </Card>
 
-      <Card className="border-red-500/20">
+      <Card className="border-destructive/20">
         <CardHeader>
-          <CardTitle className="text-red-500">Danger Zone</CardTitle>
+          <CardTitle className="text-destructive">Danger Zone</CardTitle>
           <CardDescription>Irreversible actions for this project</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center justify-between p-4 border rounded-lg border-red-500/50">
+          <div className="flex items-center justify-between p-4 border rounded-lg border-destructive/50">
             <div>
-              <h4 className="font-medium text-red-500">Delete Project</h4>
+              <h4 className="font-medium text-destructive">Delete Project</h4>
               <p className="text-sm text-muted-foreground">
                 Permanently delete this project and all associated data
               </p>
@@ -314,7 +321,7 @@ function ProjectSettings() {
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-red-500">
+            <DialogTitle className="flex items-center gap-2 text-destructive">
               <AlertTriangle className="h-5 w-5" />
               Delete Project
             </DialogTitle>

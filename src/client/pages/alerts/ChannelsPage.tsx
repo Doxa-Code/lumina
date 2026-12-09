@@ -1,9 +1,12 @@
+import { PageHeader } from '../../components/ui/page-header';
+import { StatTile } from '../../components/ui/stat-tile';
 import { useState } from 'react';
 import { Plus, Edit, Trash2, Send, Mail, MessageSquare, Webhook, AlertCircle, BellRing } from 'lucide-react';
 import { Card, CardContent } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
+import { Checkbox } from '../../components/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../../components/ui/dialog';
 import { ConfirmDialog } from '../../components/ui/confirm-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
@@ -290,7 +293,7 @@ function CreateChannelDialog({
                 <div key={field.name} className="space-y-2">
                   <Label htmlFor={field.name}>
                     {field.label}
-                    {field.required && <span className="text-red-500 ml-1">*</span>}
+                    {field.required && <span className="text-destructive ml-1">*</span>}
                   </Label>
                   {field.type === 'textarea' ? (
                     <textarea
@@ -332,12 +335,10 @@ function CreateChannelDialog({
             </div>
 
             <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
+              <Checkbox
                 id="enabled"
                 checked={formData.enabled}
                 onChange={(e) => setFormData({ ...formData, enabled: e.target.checked })}
-                className="h-4 w-4 rounded border-gray-300"
               />
               <Label htmlFor="enabled" className="font-normal cursor-pointer">
                 Enable channel immediately
@@ -432,7 +433,7 @@ function ChannelCard({
                 <span className="text-muted-foreground capitalize">
                   {key.replace(/([A-Z])/g, ' $1').trim()}:
                 </span>
-                <span className="font-mono truncate">
+                <span className="truncate">
                   {key.toLowerCase().includes('key') ||
                   key.toLowerCase().includes('token') ||
                   key.toLowerCase().includes('password')
@@ -531,38 +532,24 @@ export function ChannelsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Notification Channels</h1>
-          <p className="text-muted-foreground">
-            Configure where alert notifications are sent
-          </p>
-        </div>
-        <CreateChannelDialog onSubmit={handleCreate} />
-      </div>
+      <PageHeader
+        eyebrow="Alerts"
+        title="Notification Channels"
+        description="Configure where alert notifications are sent"
+        actions={
+          <>
+            <CreateChannelDialog onSubmit={handleCreate} />
+          </>
+        }
+      />
 
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+      <section aria-label="Channels by type" className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
         {CHANNEL_TYPE_NAMES.map((type) => {
           const config = CHANNEL_TYPES[type];
-          const Icon = config.icon;
           const count = channels?.filter((c) => c.type === type).length || 0;
-          return (
-            <Card key={type}>
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-primary/10 rounded">
-                    <Icon className="h-5 w-5 text-primary" />
-                  </div>
-                  <div>
-                    <div className="text-2xl font-bold">{count}</div>
-                    <div className="text-sm text-muted-foreground">{config.label}</div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          );
+          return <StatTile key={type} label={config.label} icon={config.icon} value={count} />;
         })}
-      </div>
+      </section>
 
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

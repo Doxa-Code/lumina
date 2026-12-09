@@ -50,7 +50,7 @@ export function TimelineView({ kind, identifier, title, backTo, children }: Time
             <ArrowLeft className="h-4 w-4" /> {backTo.label}
           </Link>
           <h1 className="text-2xl font-bold">{title}</h1>
-          <p className="font-mono text-sm text-muted-foreground break-all">{identifier}</p>
+          <p className="text-sm text-muted-foreground break-all">{identifier}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {TIMELINE_PERIOD_OPTIONS.map((option) => (
@@ -112,7 +112,7 @@ function TimelineSummaryCards({ summary }: { summary: Timeline['summary'] }) {
         {cards.map((card) => (
           <Card key={card.label}>
             <CardContent className="pt-6">
-              <div className={`text-lg font-bold ${card.danger ? 'text-red-500' : ''}`}>{card.value}</div>
+              <div className={`text-lg font-bold ${card.danger ? 'text-destructive' : ''}`}>{card.value}</div>
               <div className="text-sm text-muted-foreground">{card.label}</div>
             </CardContent>
           </Card>
@@ -134,7 +134,7 @@ function TimelineEntryRow({ entry }: { entry: TimelineEntry }) {
   if (entry.kind === 'request') {
     return (
       <li className="flex items-start gap-3 px-4 py-3">
-        <Activity className={`mt-0.5 h-4 w-4 shrink-0 ${entry.failed ? 'text-red-500' : 'text-muted-foreground'}`} aria-hidden="true" />
+        <Activity className={`mt-0.5 h-4 w-4 shrink-0 ${entry.failed ? 'text-destructive' : 'text-muted-foreground'}`} aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <Link to={tracePath(entry.traceId)} className="font-medium hover:underline">
@@ -144,7 +144,7 @@ function TimelineEntryRow({ entry }: { entry: TimelineEntry }) {
             <span className="text-xs text-muted-foreground">{formatDuration(entry.durationMs)}</span>
             {entry.failed && <Badge tone="danger">Failed</Badge>}
           </div>
-          {entry.statusMessage && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{entry.statusMessage}</p>}
+          {entry.statusMessage && <p className="mt-1 text-sm text-destructive">{entry.statusMessage}</p>}
         </div>
         <time className="shrink-0 text-xs text-muted-foreground">{formatMoment(entry.startedAt)}</time>
       </li>
@@ -154,7 +154,7 @@ function TimelineEntryRow({ entry }: { entry: TimelineEntry }) {
   const Icon = isError ? AlertTriangle : FileText;
   return (
     <li className="flex items-start gap-3 px-4 py-3">
-      <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${isError ? 'text-red-500' : 'text-muted-foreground'}`} aria-hidden="true" />
+      <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${isError ? 'text-destructive' : 'text-muted-foreground'}`} aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={isError ? 'danger' : 'neutral'}>{entry.severityText ?? `severity ${entry.severityNumber}`}</Badge>

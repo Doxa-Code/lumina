@@ -10,17 +10,17 @@ import { trpc } from '../../lib/trpc';
 import { useAuthStore } from '../../stores/authStore';
 import type { FieldErrors } from '../auth/password-reset-form';
 import { emailChanged, fieldErrorsOf, validatePasswordChange, validateProfile } from './account-form';
+import { PageHeader } from '../../components/ui/page-header';
 
 /** The signed-in user's own account: the name and email others see, and the password. */
 export function AccountPage() {
   return (
-    <div className="max-w-2xl space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold">Account</h1>
-        <p className="text-muted-foreground">Your name, the email you sign in with, and your password.</p>
+    <div className="space-y-6">
+      <PageHeader title="Account" description="Your name, the email you sign in with, and your password." />
+      <div className="grid items-start gap-6 xl:grid-cols-2">
+        <ProfileCard />
+        <PasswordCard />
       </div>
-      <ProfileCard />
-      <PasswordCard />
     </div>
   );
 }

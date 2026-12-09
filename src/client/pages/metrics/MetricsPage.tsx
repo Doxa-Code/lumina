@@ -1,3 +1,5 @@
+import { PageHeader } from '../../components/ui/page-header';
+import { StatTile } from '../../components/ui/stat-tile';
 import { useState, useCallback } from 'react';
 import { BarChart3, TrendingUp, Clock, Filter, RefreshCw, X, Activity } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -40,7 +42,7 @@ const TIME_RANGES = [
 
 const TYPE_COLORS: Record<string, { bg: string; text: string; chart: string }> = {
   GAUGE: { bg: 'bg-blue-500/10', text: 'text-blue-500', chart: '#3b82f6' },
-  COUNTER: { bg: 'bg-green-500/10', text: 'text-green-500', chart: '#22c55e' },
+  COUNTER: { bg: 'bg-success/10', text: 'text-success', chart: '#22c55e' },
   HISTOGRAM: { bg: 'bg-purple-500/10', text: 'text-purple-500', chart: '#a855f7' },
   SUMMARY: { bg: 'bg-orange-500/10', text: 'text-orange-500', chart: '#f97316' },
 };
@@ -265,7 +267,7 @@ function MetricDetailPanel({
       <div className="relative w-full max-w-2xl bg-background border-l shadow-xl overflow-y-auto">
         <div className="sticky top-0 bg-background border-b p-4 flex items-center justify-between z-10">
           <div>
-            <h2 className="text-lg font-semibold font-mono">{metric.name}</h2>
+            <h2 className="text-lg font-semibold">{metric.name}</h2>
             <span className={`text-xs px-2 py-0.5 rounded ${colors.bg} ${colors.text}`}>
               {metric.type}
             </span>
@@ -359,23 +361,23 @@ function MetricDetailPanel({
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Total Points</span>
-                  <span className="font-mono">{metric.count.toLocaleString()}</span>
+                  <span>{metric.count.toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Last Seen</span>
-                  <span className="font-mono">{timeAgo(metric.lastSeen)}</span>
+                  <span>{timeAgo(metric.lastSeen)}</span>
                 </div>
                 {stats && (
                   <>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Range</span>
-                      <span className="font-mono">
+                      <span>
                         {stats.min.toFixed(2)} - {stats.max.toFixed(2)}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Points in Range</span>
-                      <span className="font-mono">{stats.count}</span>
+                      <span>{stats.count}</span>
                     </div>
                   </>
                 )}
@@ -410,7 +412,7 @@ function MetricCard({
   const trend = metric.avgValue > 0
     ? ((metric.lastValue - metric.avgValue) / metric.avgValue) * 100
     : 0;
-  const trendColor = trend > 0 ? 'text-green-500' : trend < 0 ? 'text-red-500' : 'text-muted-foreground';
+  const trendColor = trend > 0 ? 'text-success' : trend < 0 ? 'text-destructive' : 'text-muted-foreground';
 
   return (
     <Card
@@ -420,13 +422,13 @@ function MetricCard({
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <CardTitle className="text-base font-mono truncate">{metric.name}</CardTitle>
+            <CardTitle className="text-base truncate">{metric.name}</CardTitle>
             <span className={`text-xs px-2 py-0.5 rounded ${colors.bg} ${colors.text}`}>
               {metric.type}
             </span>
           </div>
           {trend !== 0 && (
-            <span className={`text-xs ${trendColor} font-mono`}>
+            <span className={`text-xs ${trendColor}`}>
               {trend > 0 ? '+' : ''}{trend.toFixed(1)}%
             </span>
           )}
@@ -451,11 +453,11 @@ function MetricCard({
           </div>
           <div>
             <div className="text-xs text-muted-foreground mb-1">Min</div>
-            <div className="text-lg font-mono">{metric.minValue.toFixed(2)}</div>
+            <div className="text-lg">{metric.minValue.toFixed(2)}</div>
           </div>
           <div>
             <div className="text-xs text-muted-foreground mb-1">Max</div>
-            <div className="text-lg font-mono">{metric.maxValue.toFixed(2)}</div>
+            <div className="text-lg">{metric.maxValue.toFixed(2)}</div>
           </div>
         </div>
         <div className="mt-4 pt-4 border-t flex items-center justify-between text-xs text-muted-foreground">
@@ -514,69 +516,23 @@ export function MetricsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Metrics</h1>
-          <p className="text-muted-foreground">
-            Monitor application and infrastructure metrics
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+      <PageHeader
+        title="Metrics"
+        description="Monitor application and infrastructure metrics"
+        actions={
           <Button variant="outline" size="sm" onClick={handleRefresh} disabled={isLoading || isRefreshing}>
-            <RefreshCw className={`h-4 w-4 mr-2 ${isLoading || isRefreshing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-4 w-4 mr-2 ${isLoading || isRefreshing ? 'animate-spin motion-reduce:animate-none' : ''}`} />
             Refresh
           </Button>
-        </div>
-      </div>
+        }
+      />
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-2">
-              <BarChart3 className="h-5 w-5 text-muted-foreground" />
-              <div>
-                <div className="text-2xl font-bold">{stats?.uniqueMetrics || 0}</div>
-                <div className="text-sm text-muted-foreground">Unique Metrics</div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-2">
-              <TrendingUp className="h-5 w-5 text-muted-foreground" />
-              <div>
-                <div className="text-2xl font-bold">
-                  {(stats?.totalDataPoints || 0).toLocaleString()}
-                </div>
-                <div className="text-sm text-muted-foreground">Data Points</div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-2">
-              <Clock className="h-5 w-5 text-muted-foreground" />
-              <div>
-                <div className="text-2xl font-bold">{timeRange}</div>
-                <div className="text-sm text-muted-foreground">Time Range</div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-2">
-              <Filter className="h-5 w-5 text-muted-foreground" />
-              <div>
-                <div className="text-2xl font-bold">{metricTypes.length}</div>
-                <div className="text-sm text-muted-foreground">Metric Types</div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <section aria-label="Key numbers" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatTile label="Unique metrics" icon={BarChart3} value={stats?.uniqueMetrics || 0} />
+        <StatTile label="Data points" icon={TrendingUp} value={(stats?.totalDataPoints || 0).toLocaleString()} />
+        <StatTile label="Time range" icon={Clock} value={timeRange} />
+        <StatTile label="Metric types" icon={Filter} value={metricTypes.length} />
+      </section>
 
       <div className="flex items-center gap-4">
         <div className="flex-1">
@@ -698,19 +654,19 @@ export function MetricsPage() {
                       className="border-b hover:bg-muted/50 cursor-pointer"
                       onClick={() => setSelectedMetric(metric)}
                     >
-                      <td className="py-2 font-mono text-sm">{metric.name}</td>
+                      <td className="py-2 text-sm">{metric.name}</td>
                       <td className="py-2">
                         <span className={`text-xs px-2 py-0.5 rounded ${colors.bg} ${colors.text}`}>
                           {metric.type}
                         </span>
                       </td>
-                      <td className="text-right py-2 font-mono" style={{ color: colors.chart }}>
+                      <td className="text-right py-2" style={{ color: colors.chart }}>
                         {metric.lastValue.toFixed(2)}
                       </td>
-                      <td className="text-right py-2 font-mono">{metric.avgValue.toFixed(2)}</td>
-                      <td className="text-right py-2 font-mono">{metric.minValue.toFixed(2)}</td>
-                      <td className="text-right py-2 font-mono">{metric.maxValue.toFixed(2)}</td>
-                      <td className="text-right py-2 font-mono">{metric.count.toLocaleString()}</td>
+                      <td className="text-right py-2">{metric.avgValue.toFixed(2)}</td>
+                      <td className="text-right py-2">{metric.minValue.toFixed(2)}</td>
+                      <td className="text-right py-2">{metric.maxValue.toFixed(2)}</td>
+                      <td className="text-right py-2">{metric.count.toLocaleString()}</td>
                       <td className="text-right py-2 text-muted-foreground">
                         {timeAgo(metric.lastSeen)}
                       </td>

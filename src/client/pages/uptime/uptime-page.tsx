@@ -17,6 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../componen
 import { UptimeBars } from '../../components/uptime/uptime-bars';
 import { formatUptime, UPTIME_STATE_LABEL } from '../../components/uptime/uptime-view';
 import { draftOf, EMPTY_MONITOR, INTERVAL_CHOICES, type MonitorDraft, settingsOf } from './uptime-monitor-form';
+import { PageHeader } from '../../components/ui/page-header';
 
 type Monitor = RouterOutputs['uptime']['list'][number];
 
@@ -33,18 +34,18 @@ export function UptimePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">Uptime</h1>
-          <p className="text-muted-foreground">
-            Is your application answering? Each URL is checked from Tracklime; two failures in a row notify the chosen channels.
-          </p>
-        </div>
-        <Button onClick={() => setEditing('new')}>
-          <Plus className="mr-2 h-4 w-4" />
-          Add monitor
-        </Button>
-      </div>
+      <PageHeader
+        title="Uptime"
+        description="Is your application answering? Each URL is checked from Tracklime; two failures in a row notify the chosen channels."
+        actions={
+          <>
+            <Button onClick={() => setEditing('new')}>
+              <Plus className="mr-2 h-4 w-4" />
+              Add monitor
+            </Button>
+          </>
+        }
+      />
 
       {monitors.error && <Notice tone="error">{errorMessageOf(monitors.error)}</Notice>}
       {deleteMonitor.error && <Notice tone="error">{errorMessageOf(deleteMonitor.error)}</Notice>}
@@ -65,7 +66,7 @@ export function UptimePage() {
                 <div className="flex flex-wrap items-center gap-3">
                   <Badge tone={STATE_TONE[monitor.state]}>{UPTIME_STATE_LABEL[monitor.state]}</Badge>
                   <span className="font-medium">{monitor.name}</span>
-                  <span className="truncate font-mono text-sm text-muted-foreground">{monitor.url}</span>
+                  <span className="truncate text-sm text-muted-foreground">{monitor.url}</span>
                   {monitor.shownOnStatusPage && <Badge tone="info">On status page</Badge>}
                   <span className="ml-auto text-sm">{formatUptime(monitor.uptime)} in 30 days</span>
                   <Button variant="ghost" size="icon" aria-label={`Edit ${monitor.name}`} onClick={() => setEditing(monitor)}>

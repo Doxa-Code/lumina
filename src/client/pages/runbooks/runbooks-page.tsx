@@ -14,6 +14,7 @@ import { FormField } from '../../components/ui/form-field';
 import { ConfirmDialog } from '../../components/ui/confirm-dialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog';
 import { Markdown } from '../../components/ui/markdown';
+import { PageHeader } from '../../components/ui/page-header';
 
 type Runbook = RouterOutputs['runbooks']['list'][number];
 
@@ -29,16 +30,18 @@ export function RunbooksPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">Runbooks</h1>
-          <p className="text-muted-foreground">What to check and who to call. A runbook shows with every error group whose title has its error text, or that it was pinned to.</p>
-        </div>
-        <Button onClick={() => setEditing('new')}>
-          <Plus className="mr-2 h-4 w-4" />
-          New runbook
-        </Button>
-      </div>
+      <PageHeader
+        title="Runbooks"
+        description="What to check and who to call. A runbook shows with every error group whose title has its error text, or that it was pinned to."
+        actions={
+          <>
+            <Button onClick={() => setEditing('new')}>
+              <Plus className="mr-2 h-4 w-4" />
+              New runbook
+            </Button>
+          </>
+        }
+      />
 
       {runbooks.error && <Notice tone="error">{errorMessageOf(runbooks.error)}</Notice>}
       {remove.error && <Notice tone="error">{errorMessageOf(remove.error)}</Notice>}
