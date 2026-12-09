@@ -34,7 +34,9 @@ export class ListErrorGroups {
     const timesOf = new Map<string, Date[]>();
     for (const occurrence of recent) {
       const fingerprint = this.fingerprints.of(occurrence);
-      timesOf.set(fingerprint, [...(timesOf.get(fingerprint) ?? []), occurrence.occurredAt]);
+      const times = timesOf.get(fingerprint) ?? [];
+      times.push(occurrence.occurredAt);
+      timesOf.set(fingerprint, times);
     }
 
     return right({

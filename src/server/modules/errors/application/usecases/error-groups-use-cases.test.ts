@@ -35,7 +35,7 @@ async function setup(occurrences: ErrorOccurrence[] = [], statuses: Record<strin
     return group;
   });
   await groups.add(opened);
-  const source = { of: async (_projectId: string, since: Date | null) => occurrences.filter((one) => since === null || one.occurredAt > since) };
+  const source = { of: async (_projectId: string, since: Date) => occurrences.filter((one) => one.occurredAt > since), identicalOf: async () => [] };
   return { groups, source };
 }
 

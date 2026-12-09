@@ -20,7 +20,10 @@ const occurrences: ErrorOccurrence[] = [
 
 function setup() {
   const groups = new InMemoryErrorGroupRepository();
-  const source = { of: async () => occurrences };
+  const source = {
+    of: async () => occurrences,
+    identicalOf: async () => occurrences.map(({ occurredAt, ...wording }) => ({ ...wording, count: 1, firstSeenAt: occurredAt, lastSeenAt: occurredAt })),
+  };
   const fingerprints = { of: signatureOf };
   const clock = { now: () => NOW };
   const members = { of: async () => [] };

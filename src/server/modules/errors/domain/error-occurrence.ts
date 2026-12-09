@@ -6,6 +6,16 @@ export interface ErrorOccurrence {
   readonly occurredAt: Date;
 }
 
+/** What tells one error from another: the service, the type and the message. */
+export type ErrorWording = Pick<ErrorOccurrence, 'serviceName' | 'type' | 'message'>;
+
+/** The occurrences of an error that read exactly the same: how many there are and when the first and the last happened. */
+export interface IdenticalOccurrences extends ErrorWording {
+  readonly count: number;
+  readonly firstSeenAt: Date;
+  readonly lastSeenAt: Date;
+}
+
 /** What an error occurrence is read from: a span with the ERROR status, as OpenTelemetry sends it. */
 export interface ErrorSpan {
   readonly serviceName: string;
@@ -49,7 +59,7 @@ export function errorOccurrenceOf(span: ErrorSpan): ErrorOccurrence {
  * What makes occurrences the same error: the service, the type and the message without the parts that change
  * from one occurrence to the next (ids, timestamps, numbers). The fingerprint of an error group is the hash of it.
  */
-export function signatureOf(occurrence: ErrorOccurrence): string {
+export function signatureOf(occurrence: ErrorWording): string {
   const message = occurrence.message
     .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, '<UUID>')
     .replace(/\b\d{10,13}\b/g, '<TIMESTAMP>')

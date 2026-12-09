@@ -35,6 +35,8 @@ Vocabulário do negócio do Tracklime. Cada conceito tem **um** termo em inglês
 | Português | English | Significado |
 |---|---|---|
 | ocorrência de erro | error occurrence | Uma vez em que um erro aconteceu: um span que terminou com status `ERROR`. Tipo e mensagem vêm do evento `exception` ou dos atributos `exception.*` do span. |
+| ocorrências idênticas | identical occurrences | As ocorrências de erro com o mesmo serviço, tipo e mensagem, contadas juntas pelo banco (quantas, a primeira e a última). O sync dos grupos lê assim, nunca uma a uma. |
+| redação do erro | error wording | Serviço, tipo e mensagem de um erro: o que distingue um erro de outro e gera o fingerprint. |
 | assinatura do erro | error signature | Serviço, tipo e mensagem sem as partes que mudam a cada ocorrência (UUIDs, timestamps, números). Ocorrências com a mesma assinatura são o mesmo erro. |
 | impressão digital | fingerprint | Hash (SHA-256, 32 caracteres) da assinatura. Identifica o erro dentro do projeto. |
 | grupo de erros | error group | As ocorrências de um mesmo erro, tratadas como um único problema. Tem status, responsável e eventos. |
