@@ -31,7 +31,8 @@ export interface AlertProps {
 
 const isInRange = (minutes: number) => Number.isInteger(minutes) && minutes >= 1 && minutes <= MAX_ALERT_MINUTES;
 
-function validateDefinition(definition: AlertDefinition): Either<AlertDefinitionError, AlertDefinition> {
+/** A definition an alert can hold: window and frequency in range and a query its dataset can run. */
+export function validateAlertDefinition(definition: AlertDefinition): Either<AlertDefinitionError, AlertDefinition> {
   if (!isInRange(definition.windowMinutes)) return left(new AlertWindowOutOfRangeError(MAX_ALERT_MINUTES));
   if (!isInRange(definition.frequencyMinutes)) return left(new AlertFrequencyOutOfRangeError(MAX_ALERT_MINUTES));
   const query = validateAlertQuery(definition.query);
@@ -54,7 +55,7 @@ export class Alert extends AggregateRoot<string> {
     definition: AlertDefinition;
     now: Date;
   }): Either<AlertDefinitionError, Alert> {
-    const definition = validateDefinition(input.definition);
+    const definition = validateAlertDefinition(input.definition);
     if (!definition.ok) return definition;
     return right(
       new Alert({
@@ -110,7 +111,7 @@ export class Alert extends AggregateRoot<string> {
 
   /** Replaces what the alert checks; its state stays until the next check. */
   define(definition: AlertDefinition, now: Date): Either<AlertDefinitionError, void> {
-    const valid = validateDefinition(definition);
+    const valid = validateAlertDefinition(definition);
     if (!valid.ok) return valid;
     this.props = { ...this.props, definition: valid.value, updatedAt: now };
     return right();
