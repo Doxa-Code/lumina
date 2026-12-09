@@ -4,9 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "drizzle-kit generate && drizzle-kit migrate && tsx watch src/server/main.ts",
-    "build": "vite build && npm run build:sdk && npm run build:docs-text && npm run build:copy-telemetry && esbuild src/server/main.ts --bundle --platform=node --target=node24 --format=cjs --outfile=dist/server.cjs --external:pg-native --external:lightningcss --external:fsevents --external:vite --external:esbuild --define:import.meta.url=import_meta_url --banner:js=\"const import_meta_url = require('url').pathToFileURL(__filename).href;\"",
+    "build": "vite build && npm run build:sdk && npm run build:docs-text && esbuild src/server/main.ts --bundle --platform=node --target=node24 --format=cjs --outfile=dist/server.cjs --external:pg-native --external:lightningcss --external:fsevents --external:vite --external:esbuild --define:import.meta.url=import_meta_url --banner:js=\"const import_meta_url = require('url').pathToFileURL(__filename).href;\"",
     "build:docs-text": "tsx scripts/build-docs-text.ts",
-    "build:copy-telemetry": "esbuild scripts/copy-telemetry-to-clickhouse.ts --bundle --platform=node --target=node24 --format=cjs --outfile=dist/copy-telemetry.cjs --external:pg-native",
     "build:sdk": "esbuild src/client/sdk/browser-sdk.ts --bundle --minify --format=iife --global-name=Tracklime --target=es2019 --outfile=dist/web/sdk/browser.js && esbuild src/client/sdk/browser-recorder.ts --bundle --minify --format=iife --global-name=TracklimeRecorder --target=es2019 --outfile=dist/web/sdk/browser-recorder.js",
     "start": "drizzle-kit migrate && node dist/server.cjs",
     "db:generate": "drizzle-kit generate",
