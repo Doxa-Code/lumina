@@ -12,7 +12,7 @@ import { ListErrorGroups } from './modules/errors/application/usecases/list-erro
 import { MergeErrorGroups } from './modules/errors/application/usecases/merge-error-groups.js';
 import { SyncErrorGroups } from './modules/errors/application/usecases/sync-error-groups.js';
 import { DrizzleErrorGroupRepository } from './modules/errors/infra/db/drizzle-error-group-repository.js';
-import { DrizzleErrorOccurrences } from './modules/errors/infra/db/drizzle-error-occurrences.js';
+import { ClickHouseErrorOccurrences } from './modules/errors/infra/db/clickhouse-error-occurrences.js';
 import { DrizzleOrganizationMembers } from './modules/errors/infra/db/drizzle-organization-members.js';
 import { Sha256ErrorFingerprints } from './modules/errors/infra/drivers/hash/sha256-error-fingerprints.js';
 import { CompletePasswordReset } from './modules/identity/application/usecases/complete-password-reset.js';
@@ -45,7 +45,7 @@ describe('createAdapters', () => {
     const adapters = createAdapters(database, telemetry, { production: false, appUrl: 'http://localhost:3000', resend: null });
 
     expect(adapters.errorGroups).toBeInstanceOf(DrizzleErrorGroupRepository);
-    expect(adapters.errorOccurrences).toBeInstanceOf(DrizzleErrorOccurrences);
+    expect(adapters.errorOccurrences).toBeInstanceOf(ClickHouseErrorOccurrences);
     expect(adapters.organizationMembers).toBeInstanceOf(DrizzleOrganizationMembers);
     expect(adapters.errorFingerprints).toBeInstanceOf(Sha256ErrorFingerprints);
     expect(adapters.ids.next()).toMatch(/^[0-9a-f-]{36}$/);

@@ -58,9 +58,9 @@ export interface TestSpan {
   statusMessage?: string | null;
   startTime?: Date;
   durationMs?: number;
-  attributes?: Record<string, unknown>;
-  resourceAttributes?: Record<string, unknown>;
-  events?: unknown[];
+  attributes?: unknown;
+  resourceAttributes?: unknown;
+  events?: unknown;
 }
 
 export function spanRow(span: TestSpan) {

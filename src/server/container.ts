@@ -96,7 +96,7 @@ import { MergeErrorGroups } from './modules/errors/application/usecases/merge-er
 import type { OrganizationMembers } from './modules/errors/application/usecases/organization-members.js';
 import { SyncErrorGroups } from './modules/errors/application/usecases/sync-error-groups.js';
 import { DrizzleErrorGroupRepository } from './modules/errors/infra/db/drizzle-error-group-repository.js';
-import { DrizzleErrorOccurrences } from './modules/errors/infra/db/drizzle-error-occurrences.js';
+import { ClickHouseErrorOccurrences } from './modules/errors/infra/db/clickhouse-error-occurrences.js';
 import { DrizzleOrganizationMembers } from './modules/errors/infra/db/drizzle-organization-members.js';
 import { Sha256ErrorFingerprints } from './modules/errors/infra/drivers/hash/sha256-error-fingerprints.js';
 import type { Clock } from './modules/identity/application/usecases/clock.js';
@@ -210,7 +210,7 @@ export function createAdapters(database: Database, telemetry: TelemetryDatabase,
     passwordResetMailer: passwordResetMailer(env),
     clock: new SystemClock(),
     errorGroups: new DrizzleErrorGroupRepository(database),
-    errorOccurrences: new DrizzleErrorOccurrences(database),
+    errorOccurrences: new ClickHouseErrorOccurrences(telemetry),
     errorFingerprints: new Sha256ErrorFingerprints(),
     organizationMembers: new DrizzleOrganizationMembers(database),
     ids: { next: () => randomUUID() },
