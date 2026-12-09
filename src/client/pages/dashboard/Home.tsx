@@ -1,454 +1,320 @@
-import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../../components/ui/card';
+import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Activity,
   AlertTriangle,
-  Clock,
-  Server,
   ArrowRight,
-  Zap,
-  AlertCircle,
   CheckCircle2,
-  XCircle,
+  Clock,
+  HeartPulse,
+  KeyRound,
+  Radar,
+  Server,
+  Zap,
+  type LucideIcon,
 } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
+import { PageHeader } from '../../components/ui/page-header';
+import { StatTile } from '../../components/ui/stat-tile';
+import { EmptyState } from '../../components/ui/empty-state';
+import { LinkList, LinkListItem, LinkListSkeleton } from '../../components/ui/link-list';
 import { useProjectStore } from '../../stores/projectStore';
 import { trpc } from '../../lib/trpc';
-import { formatDuration, timeAgo } from '../../lib/utils';
+import { cn, formatDuration, timeAgo } from '../../lib/utils';
+import { API_KEYS_PATH, INSTRUMENTATION_DOCS_PATH } from '../../lib/app-paths';
+import { errorRateOf, healthOf, needsAttention } from '../../lib/service-health';
+import { HEALTH_TONE_FILL, HEALTH_TONE_TEXT } from '../../components/ui/health-tone';
+import { serializeTracesFilters } from '../../hooks/useTracesFilters';
 
-function HealthIndicator({ errorRate }: { errorRate: number }) {
-  if (errorRate === 0) {
-    return (
-      <div className="flex items-center gap-2 text-green-500">
-        <CheckCircle2 className="h-5 w-5" />
-        <span className="font-medium">Healthy</span>
-      </div>
-    );
-  }
-  if (errorRate < 1) {
-    return (
-      <div className="flex items-center gap-2 text-green-500">
-        <CheckCircle2 className="h-5 w-5" />
-        <span className="font-medium">Good</span>
-      </div>
-    );
-  }
-  if (errorRate < 5) {
-    return (
-      <div className="flex items-center gap-2 text-yellow-500">
-        <AlertCircle className="h-5 w-5" />
-        <span className="font-medium">Degraded</span>
-      </div>
-    );
-  }
+const tracesUrl = (filters: Parameters<typeof serializeTracesFilters>[1]) => `/traces${serializeTracesFilters(filters)}`;
+
+function Panel({
+  icon: Icon,
+  title,
+  description,
+  viewAll,
+  children,
+}: {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  viewAll?: { to: string; label: string };
+  children: ReactNode;
+}) {
   return (
-    <div className="flex items-center gap-2 text-red-500">
-      <XCircle className="h-5 w-5" />
-      <span className="font-medium">Unhealthy</span>
-    </div>
+    <Card className="flex flex-col">
+      <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
+        <div className="space-y-1">
+          <CardTitle className="flex items-center gap-2">
+            <Icon className="h-4 w-4 text-primary" aria-hidden />
+            {title}
+          </CardTitle>
+          <CardDescription>{description}</CardDescription>
+        </div>
+        {viewAll && (
+          <Link
+            to={viewAll.to}
+            className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-primary hover:underline"
+            aria-label={viewAll.label}
+          >
+            View all <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+          </Link>
+        )}
+      </CardHeader>
+      <CardContent className="flex-1 p-0">{children}</CardContent>
+    </Card>
+  );
+}
+
+function GettingStarted() {
+  const steps = [
+    { icon: KeyRound, title: 'Create an API key', text: 'It authenticates the telemetry your services send.', to: API_KEYS_PATH, external: false },
+    { icon: Radar, title: 'Instrument your app', text: 'Add OpenTelemetry with one of the examples.', to: INSTRUMENTATION_DOCS_PATH, external: true },
+    { icon: Activity, title: 'Watch it arrive', text: 'Requests, errors and latency show up here on their own.', to: null, external: false },
+  ];
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Get started</CardTitle>
+        <CardDescription>Send telemetry from your services to see their health here</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ol className="grid gap-4 md:grid-cols-3">
+          {steps.map((step, index) => {
+            const body = (
+              <>
+                <div className="flex items-center justify-between">
+                  <step.icon className="h-5 w-5 text-primary" aria-hidden />
+                  <span className="text-xs font-semibold tabular-nums text-muted-foreground">0{index + 1}</span>
+                </div>
+                <div className="mt-4 font-semibold">{step.title}</div>
+                <p className="mt-1 text-sm text-muted-foreground">{step.text}</p>
+              </>
+            );
+            const box = 'block h-full border-2 border-border p-4';
+
+            return (
+              <li key={step.title}>
+                {step.to ? (
+                  <Link
+                    to={step.to}
+                    {...(step.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                    className={cn(box, 'transition-colors hover:border-primary')}
+                  >
+                    {body}
+                  </Link>
+                ) : (
+                  <div className={cn(box, 'bg-muted/40')}>{body}</div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </CardContent>
+    </Card>
   );
 }
 
 export function HomePage() {
   const { currentProject } = useProjectStore();
-  const navigate = useNavigate();
+  const enabled = !!currentProject;
 
-  const { data: services, isLoading: servicesLoading } = trpc.traces.services.useQuery(
-    {},
-    { enabled: !!currentProject }
-  );
-
-  const { data: slowestEndpoints, isLoading: slowestLoading } = trpc.traces.slowestEndpoints.useQuery(
-    { limit: 5 },
-    { enabled: !!currentProject }
-  );
-
-  const { data: errorEndpoints, isLoading: errorsLoading } = trpc.traces.errorEndpoints.useQuery(
-    { limit: 5 },
-    { enabled: !!currentProject }
-  );
-
-  const { data: recentErrors, isLoading: recentErrorsLoading } = trpc.traces.recentErrors.useQuery(
-    { limit: 5 },
-    { enabled: !!currentProject }
-  );
-
-  // Calculate aggregated stats
-  const totalRequests = services?.reduce((sum, s) => sum + s.traceCount, 0) || 0;
-  const totalErrors = services?.reduce((sum, s) => sum + s.errorCount, 0) || 0;
-  const totalSpans = services?.reduce((sum, s) => sum + s.spanCount, 0) || 0;
-  const overallErrorRate = totalSpans > 0 ? (totalErrors / totalSpans) * 100 : 0;
-  const avgLatency = services && services.length > 0
-    ? services.reduce((sum, s) => sum + s.avgDurationMs, 0) / services.length
-    : 0;
-
-  // Find problematic services (error rate > 1%)
-  const problematicServices = services?.filter(s => {
-    const errorRate = s.spanCount > 0 ? (s.errorCount / s.spanCount) * 100 : 0;
-    return errorRate > 1;
-  }).sort((a, b) => {
-    const rateA = a.spanCount > 0 ? (a.errorCount / a.spanCount) * 100 : 0;
-    const rateB = b.spanCount > 0 ? (b.errorCount / b.spanCount) * 100 : 0;
-    return rateB - rateA;
-  }) || [];
+  const services = trpc.traces.services.useQuery({}, { enabled });
+  const slowest = trpc.traces.slowestEndpoints.useQuery({ limit: 5 }, { enabled });
+  const errorProne = trpc.traces.errorEndpoints.useQuery({ limit: 5 }, { enabled });
+  const recentErrors = trpc.traces.recentErrors.useQuery({ limit: 5 }, { enabled });
 
   if (!currentProject) {
     return (
-      <div className="flex h-full items-center justify-center">
-        <div className="text-center">
-          <h2 className="text-xl font-semibold">No project selected</h2>
-          <p className="text-muted-foreground mt-2">
-            Select a project from the header to get started
-          </p>
-        </div>
-      </div>
+      <EmptyState
+        icon={Server}
+        title="No project selected"
+        description="Pick a project in the header to see its health."
+        className="h-full"
+      />
     );
   }
 
-  const isLoading = servicesLoading || slowestLoading || errorsLoading;
-  const hasData = services && services.length > 0;
+  const serviceList = services.data ?? [];
+  const totalRequests = serviceList.reduce((sum, s) => sum + s.traceCount, 0);
+  const totalErrors = serviceList.reduce((sum, s) => sum + s.errorCount, 0);
+  const totalSpans = serviceList.reduce((sum, s) => sum + s.spanCount, 0);
+  const overallErrorRate = errorRateOf({ errorCount: totalErrors, spanCount: totalSpans });
+  const health = healthOf(overallErrorRate);
+  const avgLatency = serviceList.length > 0
+    ? serviceList.reduce((sum, s) => sum + s.avgDurationMs, 0) / serviceList.length
+    : 0;
+  const attention = needsAttention(serviceList);
+
+  const kpisLoading = services.isLoading;
+  const hasData = serviceList.length > 0;
+  const slowestMax = Math.max(0, ...(slowest.data ?? []).map((e) => e.avgDurationMs));
+  const errorMax = Math.max(0, ...(errorProne.data ?? []).map((e) => e.errorCount));
+  const plural = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Dashboard</h1>
-        <p className="text-muted-foreground">
-          {currentProject.name} health and performance overview
-        </p>
-      </div>
+      <PageHeader eyebrow="Overview" title={currentProject.name} description="Health and performance of every service in this project" />
 
-      {/* Health Overview */}
-      <div className="grid gap-4 md:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              System Health
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <div className="h-7 w-24 bg-muted rounded animate-pulse" />
-            ) : (
-              <HealthIndicator errorRate={overallErrorRate} />
-            )}
-          </CardContent>
-        </Card>
+      <section aria-label="Key numbers" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatTile
+          label="System health"
+          icon={HeartPulse}
+          loading={kpisLoading}
+          tone={hasData ? health.tone : undefined}
+          value={hasData ? health.label : 'No data'}
+          hint={hasData ? plural(serviceList.length, 'service') + ' reporting' : 'Waiting for telemetry'}
+        />
+        <StatTile
+          label="Requests"
+          icon={Activity}
+          loading={kpisLoading}
+          value={totalRequests.toLocaleString()}
+          hint={plural(totalSpans, 'span')}
+        />
+        <StatTile
+          label="Error rate"
+          icon={AlertTriangle}
+          loading={kpisLoading}
+          tone={hasData ? health.tone : undefined}
+          value={`${overallErrorRate.toFixed(2)}%`}
+          hint={`${plural(totalErrors, 'error')} in ${plural(totalSpans, 'span')}`}
+        />
+        <StatTile
+          label="Avg latency"
+          icon={Clock}
+          loading={kpisLoading}
+          value={formatDuration(avgLatency)}
+          hint="Mean across services"
+        />
+      </section>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Total Requests
-            </CardTitle>
-            <Activity className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <div className="h-8 w-16 bg-muted rounded animate-pulse" />
-            ) : (
-              <div className="text-2xl font-bold">{totalRequests.toLocaleString()}</div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Error Rate
-            </CardTitle>
-            <AlertTriangle className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <div className="h-8 w-16 bg-muted rounded animate-pulse" />
-            ) : (
-              <div className={`text-2xl font-bold ${overallErrorRate > 5 ? 'text-red-500' : overallErrorRate > 1 ? 'text-yellow-500' : 'text-green-500'}`}>
-                {overallErrorRate.toFixed(2)}%
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Avg Latency
-            </CardTitle>
-            <Clock className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <div className="h-8 w-16 bg-muted rounded animate-pulse" />
-            ) : (
-              <div className="text-2xl font-bold">{formatDuration(avgLatency)}</div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {!hasData && !isLoading ? (
-        /* Getting Started */
-        <Card>
-          <CardHeader>
-            <CardTitle>Get Started</CardTitle>
-            <CardDescription>
-              Start sending telemetry data to see insights here
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-3">
-              <Link to="/settings/api-keys" className="block p-4 rounded-lg border hover:border-primary/50 transition-colors">
-                <div className="font-medium mb-1">1. Create API Key</div>
-                <p className="text-sm text-muted-foreground">Generate a key to authenticate your telemetry</p>
-              </Link>
-              <Link to="/docs/instrumentation" className="block p-4 rounded-lg border hover:border-primary/50 transition-colors">
-                <div className="font-medium mb-1">2. Instrument App</div>
-                <p className="text-sm text-muted-foreground">Add OpenTelemetry to your application</p>
-              </Link>
-              <div className="p-4 rounded-lg border bg-muted/30">
-                <div className="font-medium mb-1">3. View Data</div>
-                <p className="text-sm text-muted-foreground">Data will appear here automatically</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+      {!hasData && !kpisLoading ? (
+        <GettingStarted />
       ) : (
         <>
-          {/* Problematic Services Alert */}
-          {problematicServices.length > 0 && (
-            <Card className="border-yellow-500/30 bg-yellow-500/5">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base flex items-center gap-2 text-yellow-600 dark:text-yellow-400">
-                  <AlertCircle className="h-5 w-5" />
-                  Services Needing Attention
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex flex-wrap gap-2">
-                  {problematicServices.slice(0, 5).map((service) => {
-                    const errorRate = service.spanCount > 0 ? (service.errorCount / service.spanCount) * 100 : 0;
-                    return (
+          {attention.length > 0 && (
+            <section
+              aria-labelledby="attention-title"
+              className="flex flex-col gap-3 border-2 border-warning/60 bg-warning/5 px-5 py-4 md:flex-row md:items-center"
+            >
+              <h2 id="attention-title" className="flex shrink-0 items-center gap-2 text-sm text-warning">
+                <AlertTriangle className="h-4 w-4" aria-hidden />
+                Needs attention
+              </h2>
+              <ul className="flex flex-wrap gap-2">
+                {attention.slice(0, 5).map((service) => {
+                  const tone = healthOf(errorRateOf(service)).tone;
+                  return (
+                    <li key={service.serviceName}>
                       <Link
-                        key={service.serviceName}
-                        to={`/traces?service=${encodeURIComponent(service.serviceName)}`}
-                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 text-sm hover:bg-yellow-500/20 transition-colors"
+                        to={tracesUrl({ serviceName: service.serviceName, status: 'ERROR' })}
+                        className="inline-flex items-center gap-2 border-2 border-border bg-background px-3 py-1 text-sm transition-colors hover:border-warning"
                       >
+                        <span className={cn('h-2 w-2 rounded-full', HEALTH_TONE_FILL[tone])} aria-hidden />
                         <span className="font-medium">{service.serviceName}</span>
-                        <span className="text-yellow-600/70 dark:text-yellow-400/70">{errorRate.toFixed(1)}% errors</span>
+                        <span className={cn('tabular-nums', HEALTH_TONE_TEXT[tone])}>{errorRateOf(service).toFixed(1)}% errors</span>
                       </Link>
-                    );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
           )}
 
           <div className="grid gap-6 lg:grid-cols-2">
-            {/* Slowest Endpoints */}
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-muted-foreground" />
-                    Slowest Endpoints
-                  </CardTitle>
-                  <CardDescription>Endpoints with highest average latency</CardDescription>
-                </div>
-              </CardHeader>
-              <CardContent>
-                {slowestLoading ? (
-                  <div className="space-y-3">
-                    {[1, 2, 3].map((i) => (
-                      <div key={i} className="h-12 bg-muted rounded animate-pulse" />
-                    ))}
-                  </div>
-                ) : !slowestEndpoints || slowestEndpoints.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-4">No data yet</p>
-                ) : (
-                  <div className="space-y-2">
-                    {slowestEndpoints.map((endpoint) => (
-                      <div
-                        key={`${endpoint.serviceName}-${endpoint.name}`}
-                        className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 cursor-pointer transition-colors"
-                        onClick={() => navigate(`/traces?search=${encodeURIComponent(endpoint.name)}`)}
-                      >
-                        <div className="flex-1 min-w-0">
-                          <div className="font-medium text-sm truncate">{endpoint.name}</div>
-                          <div className="text-xs text-muted-foreground">{endpoint.serviceName}</div>
-                        </div>
-                        <div className="text-right ml-4">
-                          <div className="font-mono text-sm font-medium text-orange-500">
-                            {formatDuration(endpoint.avgDurationMs)}
-                          </div>
-                          <div className="text-xs text-muted-foreground">
-                            p95: {formatDuration(endpoint.p95DurationMs)}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            <Panel icon={Clock} title="Slowest endpoints" description="Highest average latency">
+              {slowest.isLoading ? (
+                <LinkListSkeleton />
+              ) : !slowest.data?.length ? (
+                <EmptyState icon={Clock} title="No requests yet" />
+              ) : (
+                <LinkList label="Slowest endpoints">
+                  {slowest.data.map((endpoint) => (
+                    <LinkListItem
+                      key={`${endpoint.serviceName}-${endpoint.name}`}
+                      to={tracesUrl({ search: endpoint.name, serviceName: endpoint.serviceName })}
+                      title={endpoint.name}
+                      subtitle={endpoint.serviceName}
+                      value={formatDuration(endpoint.avgDurationMs)}
+                      detail={`p95 ${formatDuration(endpoint.p95DurationMs)}`}
+                      share={slowestMax > 0 ? endpoint.avgDurationMs / slowestMax : 0}
+                    />
+                  ))}
+                </LinkList>
+              )}
+            </Panel>
 
-            {/* Error Prone Endpoints */}
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <AlertTriangle className="h-4 w-4 text-muted-foreground" />
-                    Error Prone Endpoints
-                  </CardTitle>
-                  <CardDescription>Endpoints with most errors</CardDescription>
-                </div>
-              </CardHeader>
-              <CardContent>
-                {errorsLoading ? (
-                  <div className="space-y-3">
-                    {[1, 2, 3].map((i) => (
-                      <div key={i} className="h-12 bg-muted rounded animate-pulse" />
-                    ))}
-                  </div>
-                ) : !errorEndpoints || errorEndpoints.length === 0 ? (
-                  <div className="text-center py-4">
-                    <CheckCircle2 className="h-8 w-8 mx-auto text-green-500 mb-2" />
-                    <p className="text-sm text-muted-foreground">No errors detected</p>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {errorEndpoints.map((endpoint) => (
-                      <div
-                        key={`${endpoint.serviceName}-${endpoint.name}`}
-                        className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 cursor-pointer transition-colors"
-                        onClick={() => navigate(`/traces?search=${encodeURIComponent(endpoint.name)}&status=ERROR`)}
-                      >
-                        <div className="flex-1 min-w-0">
-                          <div className="font-medium text-sm truncate">{endpoint.name}</div>
-                          <div className="text-xs text-muted-foreground">{endpoint.serviceName}</div>
-                        </div>
-                        <div className="text-right ml-4">
-                          <div className="font-mono text-sm font-medium text-red-500">
-                            {endpoint.errorCount} errors
-                          </div>
-                          <div className="text-xs text-muted-foreground">
-                            {endpoint.errorRate.toFixed(1)}% rate
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </div>
+            <Panel icon={AlertTriangle} title="Error-prone endpoints" description="Most errors">
+              {errorProne.isLoading ? (
+                <LinkListSkeleton />
+              ) : !errorProne.data?.length ? (
+                <EmptyState icon={CheckCircle2} tone="success" title="No errors detected" description="No endpoint returned an error." />
+              ) : (
+                <LinkList label="Error-prone endpoints">
+                  {errorProne.data.map((endpoint) => (
+                    <LinkListItem
+                      key={`${endpoint.serviceName}-${endpoint.name}`}
+                      to={tracesUrl({ search: endpoint.name, serviceName: endpoint.serviceName, status: 'ERROR' })}
+                      title={endpoint.name}
+                      subtitle={endpoint.serviceName}
+                      value={<span className="text-destructive">{plural(endpoint.errorCount, 'error')}</span>}
+                      detail={`${endpoint.errorRate.toFixed(1)}% of requests`}
+                      share={errorMax > 0 ? endpoint.errorCount / errorMax : 0}
+                      shareClassName="bg-destructive/70"
+                    />
+                  ))}
+                </LinkList>
+              )}
+            </Panel>
 
-          <div className="grid gap-6 lg:grid-cols-2">
-            {/* Recent Errors */}
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <Zap className="h-4 w-4 text-muted-foreground" />
-                    Recent Errors
-                  </CardTitle>
-                  <CardDescription>Latest error occurrences</CardDescription>
-                </div>
-                <Link to="/errors" className="text-sm text-primary hover:underline flex items-center gap-1">
-                  View all <ArrowRight className="h-3 w-3" />
-                </Link>
-              </CardHeader>
-              <CardContent>
-                {recentErrorsLoading ? (
-                  <div className="space-y-3">
-                    {[1, 2, 3].map((i) => (
-                      <div key={i} className="h-12 bg-muted rounded animate-pulse" />
-                    ))}
-                  </div>
-                ) : !recentErrors || recentErrors.length === 0 ? (
-                  <div className="text-center py-4">
-                    <CheckCircle2 className="h-8 w-8 mx-auto text-green-500 mb-2" />
-                    <p className="text-sm text-muted-foreground">No recent errors</p>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {recentErrors.map((error) => (
-                      <Link
-                        key={`${error.traceId}-${error.spanId}`}
-                        to={`/traces/${error.traceId}`}
-                        className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 transition-colors"
-                      >
-                        <div className="flex-1 min-w-0">
-                          <div className="font-medium text-sm truncate text-red-500">{error.name}</div>
-                          <div className="text-xs text-muted-foreground truncate">
-                            {error.statusMessage || error.serviceName}
-                          </div>
-                        </div>
-                        <div className="text-right ml-4">
-                          <div className="text-xs text-muted-foreground">
-                            {timeAgo(error.startTime)}
-                          </div>
-                        </div>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            <Panel icon={Zap} title="Recent errors" description="Latest error occurrences" viewAll={{ to: '/errors', label: 'View all errors' }}>
+              {recentErrors.isLoading ? (
+                <LinkListSkeleton />
+              ) : !recentErrors.data?.length ? (
+                <EmptyState icon={CheckCircle2} tone="success" title="No recent errors" />
+              ) : (
+                <LinkList label="Recent errors">
+                  {recentErrors.data.map((error) => (
+                    <LinkListItem
+                      key={`${error.traceId}-${error.spanId}`}
+                      to={`/traces/${error.traceId}`}
+                      leading={<span className="h-2 w-2 shrink-0 rounded-full bg-destructive" aria-hidden />}
+                      title={error.name}
+                      subtitle={error.statusMessage || error.serviceName}
+                      detail={timeAgo(error.startTime)}
+                    />
+                  ))}
+                </LinkList>
+              )}
+            </Panel>
 
-            {/* Services */}
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <Server className="h-4 w-4 text-muted-foreground" />
-                    Services
-                  </CardTitle>
-                  <CardDescription>All detected services</CardDescription>
-                </div>
-                <Link to="/services" className="text-sm text-primary hover:underline flex items-center gap-1">
-                  View all <ArrowRight className="h-3 w-3" />
-                </Link>
-              </CardHeader>
-              <CardContent>
-                {servicesLoading ? (
-                  <div className="space-y-3">
-                    {[1, 2, 3].map((i) => (
-                      <div key={i} className="h-12 bg-muted rounded animate-pulse" />
-                    ))}
-                  </div>
-                ) : !services || services.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-4">No services yet</p>
-                ) : (
-                  <div className="space-y-2">
-                    {services.slice(0, 5).map((service) => {
-                      const errorRate = service.spanCount > 0 ? (service.errorCount / service.spanCount) * 100 : 0;
-                      return (
-                        <Link
-                          key={service.serviceName}
-                          to={`/traces?service=${encodeURIComponent(service.serviceName)}`}
-                          className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 transition-colors"
-                        >
-                          <div className="flex items-center gap-3">
-                            <div className={`w-2 h-2 rounded-full ${errorRate > 5 ? 'bg-red-500' : errorRate > 1 ? 'bg-yellow-500' : 'bg-green-500'}`} />
-                            <div>
-                              <div className="font-medium text-sm">{service.serviceName}</div>
-                              <div className="text-xs text-muted-foreground">
-                                {service.traceCount.toLocaleString()} requests
-                              </div>
-                            </div>
-                          </div>
-                          <div className="text-right">
-                            <div className="text-sm font-mono">{formatDuration(service.avgDurationMs)}</div>
-                            <div className={`text-xs ${errorRate > 1 ? 'text-red-500' : 'text-muted-foreground'}`}>
-                              {errorRate.toFixed(1)}% errors
-                            </div>
-                          </div>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            <Panel icon={Server} title="Services" description="Every service sending telemetry" viewAll={{ to: '/services', label: 'View all services' }}>
+              {services.isLoading ? (
+                <LinkListSkeleton />
+              ) : (
+                <LinkList label="Services">
+                  {serviceList.slice(0, 5).map((service) => {
+                    const rate = errorRateOf(service);
+                    const tone = healthOf(rate).tone;
+                    return (
+                      <LinkListItem
+                        key={service.serviceName}
+                        to={tracesUrl({ serviceName: service.serviceName })}
+                        leading={
+                          <span className={cn('h-2 w-2 shrink-0 rounded-full', HEALTH_TONE_FILL[tone])} role="img" aria-label={healthOf(rate).label} />
+                        }
+                        title={service.serviceName}
+                        subtitle={plural(service.traceCount, 'request')}
+                        value={formatDuration(service.avgDurationMs)}
+                        detail={<span className={rate > 1 ? HEALTH_TONE_TEXT[tone] : undefined}>{rate.toFixed(1)}% errors</span>}
+                      />
+                    );
+                  })}
+                </LinkList>
+              )}
+            </Panel>
           </div>
         </>
       )}
