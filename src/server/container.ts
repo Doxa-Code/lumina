@@ -30,8 +30,8 @@ import type { SupportCenterEnv } from './kernel/infra/drivers/env/support-center
 import { GetTimeline } from './modules/support/application/usecases/get-timeline.js';
 import { ListEndUsers } from './modules/support/application/usecases/list-end-users.js';
 import { SearchEverything } from './modules/support/application/usecases/search-everything.js';
-import { DrizzleSearchIndex } from './modules/support/infra/db/drizzle-search-index.js';
-import { DrizzleSupportTelemetry } from './modules/support/infra/db/drizzle-support-telemetry.js';
+import { ClickHouseSearchIndex } from './modules/support/infra/db/clickhouse-search-index.js';
+import { ClickHouseSupportTelemetry } from './modules/support/infra/db/clickhouse-support-telemetry.js';
 import { RandomIdGenerator } from './kernel/infra/drivers/id/random-id-generator.js';
 import { DrizzleApiKeyCredentials } from './modules/identity/infra/db/drizzle-api-key-credentials.js';
 import { DetectDeployments } from './modules/deployments/application/usecases/detect-deployments.js';
@@ -68,7 +68,7 @@ import { UptimeStatusComponents } from './modules/status-pages/infra/drivers/upt
 import { DeleteRunbook, ListRunbooks, PinRunbook, RunbooksForErrorGroup, SaveRunbook } from './modules/runbooks/application/usecases/manage-runbooks.js';
 import { DrizzleRunbookErrorGroups, DrizzleRunbookRepository } from './modules/runbooks/infra/db/drizzle-runbook-repositories.js';
 import { GetErrorGroupBrief } from './modules/support/application/usecases/get-error-group-brief.js';
-import { DrizzleErrorGroupBriefs } from './modules/support/infra/db/drizzle-error-group-briefs.js';
+import { ClickHouseErrorGroupBriefs } from './modules/support/infra/db/clickhouse-error-group-briefs.js';
 import {
   GetHelpdeskIntegration,
   LinkHelpdeskTicket,
@@ -298,7 +298,7 @@ export function createSupportCenter(
   env: SupportCenterEnv & { appUrl?: string | null },
   clock: SupportClock = new SystemSupportClock(),
 ) {
-  const supportTelemetry = new DrizzleSupportTelemetry(database);
+  const supportTelemetry = new ClickHouseSupportTelemetry(telemetry);
   const storage: FileStorage = env.storage ? new S3FileStorage(env.storage) : new UnavailableFileStorage();
   const sourceMaps = new DrizzleSourceMapRepository(database);
   const recordingChunks = new DrizzleRecordingChunkRepository(database);
@@ -312,7 +312,7 @@ export function createSupportCenter(
   const runbookErrorGroups = new DrizzleRunbookErrorGroups(database);
   const ids = new RandomIdGenerator();
   const getTimeline = new GetTimeline(supportTelemetry, clock);
-  const getErrorGroupBrief = new GetErrorGroupBrief(new DrizzleErrorGroupBriefs(database));
+  const getErrorGroupBrief = new GetErrorGroupBrief(new ClickHouseErrorGroupBriefs(telemetry, database));
   const runbooksForErrorGroup = new RunbooksForErrorGroup(runbooks, runbookErrorGroups);
   const helpdeskIntegrations = new DrizzleHelpdeskIntegrationRepository(database);
   const helpdeskTickets = new DrizzleHelpdeskTicketRepository(database);
@@ -325,7 +325,7 @@ export function createSupportCenter(
     getTimeline,
     getErrorGroupBrief,
     listEndUsers: new ListEndUsers(supportTelemetry, clock),
-    searchEverything: new SearchEverything(new DrizzleSearchIndex(database, () => clock.now())),
+    searchEverything: new SearchEverything(new ClickHouseSearchIndex(telemetry, database, () => clock.now())),
     reportDeployment: new ReportDeployment(deployments, ids, clock),
     detectDeployments: new DetectDeployments(deployments, ids),
     listDeployments: new ListDeployments(deployments, new ClickHouseDeploymentTelemetry(telemetry, database)),

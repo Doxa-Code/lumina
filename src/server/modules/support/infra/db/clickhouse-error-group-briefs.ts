@@ -1,10 +1,12 @@
-import { and, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { errorGroups } from '../../../../../infrastructure/database/schema/query.js';
-import { spans } from '../../../../../infrastructure/database/schema/telemetry.js';
 import type { Database } from '../../../../kernel/infra/db/client.js';
+import { type Fragment, join, param, raw, sql } from '../../../../kernel/infra/db/clickhouse-sql.js';
+import { containing, EXCEPTION_EVENT_ATTRIBUTES, jsonText } from '../../../../kernel/infra/db/telemetry-conditions.js';
+import type { TelemetryDatabase } from '../../../../kernel/infra/db/telemetry-database.js';
+import { jsonOf, momentOf, textOrNull } from '../../../../kernel/infra/db/telemetry-rows.js';
 import type { ErrorGroupBriefs, ErrorGroupRecord } from '../../application/usecases/error-group-briefs.js';
 import type { ErrorSpanRecord } from '../../domain/error-occurrence-detail.js';
-import { containing } from './attribute-conditions.js';
 
 /** How far before its last occurrence the latest span of an error group is looked for. */
 const LOOKBACK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -19,8 +21,15 @@ export function stablePrefixOf(title: string): string {
   return beforeNumber.length >= MIN_PREFIX_LENGTH ? beforeNumber : start;
 }
 
-export class DrizzleErrorGroupBriefs implements ErrorGroupBriefs {
-  constructor(private readonly database: Database) {}
+/** The message of an error span: its exception message, else that of its exception event, its status or its name. */
+const MESSAGE = sql`coalesce(${jsonText(raw('attributes'), 'exception.message')}, ${jsonText(EXCEPTION_EVENT_ATTRIBUTES, 'exception.message')}, nullIf(status_message, ''), name)`;
+
+/** Reads the error group in Postgres and its latest error span in ClickHouse. */
+export class ClickHouseErrorGroupBriefs implements ErrorGroupBriefs {
+  constructor(
+    private readonly telemetry: TelemetryDatabase,
+    private readonly database: Database,
+  ) {}
 
   async find(projectId: string, errorGroupId: string): Promise<ErrorGroupRecord | null> {
     const [row] = await this.database
@@ -42,37 +51,55 @@ export class DrizzleErrorGroupBriefs implements ErrorGroupBriefs {
   }
 
   async latestErrorSpan(projectId: string, errorGroup: ErrorGroupRecord): Promise<ErrorSpanRecord | null> {
-    const message = sql`COALESCE(${spans.attributes} ->> 'exception.message', jsonb_path_query_first(${spans.events}, '$[*] ? (@.name == "exception").attributes."exception.message"') #>> '{}', NULLIF(${spans.statusMessage}, ''), ${spans.name})`;
-    const scope = and(
-      eq(spans.projectId, projectId),
-      eq(spans.statusCode, 'ERROR'),
-      errorGroup.services.length > 0 ? inArray(spans.serviceName, errorGroup.services) : undefined,
-      gte(spans.startTime, new Date(errorGroup.lastSeenAt.getTime() - LOOKBACK_MS)),
-      lte(spans.startTime, new Date(errorGroup.lastSeenAt.getTime() + 60_000)),
+    const scope = join(
+      [
+        sql`project_id = ${param.uuid(projectId)}`,
+        sql`status_code = 'ERROR'`,
+        ...(errorGroup.services.length > 0 ? [sql`service_name IN ${param.strings(errorGroup.services)}`] : []),
+        sql`start_time >= ${param.time(new Date(errorGroup.lastSeenAt.getTime() - LOOKBACK_MS))}`,
+        sql`start_time <= ${param.time(new Date(errorGroup.lastSeenAt.getTime() + 60_000))}`,
+      ],
+      ' AND ',
     );
-    const latest = (condition: ReturnType<typeof sql>) =>
-      this.database
-        .select({
-          traceId: spans.traceId,
-          spanId: spans.spanId,
-          serviceName: spans.serviceName,
-          serviceVersion: spans.serviceVersion,
-          name: spans.name,
-          statusMessage: spans.statusMessage,
-          startTime: spans.startTime,
-          attributes: spans.attributes,
-          resourceAttributes: spans.resourceAttributes,
-          events: spans.events,
-        })
-        .from(spans)
-        .where(and(scope, condition))
-        .orderBy(desc(spans.startTime))
-        .limit(1);
+    const latest = async (condition: Fragment) => {
+      const [row] = await this.telemetry.rows<SpanRow>(sql`
+        SELECT trace_id, span_id, service_name, service_version, name, status_message, start_time, attributes, resource_attributes, events
+        FROM spans
+        WHERE ${scope} AND ${condition}
+        ORDER BY start_time DESC
+        LIMIT 1`);
+      return row ? errorSpanOf(row) : null;
+    };
 
-    const [exact] = await latest(sql`${message} = ${errorGroup.title}`);
+    const exact = await latest(sql`${MESSAGE} = ${param.string(errorGroup.title)}`);
     if (exact) return exact;
     // The title is the first message of the group: later ones may differ in ids and numbers at the end.
-    const [similar] = await latest(sql`${message} ILIKE ${containing(stablePrefixOf(errorGroup.title)).slice(1)}`);
-    return similar ?? null;
+    return latest(sql`${MESSAGE} ILIKE ${param.string(containing(stablePrefixOf(errorGroup.title)).slice(1))}`);
   }
 }
+
+interface SpanRow {
+  trace_id: string;
+  span_id: string;
+  service_name: string;
+  service_version: string;
+  name: string;
+  status_message: string;
+  start_time: string;
+  attributes: string;
+  resource_attributes: string;
+  events: string;
+}
+
+const errorSpanOf = (row: SpanRow): ErrorSpanRecord => ({
+  traceId: row.trace_id,
+  spanId: row.span_id,
+  serviceName: row.service_name,
+  serviceVersion: textOrNull(row.service_version),
+  name: row.name,
+  statusMessage: textOrNull(row.status_message),
+  startTime: momentOf(row.start_time),
+  attributes: jsonOf(row.attributes, {}),
+  resourceAttributes: jsonOf(row.resource_attributes, {}),
+  events: jsonOf(row.events, []),
+});
