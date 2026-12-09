@@ -1,8 +1,14 @@
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 
+/** The queries a repository runs, on the connection or inside a transaction. */
+export type DatabaseQueries = Pick<PostgresJsDatabase, 'select' | 'insert' | 'update' | 'delete'>;
+
 /** What a repository needs from the connection, whatever schema it was opened with. */
-export type Database = Pick<PostgresJsDatabase, 'select' | 'insert' | 'update' | 'delete'>;
+export type Database = DatabaseQueries & {
+  /** Runs the queries together: all of them are kept, or none if one fails. */
+  transaction<T>(run: (transaction: DatabaseQueries) => Promise<T>): Promise<T>;
+};
 
 export function createDatabase<TSchema extends Record<string, unknown>>(
   connectionString: string,

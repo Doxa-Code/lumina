@@ -26,6 +26,7 @@ export interface PlatformTool {
 
 /** The `tools/call` answer: the value of the operation as JSON text, or why it failed. */
 export interface ToolAnswer {
+  [key: string]: unknown;
   content: Array<{ type: 'text'; text: string }>;
   isError?: boolean;
 }
@@ -65,7 +66,8 @@ function inputSchemaOf(procedure: AnyProcedure, access: ProcedureAccess): JsonSc
   const parsers = procedure._def.inputs.filter((parser): parser is z.ZodTypeAny => parser instanceof z.ZodType);
   const merged = parsers.reduce<z.ZodTypeAny | null>((all, parser) => (all && all instanceof z.ZodObject && parser instanceof z.ZodObject ? all.merge(parser) : parser), null);
   const converted = merged ? (zodToJsonSchema(merged, { $refStrategy: 'none', pipeStrategy: 'input', effectStrategy: 'input' }) as JsonSchema) : {};
-  const { $schema: _schema, ...schema } = converted;
+  const schema: JsonSchema = { ...converted };
+  delete schema.$schema;
   const properties = (schema.properties ?? {}) as Record<string, unknown>;
   const required = (schema.required ?? []) as string[];
   if (access !== 'project' || 'projectId' in properties) return { ...schema, type: 'object', properties, required };

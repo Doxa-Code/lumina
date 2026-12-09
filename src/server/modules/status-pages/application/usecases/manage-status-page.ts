@@ -129,7 +129,7 @@ export class GetPublicStatus {
     const shown = incidents
       .map((incident) => incident.snapshot())
       .sort((a, b) => Number(a.status === 'resolved') - Number(b.status === 'resolved') || b.startedAt.getTime() - a.startedAt.getTime())
-      .map(({ projectId: _projectId, ...incident }) => incident);
+      .map(({ id, title, impact, status, startedAt, resolvedAt, updates }) => ({ id, title, impact, status, startedAt, resolvedAt, updates }));
     const open = shown.filter((incident) => incident.status !== 'resolved');
     return right({
       title: page.title,
