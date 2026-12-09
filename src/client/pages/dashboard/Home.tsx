@@ -26,7 +26,7 @@ import { errorRateOf, healthOf, needsAttention } from '../../lib/service-health'
 import { HEALTH_TONE_FILL, HEALTH_TONE_TEXT } from '../../components/ui/health-tone';
 import { serializeTracesFilters } from '../../hooks/useTracesFilters';
 
-const tracesUrl = (filters: Parameters<typeof serializeTracesFilters>[1]) => `/traces${serializeTracesFilters(filters)}`;
+const tracesUrl = (filters: NonNullable<Parameters<typeof serializeTracesFilters>[1]>) => `/traces${serializeTracesFilters(filters)}`;
 
 function Panel({
   icon: Icon,
