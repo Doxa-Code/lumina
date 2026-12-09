@@ -204,7 +204,7 @@ function ProjectAssistant({ projectId, projectName }: { projectId: string; proje
             aria-label="Question"
             aria-invalid={tooLong}
             className="min-h-12 resize-y"
-            rows={2}
+            rows={1}
             disabled={ask.isPending}
           />
           <Button type="submit" size="icon" className="h-12 w-12 shrink-0" disabled={ask.isPending || !questionOf(draft)} aria-label="Send question">
