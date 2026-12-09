@@ -3,6 +3,7 @@ import { createAdapters, createContainer } from './container.js';
 import { GetServiceDependencies } from './modules/tracing/application/usecases/get-service-dependencies.js';
 import { ListSpanLogs } from './modules/tracing/application/usecases/list-span-logs.js';
 import type { Database } from './kernel/infra/db/client.js';
+import type { TelemetryDatabase } from './kernel/infra/db/telemetry-database.js';
 import type { Env } from './kernel/infra/drivers/env/env.js';
 import { AssignErrorGroups } from './modules/errors/application/usecases/assign-error-groups.js';
 import { ChangeErrorGroupsStatus } from './modules/errors/application/usecases/change-error-groups-status.js';
@@ -26,12 +27,13 @@ import { UnavailablePasswordResetMailer } from './modules/identity/infra/drivers
 
 /** The adapters are only built here, never used, so no connection is needed. */
 const database = {} as Database;
+const telemetry = {} as TelemetryDatabase;
 const RESEND = { apiKey: 're_123', fromEmail: 'no-reply@tracklime.example.com' };
-const mailerFor = (env: Env) => createAdapters(database, env).passwordResetMailer;
+const mailerFor = (env: Env) => createAdapters(database, telemetry, env).passwordResetMailer;
 
 describe('createAdapters', () => {
   it('stores users in Postgres, hashes passwords with bcrypt, issues random tokens and reads the system clock', () => {
-    const adapters = createAdapters(database, { production: false, appUrl: 'http://localhost:3000', resend: null });
+    const adapters = createAdapters(database, telemetry, { production: false, appUrl: 'http://localhost:3000', resend: null });
 
     expect(adapters.users).toBeInstanceOf(DrizzleUserRepository);
     expect(adapters.passwordHasher).toBeInstanceOf(BcryptPasswordHasher);
@@ -40,7 +42,7 @@ describe('createAdapters', () => {
   });
 
   it('keeps error groups in Postgres, reads error occurrences from the spans and fingerprints them with SHA-256', () => {
-    const adapters = createAdapters(database, { production: false, appUrl: 'http://localhost:3000', resend: null });
+    const adapters = createAdapters(database, telemetry, { production: false, appUrl: 'http://localhost:3000', resend: null });
 
     expect(adapters.errorGroups).toBeInstanceOf(DrizzleErrorGroupRepository);
     expect(adapters.errorOccurrences).toBeInstanceOf(DrizzleErrorOccurrences);
@@ -75,14 +77,14 @@ describe('createAdapters', () => {
 
 describe('createContainer', () => {
   it('builds the password reset use cases on the adapters it receives', () => {
-    const container = createContainer(createAdapters(database, { production: false, appUrl: 'http://localhost:3000', resend: null }));
+    const container = createContainer(createAdapters(database, telemetry, { production: false, appUrl: 'http://localhost:3000', resend: null }));
 
     expect(container.requestPasswordReset).toBeInstanceOf(RequestPasswordReset);
     expect(container.completePasswordReset).toBeInstanceOf(CompletePasswordReset);
   });
 
   it('builds the error group use cases', () => {
-    const container = createContainer(createAdapters(database, { production: false, appUrl: 'http://localhost:3000', resend: null }));
+    const container = createContainer(createAdapters(database, telemetry, { production: false, appUrl: 'http://localhost:3000', resend: null }));
 
     expect(container.syncErrorGroups).toBeInstanceOf(SyncErrorGroups);
     expect(container.listErrorGroups).toBeInstanceOf(ListErrorGroups);
@@ -93,7 +95,7 @@ describe('createContainer', () => {
   });
 
   it('builds the tracing use cases', () => {
-    const container = createContainer(createAdapters(database, { production: false, appUrl: 'http://localhost:3000', resend: null }));
+    const container = createContainer(createAdapters(database, telemetry, { production: false, appUrl: 'http://localhost:3000', resend: null }));
 
     expect(container.getServiceDependencies).toBeInstanceOf(GetServiceDependencies);
     expect(container.listSpanLogs).toBeInstanceOf(ListSpanLogs);

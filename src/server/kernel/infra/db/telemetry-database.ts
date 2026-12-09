@@ -1,6 +1,6 @@
 import http from 'node:http';
 import https from 'node:https';
-import { type ClickHouseClient, createClient } from '@clickhouse/client';
+import { type ClickHouseClient, ClickHouseLogLevel, createClient } from '@clickhouse/client';
 import { compile, type Fragment } from './clickhouse-sql.js';
 
 /** Where spans, logs and metrics are kept: a ClickHouse database. */
@@ -67,6 +67,8 @@ export function clickHouseClientOf(config: TelemetryDatabaseConfig, database = c
     compression: { request: false, response: false },
     http_agent: config.url.startsWith('https:') ? https.globalAgent : http.globalAgent,
     set_basic_auth_header: true,
+    // A failed query reaches its caller, which reports it: the client's own log would say it twice.
+    log: { level: ClickHouseLogLevel.OFF },
   });
 }
 

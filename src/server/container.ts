@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Resend } from 'resend';
 import type { Database } from './kernel/infra/db/client.js';
+import type { TelemetryDatabase } from './kernel/infra/db/telemetry-database.js';
 import type { Env } from './kernel/infra/drivers/env/env.js';
 import type { AlertNotifier } from './modules/alerts/application/usecases/alert-notifier.js';
 import type { AlertQueryRunner } from './modules/alerts/application/usecases/alert-query-runner.js';
@@ -131,8 +132,8 @@ import type { LogSearch } from './modules/logs/application/usecases/log-search.j
 import type { LogStore } from './modules/logs/application/usecases/log-store.js';
 import { SearchLogs } from './modules/logs/application/usecases/search-logs.js';
 import { DrizzleLogDropRuleRepository } from './modules/logs/infra/db/drizzle-log-drop-rule-repository.js';
-import { DrizzleLogSearch } from './modules/logs/infra/db/drizzle-log-search.js';
-import { DrizzleLogStore } from './modules/logs/infra/db/drizzle-log-store.js';
+import { ClickHouseLogSearch } from './modules/logs/infra/db/clickhouse-log-search.js';
+import { ClickHouseLogStore } from './modules/logs/infra/db/clickhouse-log-store.js';
 import { ApplyDataRetention } from './modules/identity/application/usecases/apply-data-retention.js';
 import type { ExpiredTelemetry } from './modules/identity/application/usecases/expired-telemetry.js';
 import { DrizzleExpiredTelemetry } from './modules/identity/infra/db/drizzle-expired-telemetry.js';
@@ -200,7 +201,7 @@ function passwordResetMailer(env: Env): PasswordResetMailer {
   return new UnavailablePasswordResetMailer(reportPasswordResetEmailNotSent);
 }
 
-export function createAdapters(database: Database, env: Env): Adapters {
+export function createAdapters(database: Database, telemetry: TelemetryDatabase, env: Env): Adapters {
   const channels = new DrizzleNotificationChannels(database);
   return {
     users: new DrizzleUserRepository(database),
@@ -225,9 +226,9 @@ export function createAdapters(database: Database, env: Env): Adapters {
     ),
     serviceCalls: new DrizzleTracingTelemetry(database),
     spanLogs: new DrizzleTracingTelemetry(database),
-    logSearch: new DrizzleLogSearch(database),
+    logSearch: new ClickHouseLogSearch(telemetry),
     logDropRules: new DrizzleLogDropRuleRepository(database),
-    logStore: new DrizzleLogStore(database),
+    logStore: new ClickHouseLogStore(telemetry),
     expiredTelemetry: new DrizzleExpiredTelemetry(database),
   };
 }
@@ -291,8 +292,13 @@ export type Container = ReturnType<typeof createContainer>;
  * the assistant): its own adapters, picked from the support center environment.
  */
 /** `appUrl` makes the links back to Tracklime in what the help desk receives. */
-export function createSupportCenter(database: Database, env: SupportCenterEnv & { appUrl?: string | null }, clock: SupportClock = new SystemSupportClock()) {
-  const telemetry = new DrizzleSupportTelemetry(database);
+export function createSupportCenter(
+  database: Database,
+  telemetry: TelemetryDatabase,
+  env: SupportCenterEnv & { appUrl?: string | null },
+  clock: SupportClock = new SystemSupportClock(),
+) {
+  const supportTelemetry = new DrizzleSupportTelemetry(database);
   const storage: FileStorage = env.storage ? new S3FileStorage(env.storage) : new UnavailableFileStorage();
   const sourceMaps = new DrizzleSourceMapRepository(database);
   const recordingChunks = new DrizzleRecordingChunkRepository(database);
@@ -305,7 +311,7 @@ export function createSupportCenter(database: Database, env: SupportCenterEnv & 
   const runbooks = new DrizzleRunbookRepository(database);
   const runbookErrorGroups = new DrizzleRunbookErrorGroups(database);
   const ids = new RandomIdGenerator();
-  const getTimeline = new GetTimeline(telemetry, clock);
+  const getTimeline = new GetTimeline(supportTelemetry, clock);
   const getErrorGroupBrief = new GetErrorGroupBrief(new DrizzleErrorGroupBriefs(database));
   const runbooksForErrorGroup = new RunbooksForErrorGroup(runbooks, runbookErrorGroups);
   const helpdeskIntegrations = new DrizzleHelpdeskIntegrationRepository(database);
@@ -318,7 +324,7 @@ export function createSupportCenter(database: Database, env: SupportCenterEnv & 
     apiKeyCredentials: new DrizzleApiKeyCredentials(database),
     getTimeline,
     getErrorGroupBrief,
-    listEndUsers: new ListEndUsers(telemetry, clock),
+    listEndUsers: new ListEndUsers(supportTelemetry, clock),
     searchEverything: new SearchEverything(new DrizzleSearchIndex(database, () => clock.now())),
     reportDeployment: new ReportDeployment(deployments, ids, clock),
     detectDeployments: new DetectDeployments(deployments, ids),

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { left, right } from '../../../../../../shared/either.js';
 import { createAdapters, createContainer } from '../../../../../container.js';
 import type { Database } from '../../../../../kernel/infra/db/client.js';
+import type { TelemetryDatabase } from '../../../../../kernel/infra/db/telemetry-database.js';
 import { router } from '../../../../../kernel/infra/drivers/trpc/trpc.js';
 import { type PasswordResetEmail, PasswordResetEmailNotSentError } from '../../../application/usecases/password-reset-mailer.js';
 import { Email } from '../../../domain/email.js';
@@ -35,7 +36,7 @@ async function setup() {
   let now = NOW;
   // The real adapters, with the ones password reset uses swapped for fakes: the test keeps up as other modules add theirs.
   const container = createContainer({
-    ...createAdapters({} as Database, { production: false, appUrl: 'http://localhost:3000', resend: null }),
+    ...createAdapters({} as Database, {} as TelemetryDatabase, { production: false, appUrl: 'http://localhost:3000', resend: null }),
     users,
     passwordHasher: {
       hash: async (password) => `hashed(${password})`,

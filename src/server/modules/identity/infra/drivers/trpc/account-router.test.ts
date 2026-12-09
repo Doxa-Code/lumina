@@ -3,6 +3,7 @@ import superjson from 'superjson';
 import { describe, expect, it } from 'vitest';
 import { createAdapters, createContainer } from '../../../../../container.js';
 import type { Database } from '../../../../../kernel/infra/db/client.js';
+import type { TelemetryDatabase } from '../../../../../kernel/infra/db/telemetry-database.js';
 import { router } from '../../../../../kernel/infra/drivers/trpc/trpc.js';
 import { Email } from '../../../domain/email.js';
 import { User } from '../../../domain/user.js';
@@ -28,7 +29,7 @@ async function setup() {
   await users.save(ada);
 
   const container = createContainer({
-    ...createAdapters({} as Database, { production: false, appUrl: 'http://localhost:3000', resend: null }),
+    ...createAdapters({} as Database, {} as TelemetryDatabase, { production: false, appUrl: 'http://localhost:3000', resend: null }),
     users,
     passwordHasher: {
       hash: async (password) => `hashed(${password})`,

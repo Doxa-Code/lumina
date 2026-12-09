@@ -26,6 +26,8 @@ import { createLogsRouter } from '../infrastructure/otlp/http/logs.js';
 import { createMetricsRouter } from '../infrastructure/otlp/http/metrics.js';
 import { startScheduler, stopScheduler } from '../infrastructure/jobs/scheduler.js';
 import { db } from '../infrastructure/database/connection.js';
+import { telemetry, telemetryConfig } from '../infrastructure/database/telemetry-connection.js';
+import { migrateTelemetryDatabase } from './kernel/infra/db/telemetry-schema.js';
 import type { ViteDevServer } from 'vite';
 
 const PORT = process.env.PORT || 3000;
@@ -74,8 +76,11 @@ async function main() {
     console.error(`Failed to start server: ${supportCenterEnv.error.message}`);
     process.exit(1);
   }
-  const supportCenter = createSupportCenter(db, { ...supportCenterEnv.value, appUrl: env.value.appUrl });
-  const container = createContainer(createAdapters(db, env.value));
+  // Spans, logs and metrics live in ClickHouse: its tables are created or migrated before anything reads them.
+  const migrated = await migrateTelemetryDatabase(telemetryConfig);
+  if (migrated.length > 0) console.log(`[Telemetry] Applied ClickHouse migrations: ${migrated.join(', ')}`);
+  const supportCenter = createSupportCenter(db, telemetry, { ...supportCenterEnv.value, appUrl: env.value.appUrl });
+  const container = createContainer(createAdapters(db, telemetry, env.value));
   const mcpAccess = createMcpAccess(db);
   const appRouter = createAppRouter(container, supportCenter, mcpAccess);
   const applyDataRetention = async () => {

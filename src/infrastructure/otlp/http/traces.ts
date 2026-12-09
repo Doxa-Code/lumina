@@ -1,7 +1,10 @@
 import type { Request, Response, Router } from 'express';
 import { Router as createRouter } from 'express';
 import { db } from '../../database/connection.js';
-import { spans, apiKeys, projects, errorGroups } from '../../database/schema/index.js';
+import { telemetry } from '../../database/telemetry-connection.js';
+import { apiKeys, projects, errorGroups } from '../../database/schema/index.js';
+import { attributeValuesOf } from '../../../server/kernel/infra/db/attribute-values.js';
+import { utcMilliseconds } from '../../../server/kernel/infra/db/clickhouse-sql.js';
 import { verifyApiKey, extractApiKeyFromHeader } from '../../../server/modules/identity/infra/drivers/auth/index.js';
 import { eq, and, sql } from 'drizzle-orm';
 import { createHash } from 'crypto';
@@ -160,6 +163,29 @@ function extractErrorInfo(span: OTLPSpan): { type: string; message: string } | n
   return { type: errorType, message: errorMessage };
 }
 
+/** A span as the `spans` table of the telemetry database stores it. */
+interface SpanRow {
+  project_id: string;
+  trace_id: string;
+  span_id: string;
+  parent_span_id: string;
+  service_name: string;
+  service_namespace: string;
+  service_version: string;
+  name: string;
+  kind: string;
+  status_code: string;
+  status_message: string;
+  start_time: string;
+  end_time: string;
+  duration_ms: number;
+  attributes: string;
+  resource_attributes: string;
+  attribute_values: Record<string, string>;
+  events: string;
+  links: string;
+}
+
 /** The service, version and start of each span stored by a request. */
 export interface StoredSpan {
   serviceName: string;
@@ -231,7 +257,8 @@ export function createTracesRouter(options: TracesRouterOptions = {}): Router {
 
     try {
       const body = req.body as OTLPTraceRequest;
-      const spansToInsert: Array<typeof spans.$inferInsert> = [];
+      const spansToInsert: SpanRow[] = [];
+      const storedSpans: StoredSpan[] = [];
       const errorsToProcess: Map<string, {
         fingerprint: string;
         type: string;
@@ -252,34 +279,41 @@ export function createTracesRouter(options: TracesRouterOptions = {}): Router {
             const endTime = nanoToDate(span.endTimeUnixNano);
             const durationMs = endTime.getTime() - startTime.getTime();
 
+            const attributes = extractAttributes(span.attributes);
             spansToInsert.push({
-              traceId: span.traceId,
-              spanId: span.spanId,
-              parentSpanId: span.parentSpanId || null,
-              projectId: project.id,
-              serviceName,
-              serviceNamespace,
-              serviceVersion,
+              project_id: project.id,
+              trace_id: span.traceId,
+              span_id: span.spanId,
+              parent_span_id: span.parentSpanId || '',
+              service_name: serviceName,
+              service_namespace: serviceNamespace ?? '',
+              service_version: serviceVersion ?? '',
               name: span.name,
               kind: spanKindOfOtlp(span.kind),
-              statusCode: getStatusCode(span.status?.code),
-              statusMessage: span.status?.message,
-              startTime,
-              endTime,
-              durationMs,
-              attributes: extractAttributes(span.attributes),
-              resourceAttributes: resourceAttrs,
-              events: (span.events || []).map((e) => ({
-                name: e.name,
-                timestamp: nanoToDate(e.timeUnixNano).toISOString(),
-                attributes: extractAttributes(e.attributes),
-              })),
-              links: (span.links || []).map((l) => ({
-                traceId: l.traceId,
-                spanId: l.spanId,
-                attributes: extractAttributes(l.attributes),
-              })),
+              status_code: getStatusCode(span.status?.code),
+              status_message: span.status?.message ?? '',
+              start_time: utcMilliseconds(startTime),
+              end_time: utcMilliseconds(endTime),
+              duration_ms: durationMs,
+              attributes: JSON.stringify(attributes),
+              resource_attributes: JSON.stringify(resourceAttrs),
+              attribute_values: attributeValuesOf(attributes, resourceAttrs),
+              events: JSON.stringify(
+                (span.events || []).map((e) => ({
+                  name: e.name,
+                  timestamp: nanoToDate(e.timeUnixNano).toISOString(),
+                  attributes: extractAttributes(e.attributes),
+                })),
+              ),
+              links: JSON.stringify(
+                (span.links || []).map((l) => ({
+                  traceId: l.traceId,
+                  spanId: l.spanId,
+                  attributes: extractAttributes(l.attributes),
+                })),
+              ),
             });
+            storedSpans.push({ serviceName, serviceVersion: serviceVersion ?? null, startTime });
 
             const errorInfo = extractErrorInfo(span);
             if (errorInfo) {
@@ -301,12 +335,10 @@ export function createTracesRouter(options: TracesRouterOptions = {}): Router {
 
       console.log('[OTLP Traces] Spans to insert:', spansToInsert.length);
       if (spansToInsert.length > 0) {
-        await db.insert(spans).values(spansToInsert).onConflictDoNothing();
+        // A batch sent twice keeps one copy of each span: the table replaces rows of the same span.
+        await telemetry.insert('spans', spansToInsert);
         console.log('[OTLP Traces] Inserted', spansToInsert.length, 'spans');
-        await options.onSpansStored?.(
-          project.id,
-          spansToInsert.map((row) => ({ serviceName: row.serviceName, serviceVersion: row.serviceVersion, startTime: row.startTime })),
-        ).catch((error: unknown) => console.error('[OTLP Traces] After storing spans:', error));
+        await options.onSpansStored?.(project.id, storedSpans).catch((error: unknown) => console.error('[OTLP Traces] After storing spans:', error));
       }
 
       if (errorsToProcess.size > 0) {
