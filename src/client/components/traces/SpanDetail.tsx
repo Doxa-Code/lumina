@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { X, Copy, ExternalLink, ChevronRight, Check } from 'lucide-react';
 import { Button } from '../ui/button';
 import { formatDuration } from '../../lib/utils';
+import type { DownstreamSpan } from './span-downstream';
+import { SpanDownstreamPanel } from './span-downstream-panel';
+import { SpanLogsPanel } from './span-logs-panel';
 
 interface Span {
   id: string;
@@ -26,6 +29,9 @@ interface Span {
 
 interface SpanDetailProps {
   span: Span;
+  /** Every span of the trace, for what the span led to downstream. */
+  spans: readonly DownstreamSpan[];
+  onSelectSpan: (spanId: string) => void;
   onClose: () => void;
   onCopySuccess?: () => void;
 }
@@ -101,7 +107,7 @@ function JsonValue({ value, depth = 0 }: { value: unknown; depth?: number }) {
 }
 
 
-export function SpanDetail({ span, onClose, onCopySuccess }: SpanDetailProps) {
+export function SpanDetail({ span, spans, onSelectSpan, onClose, onCopySuccess }: SpanDetailProps) {
   const [activeTab, setActiveTab] = useState<TabType>('span');
   const [copiedJson, setCopiedJson] = useState(false);
   const [showRequestDialog, setShowRequestDialog] = useState(false);
@@ -297,6 +303,8 @@ export function SpanDetail({ span, onClose, onCopySuccess }: SpanDetailProps) {
               </Button>
             </div>
 
+            <SpanDownstreamPanel spans={spans} spanId={span.spanId} onSelectSpan={onSelectSpan} />
+
             {/* Request Dialog */}
             {showRequestDialog && hasRequestDetails && (
               <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
@@ -357,11 +365,7 @@ export function SpanDetail({ span, onClose, onCopySuccess }: SpanDetailProps) {
           </div>
         )}
 
-        {activeTab === 'logs' && (
-          <div className="text-center text-muted-foreground py-8">
-            <p className="text-sm">No logs correlated with this span</p>
-          </div>
-        )}
+        {activeTab === 'logs' && <SpanLogsPanel traceId={span.traceId} spanId={span.spanId} />}
 
         {activeTab === 'events' && (
           <div>

@@ -20,3 +20,9 @@ export function traceTimestamp(iso: string): string {
   const { day, time, millis } = parts(iso);
   return `${day}, ${time}.${millis} (UTC)`;
 }
+
+/** A log inside a span, in UTC and to the millisecond: `15:18:28.618`. The span header already tells the day. */
+export function spanLogTime(iso: string): string {
+  const { time, millis } = parts(iso);
+  return `${time}.${millis}`;
+}

@@ -163,7 +163,13 @@ export function TraceCanvas({ entry, startTime, spans, pageHref, onCopySuccess, 
       </div>
 
       {selectedSpan && (
-        <SpanDetail span={selectedSpan} onClose={() => setSelectedSpanId(undefined)} onCopySuccess={onCopySuccess} />
+        <SpanDetail
+          span={selectedSpan}
+          spans={spans}
+          onSelectSpan={setSelectedSpanId}
+          onClose={() => setSelectedSpanId(undefined)}
+          onCopySuccess={onCopySuccess}
+        />
       )}
     </div>
   );

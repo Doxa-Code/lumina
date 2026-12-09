@@ -406,6 +406,8 @@ export function TraceDetailPage() {
                 {selectedSpan && (
                   <SpanDetail
                     span={selectedSpan}
+                    spans={trace.spans}
+                    onSelectSpan={setSelectedSpanId}
                     onClose={() => setSelectedSpanId(undefined)}
                     onCopySuccess={() => showToast('Copied to clipboard', 'success')}
                   />
@@ -445,6 +447,8 @@ export function TraceDetailPage() {
             {selectedSpan && (
               <SpanDetail
                 span={selectedSpan}
+                spans={trace.spans}
+                onSelectSpan={setSelectedSpanId}
                 onClose={() => setSelectedSpanId(undefined)}
                 onCopySuccess={() => showToast('Copied to clipboard', 'success')}
               />
