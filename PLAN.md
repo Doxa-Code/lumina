@@ -1124,3 +1124,13 @@ Diagnóstico na produção: `/api/health` e uma consulta simples respondiam no m
 - [ ] A Home de um projeto sem tráfego nas últimas 24 horas mostra o "Get started", mesmo que ele tenha dados mais antigos
 - [ ] Ficaram sem índice de texto (`pg_trgm`) as buscas `like '%texto%'` no nome do span (lista de traces) e no corpo do log; `traces.stats` responde erro em qualquer período (bug à parte, visto pelo MCP)
 - [ ] `uptime_checks`, `alert_checks` e `session_recording_chunks` também não têm retenção
+
+### Tipo do span (`kind`) gravado deslocado (2026-12-09)
+
+Visto no dashboard da Matilde: `kind = SERVER` trazia spans de use case e as requisições HTTP vinham como CLIENT. O receptor OTLP (`getSpanKind` em `otlp/http/traces.ts`) indexava a lista a partir de INTERNAL = 0; no OTLP o 0 é `SPAN_KIND_UNSPECIFIED` e INTERNAL = 1. O `SpanKind.create(number)` do domínio tinha o mesmo erro.
+
+- [x] `spanKindOfOtlp` (domínio do módulo `tracing`, `span-kind.ts`) lê os números do OTLP (1 a 5; 0, ausente ou desconhecido vira INTERNAL); a ingestão usa ele e o `SpanKind.create(number)` legado delega a ele. Testes em `span-kind.test.ts`
+- [x] Migração `0013` devolve os spans guardados ao tipo real (SERVER→INTERNAL, CLIENT→SERVER, PRODUCER→CLIENT, CONSUMER→PRODUCER). Conferida num Postgres local descartável com uma linha de cada número OTLP
+- [ ] INTERNAL guardado fica INTERNAL: mistura os CONSUMER antigos (5 caía no padrão) com os sem tipo. Some com a retenção de 30 dias
+- [ ] Spans gravados pela versão antiga depois da migração, durante a troca de containers do deploy, ficam deslocados
+- [ ] Não publicado: falta commit, release e deploy
