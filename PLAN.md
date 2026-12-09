@@ -820,7 +820,26 @@ Módulo `alerts` (`src/server/modules/alerts`). Vocabulário em `docs/glossary.m
 - [x] Conferido no app logado, num worktree com servidor próprio: check, save, get, erro de campo inválido, check do scheduler (o alerta passou a firing), Notify me e Save pela UI. Dados de teste apagados no fim
 - [ ] Um alerta silenced não sai de silenced sozinho (nada encerra o silêncio)
 - [ ] Alertas antigos de `error_rate` viram contagem de spans com erro, não taxa
-- [ ] O botão "Create alert" na tela de logs fica com a sessão que reescreve o módulo `logs`
+- [x] O botão "Create alert" na tela de logs (feito junto com os logs, seção abaixo)
+
+### Logs no modelo da Baselime (2026-12-08)
+
+Módulo `logs` (`src/server/modules/logs`). Vocabulário em `docs/glossary.md`, seção "Logs".
+
+- [x] `LogQuery`: texto, frases, regex, comparações em qualquer campo ou atributo (inclusive aninhado), existência, nível e negação, com limite de 1000 caracteres e 20 cláusulas. Erros com `LOG_QUERY_INVALID` e o trecho onde a busca falhou
+- [x] Período da busca (`logSearchPeriod`): última hora por padrão, até 31 dias; histograma com no máximo 60 barras
+- [x] Casos de uso `SearchLogs` (paginação por timestamp e id), `GetLogHistogram`, `ListFieldValues`, `ListLogFields`, `DraftLogAlert`, `IngestLogs`, `ApplyLogRetention` e as regras de descarte (List, Add, Remove)
+- [x] Busca no Postgres com `@>` nos índices GIN, `#>>` para campos aninhados e `~*` para regex; regex inválida vira erro de busca, não 500
+- [x] Logs estruturados: corpo JSON vira atributos, kvlist do OTLP vira objeto
+- [x] Regras de descarte por serviço, nó ou campo (tabela `log_drop_rules`, migração 0010), até 50 por projeto, aplicadas na ingestão OTLP
+- [x] Retenção dos logs aplicada todo dia às 03:30 UTC pelo scheduler, pela `retention_days` de cada projeto
+- [x] Tela de logs refeita: busca, períodos, ao vivo, histograma com zoom, painel de campos, log expandido com filtros, paginação e "Create alert". Links antigos (`serviceName`, `severity`, `search`, `attr`) viram a busca
+- [x] Conferido no app logado: ingestão OTLP, buscas, histograma, campos, alerta a partir da busca, regras de descarte e erro de busca inválida. Dados de teste apagados no fim
+- [ ] Retenção de spans e métricas (hoje só os logs são apagados)
+- [ ] Índice de trigramas para a busca de texto (hoje ILIKE no corpo e em `attributes::text`, sem índice)
+- [ ] Regras de descarte podem ser mudadas por qualquer membro do projeto; restringir a admins
+- [ ] `deleteExpired` devolve os ids apagados, pesado em apagamentos grandes; apagar em lotes
+- [ ] O alerta criado da busca leva no máximo 20 filtros
 
 ### Fase 11: Endurecimento da recuperação de senha (concluída em 2026-12-03)
 

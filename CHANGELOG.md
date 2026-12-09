@@ -14,6 +14,8 @@ Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato seg
 - Na tela Requests, clicar num trace abre o grafo dentro da própria lista, logo abaixo da linha, em vez de trocar de página; o botão no canto do grafo leva à página do trace. O trace aberto fica na URL. A lista passa a mostrar Timestamp (UTC), Entry, Spans, Duration e Issues.
 - A imagem de produção roda no Node 24 e traz a CLI do Passron. Com `PASSRON_TOKEN` no ambiente, a migração e o servidor sobem dentro do `passron gateway`, que entrega as credenciais do projeto `tracklime/production`. Sem o token, o app sobe como antes, com as variáveis do Dokploy.
 - Em desenvolvimento, as credenciais ficam no Passron (`tracklime/development`) e o `.env` guarda só placeholders: rode o app e os testes de integração com `passron run -- <comando>`.
+- A tela de logs foi refeita em volta da busca: barra de busca com ajuda da sintaxe, períodos de 15 minutos a 30 dias (ou um intervalo de datas), histograma por nível em que um clique numa barra dá zoom, painel de campos com os valores mais comuns e botões para incluir ou excluir cada um, e paginação para logs mais antigos. Links antigos com `serviceName`, `severity`, `search` e `attr` continuam abrindo a mesma busca.
+- A página de retenção diz que os logs passam a ser apagados todo dia às 03:30 UTC, de acordo com a retenção do projeto, e que traces e métricas ainda não são apagados.
 
 ### Adicionado
 
@@ -26,6 +28,12 @@ Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato seg
 - Juntar erros: os erros selecionados passam para o que tem mais eventos, e as ocorrências futuras deles contam lá.
 - Atribuir um erro a um membro da organização.
 - Aba "Traces" no Query Builder, quando a fonte é traces: lista os traces do intervalo da query, que também abrem dentro da linha. Filtros de serviço (igual), status (igual) e nome (contém) valem; os outros são avisados na tela.
+- Linguagem de busca de logs: texto livre, frases entre aspas, regex entre barras (`/timeout \d+/`), qualquer campo ou atributo, inclusive aninhado (`http.status:>=500`, `@user.id:42`), existência do campo (`@order_id:*`), nível (`level:>=warn`) e negação com `-`. Uma busca inválida mostra onde está o erro.
+- Modo ao vivo na tela de logs: a lista e o histograma se atualizam a cada 3 segundos.
+- Logs estruturados: o corpo em JSON vira atributos pesquisáveis, e valores aninhados do OTLP viram objetos.
+- Regras de descarte na ingestão, na página de retenção: descartar os logs de um serviço ou de um nó (`host.name` ou `k8s.node.name`), ou tirar um campo de todos os logs antes de gravar.
+- Retenção aplicada aos logs: todo dia, os logs mais antigos que a retenção do projeto são apagados.
+- "Create alert" na tela de logs: abre um alerta de logs já com os filtros da busca, agrupado por serviço. As partes da busca que um alerta não sabe filtrar (regex, existência de campo) são avisadas.
 
 ## [1.2.0] - 2026-12-08
 
