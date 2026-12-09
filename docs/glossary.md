@@ -22,3 +22,19 @@ Vocabulário do negócio do Tracklime. Cada conceito tem **um** termo em inglês
 | sessão | session | Acesso que começa no login e é identificado pelo token de sessão. Uma sessão iniciada antes da última troca de senha não vale mais. |
 | troca de senha | password change | Momento em que a senha foi substituída pela última vez (`password changed at`). Encerra as sessões iniciadas antes dele. |
 | limite de pedidos por endereço | password reset request limit | Máximo de pedidos de redefinição de senha vindos do mesmo endereço: 10 a cada 15 minutos. Acima disso a resposta é `TOO_MANY_PASSWORD_RESET_REQUESTS`. |
+
+## Erros (`src/server/modules/errors`)
+
+| Português | English | Significado |
+|---|---|---|
+| ocorrência de erro | error occurrence | Uma vez em que um erro aconteceu: um span que terminou com status `ERROR`. Tipo e mensagem vêm do evento `exception` ou dos atributos `exception.*` do span. |
+| assinatura do erro | error signature | Serviço, tipo e mensagem sem as partes que mudam a cada ocorrência (UUIDs, timestamps, números). Ocorrências com a mesma assinatura são o mesmo erro. |
+| impressão digital | fingerprint | Hash (SHA-256, 32 caracteres) da assinatura. Identifica o erro dentro do projeto. |
+| grupo de erros | error group | As ocorrências de um mesmo erro, tratadas como um único problema. Tem status, responsável e eventos. |
+| eventos | event count | Quantas ocorrências o grupo tem. São recontadas a cada sincronização, nunca somadas. |
+| visto pela primeira vez / pela última vez | first seen / last seen | Momento da ocorrência mais antiga e da mais recente do grupo. |
+| status do grupo | error group status | `active` (em aberto), `ignored` (deixado de lado de propósito) ou `resolved` (corrigido). |
+| responsável | assignee | Membro da organização do projeto que cuida do grupo. O grupo pode ficar sem responsável. |
+| juntar grupos | merge error groups | Levar grupos para dentro de um grupo destino: as impressões digitais deles passam a contar no destino (`merged fingerprints`) e eles deixam de existir. |
+| sincronizar grupos | sync error groups | Abrir grupos para erros novos e recontar os existentes a partir das ocorrências, sem mexer em status nem responsável. |
+| histograma de erros | error histogram | Ocorrências por hora nas últimas 24 horas, da hora mais antiga para a mais recente. |
