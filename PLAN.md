@@ -777,6 +777,20 @@ Fica para depois:
 - [ ] Filtrar a lista de traces por qualquer filtro da query exige mudar o `traces.list`, que ainda está no layout legado (`src/interface`): migrar o módulo antes
 - [ ] Conferir com um trace real grande (centenas de spans) no app logado: a verificação visual e de interação foi num harness isolado, com spans de exemplo e o tRPC simulado
 
+### Tela de erros no layout de referência (2026-12-08)
+
+- [x] Módulo `src/server/modules/errors` no layout obrigatório (domain, application, infra), no lugar do router legado `src/interface/trpc/routers/errors.router.ts`. Termos no glossário (seção Erros)
+- [x] Grupo de erros como agregado (`ErrorGroup`): status, responsável, eventos, primeira/última vez vista e impressões digitais juntadas. Assinatura e impressão digital iguais às do código antigo, então os grupos já gravados continuam valendo
+- [x] Sincronização reconta os eventos a partir dos spans com erro (antes somava de novo a cada abertura da tela) e grava só os grupos abertos ou alterados, sem mexer em status nem responsável
+- [x] Juntar grupos: o destino (o selecionado com mais eventos) leva as impressões digitais dos outros (`merged_fingerprints`, migração 0006) e eles são apagados
+- [x] Atribuir a um membro da organização do projeto (coluna `assigned_to`, que já existia); quem não é membro recebe `ASSIGNEE_NOT_MEMBER`
+- [x] Tela nova (`pages/errors/errors-page.tsx`): card "Total number of errors" com as últimas 24 h, variação contra as 24 h anteriores e histograma por hora; abas Active/Ignored/Resolved com contagem; filtro de serviço e busca; tabela com seleção em massa (Resolve/Ignore/Reopen, Merge), ordenação (last seen, first seen, events), histograma 24 h por grupo, eventos, responsável e paginação. Aba, filtros, ordem e página na URL (nuqs). Ações otimistas com rollback e toast no erro
+- [x] Componentes reutilizáveis: `Checkbox` (com estado parcial), `Tabs` com contagem, `BarSparkline`, `Pagination` e o hook `useDebouncedValue`
+- [x] Conferido no app logado com dados de teste (157 spans de erro): resolver, atribuir, juntar, filtros pela URL e largura de celular. Dados de teste apagados no fim
+- [ ] A sincronização lê todos os spans com erro do projeto a cada abertura da tela (como antes); com muito volume, vale passar para um job em background ou sincronizar só desde a última vez
+- [ ] Grupo resolvido que volta a ter ocorrências não reabre sozinho (regressão)
+- [ ] O cabeçalho do app (seletor de organização e ambiente) estoura a largura no celular; não é desta tela
+
 ### Fase 11: Endurecimento da recuperação de senha (concluída em 2026-12-03)
 
 - [x] Pedido responde igual quando o e-mail não sai e antes de gravar/enviar (sem revelar conta por resposta ou tempo)

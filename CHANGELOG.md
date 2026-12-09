@@ -4,6 +4,10 @@ Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato seg
 
 ## [Não publicado]
 
+### Corrigido
+
+- Os eventos de cada erro eram somados de novo toda vez que a tela de erros abria. Agora são recontados a partir das ocorrências.
+
 ### Alterado
 
 - No detalhe do trace, a visão "Tree" mostra os spans como um grafo de cima para baixo: um card por span com o ícone da tecnologia, ligado ao span pai por setas, sobre um fundo pontilhado que dá para arrastar. Zoom, travar e ajustar à tela ficam no canto do canvas, e clicar num span abre o detalhe ao lado. Spans com erro aparecem em vermelho. A árvore não recolhe mais subárvores.
@@ -13,6 +17,9 @@ Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato seg
 
 ### Adicionado
 
+- Tela de erros nova: card com o total de erros das últimas 24 horas, a variação contra as 24 horas anteriores e um histograma por hora; abas Active, Ignored e Resolved com contagem; filtro por serviço e busca; seleção de vários erros para resolver, ignorar, reabrir ou juntar; ordenação por última vez vista, primeira vez vista ou eventos; histograma de 24 horas e responsável em cada erro; paginação. Aba, filtros, ordem e página ficam na URL.
+- Juntar erros: os erros selecionados passam para o que tem mais eventos, e as ocorrências futuras deles contam lá.
+- Atribuir um erro a um membro da organização.
 - Aba "Traces" no Query Builder, quando a fonte é traces: lista os traces do intervalo da query, que também abrem dentro da linha. Filtros de serviço (igual), status (igual) e nome (contém) valem; os outros são avisados na tela.
 
 ## [1.2.0] - 2026-12-08
