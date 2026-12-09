@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Play, Save, Plus, Trash2, Code, Table, BarChart3 } from 'lucide-react';
+import { Play, Save, Plus, Trash2, Code, Table, BarChart3, Network } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -15,11 +15,12 @@ import {
 } from '../../components/ui/dialog';
 import { useProjectStore } from '../../stores/projectStore';
 import { trpc } from '../../lib/trpc';
+import { QueryTraces } from './query-traces';
 
 type DataSource = 'traces' | 'logs' | 'metrics';
 type Aggregation = 'count' | 'avg' | 'sum' | 'min' | 'max' | 'p50' | 'p95' | 'p99';
 type Operator = '=' | '!=' | '>' | '<' | '>=' | '<=' | 'contains' | 'not_contains' | 'starts_with' | 'ends_with';
-type ViewMode = 'builder' | 'sql' | 'results';
+type ViewMode = 'builder' | 'sql' | 'results' | 'traces';
 
 interface Filter {
   id: string;
@@ -354,6 +355,19 @@ export function QueryBuilderPage() {
           <BarChart3 className="h-4 w-4 inline mr-2" />
           Results
         </button>
+        {queryConfig.dataSource === 'traces' && (
+          <button
+            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+              viewMode === 'traces'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
+            }`}
+            onClick={() => setViewMode('traces')}
+          >
+            <Network className="h-4 w-4 inline mr-2" />
+            Traces
+          </button>
+        )}
       </div>
 
       {viewMode === 'builder' && (
@@ -565,6 +579,10 @@ export function QueryBuilderPage() {
             </CardContent>
           </Card>
         </div>
+      )}
+
+      {viewMode === 'traces' && queryConfig.dataSource === 'traces' && (
+        <QueryTraces timeRange={queryConfig.timeRange} filters={queryConfig.filters} />
       )}
 
       {viewMode === 'sql' && (
