@@ -35,6 +35,8 @@ function setup() {
       refreshMcpTokens: new RefreshMcpTokens(clients, connections, secrets, clock),
     }),
   );
+  /** Stands for the app that serves the consent page after the router. */
+  const serveConsentPage = () => app.get('/oauth/authorize', (_req, res) => res.json({ page: 'consent' }));
   const server = app.listen(0);
   servers.push(server);
   const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
@@ -57,7 +59,7 @@ function setup() {
     });
     return answer.ok ? new URL(answer.value.redirectTo).searchParams.get('code')! : expect.fail('not approved');
   };
-  return { request, register, token, codeFor };
+  return { request, register, token, codeFor, serveConsentPage };
 }
 
 describe('OAuth discovery', () => {
@@ -80,6 +82,17 @@ describe('OAuth discovery', () => {
     for (const path of ['/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp']) {
       expect((await app.request(path)).body).toMatchObject({ resource: `${APP_URL}/mcp`, authorization_servers: [APP_URL], scopes_supported: ['read', 'write'] });
     }
+  });
+});
+
+describe('GET /oauth/authorize', () => {
+  it('lets no other site frame the consent screen', async () => {
+    const app = setup();
+    app.serveConsentPage();
+    const answer = await app.request('/oauth/authorize?client_id=c1');
+    expect(answer.headers.get('x-frame-options')).toBe('DENY');
+    expect(answer.headers.get('content-security-policy')).toBe("frame-ancestors 'none'");
+    expect(answer.body).toEqual({ page: 'consent' });
   });
 });
 

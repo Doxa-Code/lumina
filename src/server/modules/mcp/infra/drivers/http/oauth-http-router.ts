@@ -91,6 +91,12 @@ export function createOAuthHttpRouter(useCases: OAuthHttpUseCases): Router {
     resource_name: 'Tracklime',
   };
 
+  // The consent screen is a page of the app: no other site may frame it and trick a click on Allow (clickjacking).
+  oauthRouter.get(OAUTH_AUTHORIZE_PATH, (_req, res, next) => {
+    res.set('X-Frame-Options', 'DENY').set('Content-Security-Policy', "frame-ancestors 'none'");
+    next();
+  });
+
   oauthRouter.get('/.well-known/oauth-authorization-server', (_req, res) => {
     res.json({
       issuer: appUrl,
