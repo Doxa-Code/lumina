@@ -1,35 +1,23 @@
-import { drizzle } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { DrizzleTracingTelemetry } from './drizzle-tracing-telemetry.js';
+import { logRow, openTestTelemetryDatabase, spanRow, type TestTelemetryDatabase } from '../../../../kernel/infra/db/telemetry-test-database.js';
+import { ClickHouseTracingTelemetry } from './clickhouse-tracing-telemetry.js';
 
-/** Its own schema, copied from `public`, so it never writes there nor races other integration test files. */
-const TEST_SCHEMA = 'tracklime_test_tracing';
 const PROJECT = '7a2e3c4d-0000-4000-8000-000000000001';
 const OTHER_PROJECT = '7a2e3c4d-0000-4000-8000-000000000002';
 const PERIOD = { from: new Date('2026-12-08T00:00:00Z'), to: new Date('2026-12-08T12:00:00Z') };
 
-// Raw inserts send dates and JSON as text: drizzle(sql) replaces the date serializers of the connection.
-let sql: postgres.Sql;
+let database: TestTelemetryDatabase;
 
 beforeAll(async () => {
-  const databaseUrl = process.env.DATABASE_URL;
-  expect(databaseUrl, 'DATABASE_URL must be set to run the integration tests (see .env.example)').toBeTruthy();
-  sql = postgres(databaseUrl as string, { max: 1, connection: { search_path: TEST_SCHEMA }, onnotice: () => {} });
-  await sql.unsafe(`DROP SCHEMA IF EXISTS ${TEST_SCHEMA} CASCADE`);
-  await sql.unsafe(`CREATE SCHEMA ${TEST_SCHEMA}`);
-  for (const table of ['spans', 'logs']) {
-    await sql.unsafe(`CREATE TABLE ${TEST_SCHEMA}.${table} (LIKE public.${table} INCLUDING ALL)`);
-  }
+  database = await openTestTelemetryDatabase('tracing');
 });
 
 afterAll(async () => {
-  await sql.unsafe(`DROP SCHEMA IF EXISTS ${TEST_SCHEMA} CASCADE`);
-  await sql.end();
+  await database.drop();
 });
 
 beforeEach(async () => {
-  await sql.unsafe(`TRUNCATE TABLE ${TEST_SCHEMA}.spans, ${TEST_SCHEMA}.logs`);
+  await database.truncate();
 });
 
 interface SpanRow {
@@ -44,13 +32,7 @@ interface SpanRow {
 }
 
 async function span(row: SpanRow) {
-  const start = row.startTime ?? new Date('2026-12-08T10:00:00Z');
-  const duration = row.durationMs ?? 100;
-  await sql`
-    INSERT INTO spans (trace_id, span_id, parent_span_id, project_id, service_name, name, kind, status_code,
-      start_time, end_time, duration_ms)
-    VALUES (${row.traceId}, ${row.spanId}, ${row.parentSpanId ?? null}, ${row.projectId ?? PROJECT}, ${row.serviceName},
-      'work', 'SERVER', ${row.statusCode ?? 'OK'}, ${start.toISOString()}, ${new Date(start.getTime() + duration).toISOString()}, ${duration})`;
+  await database.telemetry.insert('spans', [spanRow({ ...row, projectId: row.projectId ?? PROJECT })]);
 }
 
 interface LogRow {
@@ -62,17 +44,16 @@ interface LogRow {
 }
 
 async function log(row: LogRow) {
-  await sql`
-    INSERT INTO logs (project_id, trace_id, span_id, service_name, timestamp, severity_number, severity_text, body, attributes)
-    VALUES (${row.projectId ?? PROJECT}, ${row.traceId}, ${row.spanId}, 'shop', ${row.timestamp.toISOString()}, '13',
-      'WARN', ${row.body}, ${JSON.stringify({ attempt: 2 })}::text::jsonb)`;
+  await database.telemetry.insert('logs', [
+    logRow({ ...row, projectId: row.projectId ?? PROJECT, severityNumber: 13, severityText: 'WARN', attributes: { attempt: 2 } }),
+  ]);
 }
 
 const trace = (digit: string) => digit.repeat(32);
 const spanId = (digit: string) => digit.repeat(16);
-const telemetry = () => new DrizzleTracingTelemetry(drizzle(sql));
+const telemetry = () => new ClickHouseTracingTelemetry(database.telemetry);
 
-describe('DrizzleTracingTelemetry.tallies', () => {
+describe('ClickHouseTracingTelemetry.tallies', () => {
   it('counts the calls from the service of each parent span to the service of its child', async () => {
     await span({ traceId: trace('1'), spanId: spanId('1'), serviceName: 'shop' });
     await span({ traceId: trace('1'), spanId: spanId('2'), parentSpanId: spanId('1'), serviceName: 'payments', durationMs: 40 });
@@ -110,7 +91,7 @@ describe('DrizzleTracingTelemetry.tallies', () => {
   });
 });
 
-describe('DrizzleTracingTelemetry.of', () => {
+describe('ClickHouseTracingTelemetry.of', () => {
   it('answers the logs of the span, oldest first, at most the limit', async () => {
     await log({ body: 'second', traceId: trace('6'), spanId: spanId('a'), timestamp: new Date('2026-12-08T10:00:02Z') });
     await log({ body: 'first', traceId: trace('6'), spanId: spanId('a'), timestamp: new Date('2026-12-08T10:00:01Z') });

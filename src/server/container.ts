@@ -120,7 +120,7 @@ import { GetServiceDependencies } from './modules/tracing/application/usecases/g
 import { ListSpanLogs } from './modules/tracing/application/usecases/list-span-logs.js';
 import type { ServiceCalls } from './modules/tracing/application/usecases/service-calls.js';
 import type { SpanLogs } from './modules/tracing/application/usecases/span-logs.js';
-import { DrizzleTracingTelemetry } from './modules/tracing/infra/db/drizzle-tracing-telemetry.js';
+import { ClickHouseTracingTelemetry } from './modules/tracing/infra/db/clickhouse-tracing-telemetry.js';
 import { DraftLogAlert } from './modules/logs/application/usecases/draft-log-alert.js';
 import { GetLogHistogram } from './modules/logs/application/usecases/get-log-histogram.js';
 import { IngestLogs } from './modules/logs/application/usecases/ingest-logs.js';
@@ -224,8 +224,8 @@ export function createAdapters(database: Database, telemetry: TelemetryDatabase,
       sendNotification,
       (failure) => console.error(`[Alerts] ${failure}`),
     ),
-    serviceCalls: new DrizzleTracingTelemetry(database),
-    spanLogs: new DrizzleTracingTelemetry(database),
+    serviceCalls: new ClickHouseTracingTelemetry(telemetry),
+    spanLogs: new ClickHouseTracingTelemetry(telemetry),
     logSearch: new ClickHouseLogSearch(telemetry),
     logDropRules: new DrizzleLogDropRuleRepository(database),
     logStore: new ClickHouseLogStore(telemetry),

@@ -1,4 +1,6 @@
 import { type ClickHouseTelemetryDatabase, clickHouseClientOf, openTelemetryDatabase, type TelemetryDatabaseConfig } from './telemetry-database.js';
+import { attributeValuesOf } from './attribute-values.js';
+import { utcMilliseconds } from './clickhouse-sql.js';
 import { migrateTelemetryDatabase } from './telemetry-schema.js';
 
 /** The ClickHouse of the integration tests, from CLICKHOUSE_URL, CLICKHOUSE_USER and CLICKHOUSE_PASSWORD. */
@@ -39,5 +41,86 @@ export async function openTestTelemetryDatabase(name: string): Promise<TestTelem
       await admin.command({ query: `DROP DATABASE IF EXISTS ${config.database} SYNC` });
       await admin.close();
     },
+  };
+}
+
+/** A span for an integration test: what it does not say takes a plain default. */
+export interface TestSpan {
+  projectId: string;
+  traceId: string;
+  spanId: string;
+  parentSpanId?: string | null;
+  serviceName?: string;
+  serviceVersion?: string | null;
+  name?: string;
+  kind?: string;
+  statusCode?: string;
+  statusMessage?: string | null;
+  startTime?: Date;
+  durationMs?: number;
+  attributes?: Record<string, unknown>;
+  resourceAttributes?: Record<string, unknown>;
+  events?: unknown[];
+}
+
+export function spanRow(span: TestSpan) {
+  const start = span.startTime ?? new Date('2026-12-08T10:00:00Z');
+  const duration = span.durationMs ?? 100;
+  const attributes = span.attributes ?? {};
+  const resourceAttributes = span.resourceAttributes ?? {};
+  return {
+    project_id: span.projectId,
+    trace_id: span.traceId,
+    span_id: span.spanId,
+    parent_span_id: span.parentSpanId ?? '',
+    service_name: span.serviceName ?? 'shop',
+    service_namespace: '',
+    service_version: span.serviceVersion ?? '',
+    name: span.name ?? 'work',
+    kind: span.kind ?? 'SERVER',
+    status_code: span.statusCode ?? 'OK',
+    status_message: span.statusMessage ?? '',
+    start_time: utcMilliseconds(start),
+    end_time: utcMilliseconds(new Date(start.getTime() + duration)),
+    duration_ms: duration,
+    attributes: JSON.stringify(attributes),
+    resource_attributes: JSON.stringify(resourceAttributes),
+    attribute_values: attributeValuesOf(attributes, resourceAttributes),
+    events: JSON.stringify(span.events ?? []),
+    links: '[]',
+  };
+}
+
+/** A log for an integration test. */
+export interface TestLog {
+  projectId: string;
+  body: string;
+  timestamp: Date;
+  traceId?: string | null;
+  spanId?: string | null;
+  serviceName?: string;
+  severityNumber?: number;
+  severityText?: string;
+  attributes?: Record<string, unknown>;
+  resourceAttributes?: Record<string, unknown>;
+}
+
+export function logRow(log: TestLog) {
+  const attributes = log.attributes ?? {};
+  const resourceAttributes = log.resourceAttributes ?? {};
+  return {
+    project_id: log.projectId,
+    timestamp: utcMilliseconds(log.timestamp),
+    observed_timestamp: utcMilliseconds(log.timestamp),
+    trace_id: log.traceId ?? '',
+    span_id: log.spanId ?? '',
+    service_name: log.serviceName ?? 'shop',
+    service_namespace: '',
+    severity_number: log.severityNumber ?? 9,
+    severity_text: log.severityText ?? 'INFO',
+    body: log.body,
+    attributes: JSON.stringify(attributes),
+    resource_attributes: JSON.stringify(resourceAttributes),
+    attribute_values: attributeValuesOf(attributes, resourceAttributes),
   };
 }
