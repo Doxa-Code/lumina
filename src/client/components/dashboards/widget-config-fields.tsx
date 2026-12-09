@@ -4,6 +4,7 @@ import { Label } from '../ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { fieldTextOf } from '../../lib/field-text';
 import type { WidgetConfig, WidgetType } from './widget-content';
+import { WidgetQueryFields } from './widget-query-fields';
 
 interface WidgetConfigFieldsProps {
   type: WidgetType;
@@ -13,7 +14,7 @@ interface WidgetConfigFieldsProps {
 
 /** The widget types that have settings to fill in. */
 export function hasConfigFields(type: WidgetType): boolean {
-  return ['metric_timeseries', 'metric_stat', 'trace_list', 'log_stream', 'alert_list', 'markdown'].includes(type);
+  return ['query', 'metric_timeseries', 'metric_stat', 'trace_list', 'log_stream', 'alert_list', 'markdown'].includes(type);
 }
 
 /** The settings of one widget type, shared by the dialog that adds a widget and the one that configures it. */
@@ -45,6 +46,9 @@ export function WidgetConfigFields({ type, config, onChange }: WidgetConfigField
   );
 
   switch (type) {
+    case 'query':
+      return <WidgetQueryFields config={config} onChange={onChange} />;
+
     case 'metric_timeseries':
       return (
         <div className="space-y-4">

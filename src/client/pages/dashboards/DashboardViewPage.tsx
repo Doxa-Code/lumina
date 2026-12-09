@@ -1,19 +1,26 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Edit, Clock, RefreshCw, Plus, Filter } from 'lucide-react';
+import { ArrowLeft, Edit, Clock, RefreshCw, Plus } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
 import { trpc } from '../../lib/trpc';
 import { useProjectStore } from '../../stores/projectStore';
 import { DashboardGrid } from '../../components/dashboards/DashboardGrid';
+import { DashboardSharing } from '../../components/dashboards/dashboard-sharing';
+import { ChoiceSelect } from '../../components/ui/choice-select';
+import { DASHBOARD_RANGES, type DashboardRange } from '../../../shared/dashboard-definition';
+import { useDashboardSearchParams } from './dashboard-search-params';
 
-const TIME_RANGES = [
-  { label: '15 minutes', value: '15m' },
-  { label: '1 hour', value: '1h' },
-  { label: '6 hours', value: '6h' },
-  { label: '24 hours', value: '24h' },
-  { label: '7 days', value: '7d' },
-] as const;
+const RANGE_LABELS: Record<DashboardRange, string> = {
+  '15m': '15 minutes',
+  '1h': '1 hour',
+  '6h': '6 hours',
+  '12h': '12 hours',
+  '24h': '24 hours',
+  '7d': '7 days',
+  '30d': '30 days',
+};
+const RANGE_CHOICES = DASHBOARD_RANGES.map((range) => ({ value: range, label: RANGE_LABELS[range] }));
 
 const REFRESH_INTERVALS = [
   { label: 'Off', value: 0 },
@@ -26,7 +33,7 @@ const REFRESH_INTERVALS = [
 export function DashboardViewPage() {
   const { id } = useParams<{ id: string }>();
   const { currentProject } = useProjectStore();
-  const [timeRange, setTimeRange] = useState<string>('24h');
+  const [{ range }, setSearchParams] = useDashboardSearchParams();
   const [refreshInterval, setRefreshInterval] = useState<number>(0);
 
   const { data: dashboard, isLoading } = trpc.dashboards.get.useQuery(
@@ -36,33 +43,6 @@ export function DashboardViewPage() {
       refetchInterval: refreshInterval || false,
     }
   );
-
-  // Calculate time bounds based on selected range
-  const timeBounds = useMemo(() => {
-    const now = new Date();
-    const to = now.toISOString();
-
-    const match = timeRange.match(/^(\d+)([mhd])$/);
-    if (!match) return { from: new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString(), to };
-
-    const amount = parseInt(match[1]);
-    const unit = match[2];
-    const from = new Date(now);
-
-    switch (unit) {
-      case 'm':
-        from.setMinutes(from.getMinutes() - amount);
-        break;
-      case 'h':
-        from.setHours(from.getHours() - amount);
-        break;
-      case 'd':
-        from.setDate(from.getDate() - amount);
-        break;
-    }
-
-    return { from: from.toISOString(), to };
-  }, [timeRange]);
 
   if (!currentProject) {
     return (
@@ -137,18 +117,13 @@ export function DashboardViewPage() {
           {/* Time Range Selector */}
           <div className="flex items-center gap-2">
             <Clock className="h-4 w-4 text-muted-foreground" />
-            <Select value={timeRange} onValueChange={setTimeRange}>
-              <SelectTrigger className="w-[140px] h-9">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {TIME_RANGES.map((range) => (
-                  <SelectItem key={range.value} value={range.value}>
-                    {range.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <ChoiceSelect
+              aria-label="Period"
+              className="w-[140px] h-9"
+              value={range}
+              choices={RANGE_CHOICES}
+              onValueChange={(next) => void setSearchParams({ range: next })}
+            />
           </div>
 
           {/* Auto-refresh */}
@@ -171,11 +146,7 @@ export function DashboardViewPage() {
             </Select>
           </div>
 
-          {/* Global Filters (placeholder) */}
-          <Button variant="outline" size="sm">
-            <Filter className="h-4 w-4 mr-2" />
-            Filters
-          </Button>
+          <DashboardSharing dashboard={dashboard} />
         </div>
 
         <div className="flex items-center gap-2">
@@ -200,7 +171,7 @@ export function DashboardViewPage() {
           widgets={dashboard.widgets}
           isEditMode={false}
           dashboardId={dashboard.id}
-          timeBounds={timeBounds}
+          range={range}
         />
       ) : (
         <div className="flex items-center justify-center h-[400px] border-2 border-dashed border-border rounded">

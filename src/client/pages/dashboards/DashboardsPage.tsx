@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LayoutDashboard, Plus, Copy, Trash2, Eye, Edit, Clock } from 'lucide-react';
+import { LayoutDashboard, Plus, Copy, Trash2, Eye, Edit, Clock, Lock, Users } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '../../components/ui/dialog';
@@ -9,21 +9,16 @@ import { Label } from '../../components/ui/label';
 import { trpc } from '../../lib/trpc';
 import { useProjectStore } from '../../stores/projectStore';
 import { timeAgo } from '../../lib/utils';
+import { errorMessageOf } from '../../lib/error-messages';
+import type { DashboardSummary } from '../../components/dashboards/widget-content';
 
 interface DashboardCardProps {
-  dashboard: {
-    id: string;
-    name: string;
-    description: string | null;
-    updatedAt: string;
-    isDefault: boolean;
-  };
-  widgetCount: number;
+  dashboard: DashboardSummary;
   onDuplicate: (id: string, name: string) => void;
   onDelete: (id: string) => void;
 }
 
-function DashboardCard({ dashboard, widgetCount, onDuplicate, onDelete }: DashboardCardProps) {
+function DashboardCard({ dashboard, onDuplicate, onDelete }: DashboardCardProps) {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
   const [duplicateName, setDuplicateName] = useState(`${dashboard.name} (Copy)`);
@@ -56,18 +51,17 @@ function DashboardCard({ dashboard, widgetCount, onDuplicate, onDelete }: Dashbo
               )}
             </div>
           </div>
-          {dashboard.isDefault && (
-            <span className="text-xs bg-primary/20 text-primary px-2 py-1 rounded font-bold uppercase">
-              Default
-            </span>
-          )}
+          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+            {dashboard.visibility === 'team' ? <Users className="h-3 w-3" aria-hidden /> : <Lock className="h-3 w-3" aria-hidden />}
+            {dashboard.visibility === 'team' ? 'Team' : 'Private'}
+          </span>
         </div>
       </CardHeader>
       <CardContent>
         <div className="flex items-center justify-between text-xs text-muted-foreground mb-4">
           <div className="flex items-center gap-1">
             <LayoutDashboard className="h-3 w-3" />
-            <span>{widgetCount} widgets</span>
+            <span>{dashboard.widgetCount} widgets</span>
           </div>
           <div className="flex items-center gap-1">
             <Clock className="h-3 w-3" />
@@ -161,10 +155,7 @@ export function DashboardsPage() {
 
   const utils = trpc.useUtils();
 
-  const { data: dashboards, isLoading } = trpc.dashboards.list.useQuery(
-    { isTemplate: false },
-    { enabled: !!currentProject }
-  );
+  const { data: dashboards, isLoading } = trpc.dashboards.list.useQuery(undefined, { enabled: !!currentProject });
 
   const createMutation = trpc.dashboards.create.useMutation({
     onSuccess: () => {
@@ -181,17 +172,18 @@ export function DashboardsPage() {
     },
   });
 
-  const deleteMutation = trpc.dashboards.delete.useMutation({
+  const deleteMutation = trpc.dashboards.remove.useMutation({
     onSuccess: () => {
       utils.dashboards.list.invalidate();
     },
   });
 
+  const cardError = duplicateMutation.error ?? deleteMutation.error;
+
   const handleCreateDashboard = () => {
     createMutation.mutate({
       name: newDashboardName,
-      description: newDashboardDescription || undefined,
-      visibility: 'private',
+      description: newDashboardDescription,
     });
   };
 
@@ -219,6 +211,11 @@ export function DashboardsPage() {
           <p className="text-muted-foreground">
             Create and manage custom dashboards to visualize your data
           </p>
+          {cardError && (
+            <p className="text-sm text-destructive" role="alert">
+              {errorMessageOf(cardError)}
+            </p>
+          )}
         </div>
 
         <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
@@ -254,6 +251,7 @@ export function DashboardsPage() {
                   placeholder="e.g., Monitor API latency and error rates"
                 />
               </div>
+              {createMutation.error && <p className="text-sm text-destructive">{errorMessageOf(createMutation.error)}</p>}
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
@@ -317,7 +315,6 @@ export function DashboardsPage() {
             <DashboardCard
               key={dashboard.id}
               dashboard={dashboard}
-              widgetCount={0}
               onDuplicate={handleDuplicate}
               onDelete={handleDelete}
             />

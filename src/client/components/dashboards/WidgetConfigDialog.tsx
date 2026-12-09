@@ -10,30 +10,34 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { trpc } from '../../lib/trpc';
+import { errorMessageOf } from '../../lib/error-messages';
 import { WidgetConfigFields, hasConfigFields } from './widget-config-fields';
 import type { DashboardWidget, WidgetConfig } from './widget-content';
 
 interface WidgetConfigDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  dashboardId: string;
   widget: DashboardWidget;
 }
 
-export function WidgetConfigDialog({ open, onOpenChange, widget }: WidgetConfigDialogProps) {
+export function WidgetConfigDialog({ open, onOpenChange, dashboardId, widget }: WidgetConfigDialogProps) {
   const utils = trpc.useUtils();
   const [widgetTitle, setWidgetTitle] = useState(widget.title || '');
   const [widgetConfig, setWidgetConfig] = useState<WidgetConfig>(widget.config);
 
-  const updateWidgetMutation = trpc.dashboards.updateWidget.useMutation({
+  const changeWidgetMutation = trpc.dashboards.changeWidget.useMutation({
     onSuccess: () => {
-      utils.dashboards.get.invalidate();
+      utils.dashboards.get.invalidate({ id: dashboardId });
+      utils.dashboards.widgetData.invalidate({ dashboardId, widgetId: widget.id });
       onOpenChange(false);
     },
   });
 
   const handleSave = () => {
-    updateWidgetMutation.mutate({
-      id: widget.id,
+    changeWidgetMutation.mutate({
+      dashboardId,
+      widgetId: widget.id,
       title: widgetTitle,
       config: widgetConfig,
     });
@@ -43,7 +47,7 @@ export function WidgetConfigDialog({ open, onOpenChange, widget }: WidgetConfigD
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={isMarkdown ? 'max-w-3xl' : 'max-w-lg'}>
+      <DialogContent className={isMarkdown || widget.type === 'query' ? 'max-w-3xl max-h-[90vh] overflow-y-auto' : 'max-w-lg'}>
         <DialogHeader>
           <DialogTitle>Configure Widget</DialogTitle>
           <DialogDescription>
@@ -72,15 +76,17 @@ export function WidgetConfigDialog({ open, onOpenChange, widget }: WidgetConfigD
             </p>
           )}
 
+          {changeWidgetMutation.error && <p className="text-sm text-destructive">{errorMessageOf(changeWidgetMutation.error)}</p>}
+
           <div className="flex justify-end gap-2 pt-4">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
             <Button
               onClick={handleSave}
-              disabled={updateWidgetMutation.isPending}
+              disabled={changeWidgetMutation.isPending}
             >
-              {updateWidgetMutation.isPending ? 'Saving...' : 'Save'}
+              {changeWidgetMutation.isPending ? 'Saving...' : 'Save'}
             </Button>
           </div>
         </div>

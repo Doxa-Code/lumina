@@ -15,21 +15,6 @@ import { projects, users } from '../../../server/modules/identity/infra/db/schem
  * `$type` only tell TypeScript what the application reads and writes there, so the API hands the client
  * the same types and no screen has to guess them.
  */
-const WIDGET_TYPES = [
-  'metric_timeseries',
-  'metric_gauge',
-  'metric_stat',
-  'trace_list',
-  'trace_latency',
-  'log_stream',
-  'log_severity',
-  'error_rate',
-  'service_map',
-  'heatmap',
-  'slo_status',
-  'alert_list',
-  'markdown',
-] as const;
 const ALERT_DATA_SOURCES = ['metric', 'trace', 'log', 'error'] as const;
 const ALERT_CONDITION_TYPES = ['above', 'below', 'change_percent', 'anomaly', 'absence'] as const;
 const ALERT_SEVERITIES = ['info', 'warning', 'critical'] as const;
@@ -40,23 +25,6 @@ const NOTIFICATION_TEST_RESULTS = ['success', 'failed'] as const;
 
 /** A JSON object stored as received: the keys are known only to the code that reads them. */
 type JsonObject = Record<string, unknown>;
-
-/** Where a widget sits on the dashboard grid, in grid units. */
-export interface WidgetPosition {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  minW?: number;
-  minH?: number;
-  maxW?: number;
-  maxH?: number;
-}
-
-/** The period a dashboard shows: the last minutes, hours or days, or the time between two instants. */
-export type DashboardTimeRange =
-  | { type: 'relative'; value: '15m' | '1h' | '6h' | '12h' | '24h' | '7d' | '30d' }
-  | { type: 'absolute'; from: string; to: string };
 
 export const savedQueries = pgTable('saved_queries', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -101,45 +69,6 @@ export const dashboardWidgets = pgTable('dashboard_widgets', {
   type: varchar('type', { length: 50 }).notNull(),
   config: jsonb('config').notNull().default({}),
   position: jsonb('position').notNull(),
-
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-});
-
-// Extended dashboards with additional features
-export const dashboardsExtended = pgTable('dashboards_extended', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  projectId: uuid('project_id')
-    .notNull()
-    .references(() => projects.id, { onDelete: 'cascade' }),
-  name: varchar('name', { length: 255 }).notNull(),
-  description: text('description'),
-  layout: jsonb('layout').notNull().default([]),
-  filters: jsonb('filters').notNull().default({}),
-  timeRange: jsonb('time_range').$type<DashboardTimeRange>().notNull().default({ type: 'relative', value: '24h' }),
-  refreshInterval: integer('refresh_interval'), // in seconds
-
-  visibility: varchar('visibility', { length: 50 }).notNull().default('private'), // 'private', 'team', 'public'
-  isDefault: boolean('is_default').default(false).notNull(),
-  isTemplate: boolean('is_template').default(false).notNull(),
-  templateCategory: varchar('template_category', { length: 100 }),
-
-  createdBy: uuid('created_by').references(() => users.id),
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-});
-
-// Extended dashboard widgets with additional features
-export const dashboardWidgetsExtended = pgTable('dashboard_widgets_extended', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  dashboardId: uuid('dashboard_id')
-    .notNull()
-    .references(() => dashboardsExtended.id, { onDelete: 'cascade' }),
-  queryId: uuid('query_id').references(() => savedQueries.id),
-  title: varchar('title', { length: 255 }).notNull(),
-  description: text('description'),
-  type: varchar('type', { length: 50, enum: WIDGET_TYPES }).notNull(),
-  config: jsonb('config').$type<JsonObject>().notNull().default({}),
-  position: jsonb('position').$type<WidgetPosition>().notNull(),
 
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
@@ -291,12 +220,6 @@ export type DashboardSelect = typeof dashboards.$inferSelect;
 
 export type DashboardWidgetInsert = typeof dashboardWidgets.$inferInsert;
 export type DashboardWidgetSelect = typeof dashboardWidgets.$inferSelect;
-
-export type DashboardsExtendedInsert = typeof dashboardsExtended.$inferInsert;
-export type DashboardsExtendedSelect = typeof dashboardsExtended.$inferSelect;
-
-export type DashboardWidgetsExtendedInsert = typeof dashboardWidgetsExtended.$inferInsert;
-export type DashboardWidgetsExtendedSelect = typeof dashboardWidgetsExtended.$inferSelect;
 
 export type AlertInsert = typeof alerts.$inferInsert;
 export type AlertSelect = typeof alerts.$inferSelect;

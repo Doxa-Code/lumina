@@ -8,6 +8,7 @@ import { createPasswordResetRouter } from './modules/identity/infra/drivers/trpc
 import { organizationsRouter } from './modules/identity/infra/drivers/trpc/organizations-router.js';
 import { projectsRouter } from './modules/identity/infra/drivers/trpc/projects-router.js';
 import { createErrorsRouter } from './modules/errors/infra/drivers/trpc/errors-router.js';
+import { createDashboardsRouter } from './modules/dashboards/infra/drivers/trpc/dashboards-router.js';
 import { createServicesRouter, createSpansRouter } from './modules/tracing/infra/drivers/trpc/tracing-routers.js';
 import { tracesRouter } from '../interface/trpc/routers/traces.router.js';
 import { logsRouter } from '../interface/trpc/routers/logs.router.js';
@@ -15,7 +16,6 @@ import { createLogsModuleRouter } from './modules/logs/infra/drivers/trpc/logs-r
 import { queriesRouter } from '../interface/trpc/routers/queries.router.js';
 import { metricsRouter } from '../interface/trpc/routers/metrics.router.js';
 import { alertsRouter } from '../interface/trpc/routers/alerts.router.js';
-import { dashboardsRouter } from '../interface/trpc/routers/dashboards.router.js';
 
 export function createAppRouter(container: Container, supportCenter: SupportCenter) {
   return router({
@@ -31,7 +31,7 @@ export function createAppRouter(container: Container, supportCenter: SupportCent
     queries: queriesRouter,
     metrics: metricsRouter,
     alerts: mergeRouters(alertsRouter, createAlertRouter(container)),
-    dashboards: dashboardsRouter,
+    dashboards: createDashboardsRouter(container),
     support: createSupportRouter(supportCenter),
     deployments: createDeploymentRouter(supportCenter),
   });

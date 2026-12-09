@@ -78,6 +78,18 @@ Vocabulário do negócio do Tracklime. Cada conceito tem **um** termo em inglês
 | impacto do deploy | deployment impact | Compara a taxa de requisições que falharam na hora antes e na hora depois do deploy: piorou, melhorou, sem mudança ou tráfego insuficiente (menos de 20 requisições de um lado). Conta como mudança 2 pontos e 50% a mais (ou a menos). |
 | erros novos do deploy | new error groups of a deployment | Grupos de erros do serviço vistos pela primeira vez na hora depois do deploy. |
 
+## Navegador (`src/server/modules/browser`)
+
+| Português | English | Significado |
+|---|---|---|
+| SDK do navegador | browser SDK | Script servido em `/sdk/browser.js` (global `Tracklime`) que envia, da aplicação web, erros (span com falha e evento `exception`), requisições (`fetch` e `XMLHttpRequest`), carregamento de página e logs, todos com a sessão do navegador e o usuário final. |
+| release | release | A versão da aplicação web (`service.version`): escolhe os source maps e marca o deploy. |
+| source map | source map | Mapa (v3) de um arquivo minificado de uma release, enviado pela CI em `POST /v1/sourcemaps` e guardado no storage S3. Casado com a stack pelo caminho do arquivo (sem host, query nem fragmento). Até 20 MB. |
+| simbolização | symbolication | Ler uma stack minificada pelos source maps da release: arquivo, linha, coluna e função do código original. |
+| rastro | breadcrumbs | As últimas 30 ações do usuário final antes de um erro (navegações, cliques, requisições, mensagens do console), enviadas com ele no atributo `tracklime.breadcrumbs`. |
+| gravação da sessão | session recording | O que o usuário final viu numa sessão do navegador (eventos rrweb), opcional (`recordSessions`), com todo input mascarado. Reproduzida na tela da sessão. |
+| trecho da gravação | recording chunk | Parte da gravação que o SDK envia a cada poucos segundos (`POST /v1/recordings`), numerada em sequência; os eventos ficam no storage S3 e o índice no banco. Até 5000 eventos e 5 MB. |
+
 ## Tracing distribuído (`src/server/modules/tracing`)
 
 | Português | English | Significado |
@@ -105,3 +117,15 @@ Vocabulário do negócio do Tracklime. Cada conceito tem **um** termo em inglês
 | valores do campo | field values | Os valores mais frequentes de um campo entre os logs da busca, com a contagem: o painel de campos à esquerda. |
 | regra de descarte | log drop rule | Regra do projeto aplicada na ingestão, antes de gravar: descarta os logs de um serviço (`service`) ou de um nó (`node`, atributo de recurso `host.name` ou `k8s.node.name`), ou remove um campo (`field`) de todos os logs. No máximo 50 por projeto, sem repetir tipo e valor. |
 | retenção | retention | Quantos dias o projeto guarda os logs (`retentionDays`, de 1 a 365). Logs mais antigos são apagados uma vez por dia. |
+
+## Dashboards (`src/server/modules/dashboards`)
+
+| Português | English | Significado |
+|---|---|---|
+| dashboard | dashboard | Conjunto de widgets de um projeto, com nome e descrição. Tem um dono (`owner`), o membro que o criou. |
+| visibilidade do dashboard | dashboard visibility | `private` (só o dono vê e muda) ou `team` (todo membro do projeto vê e muda). Só o dono troca a visibilidade; um dashboard sem dono (anterior a este módulo) é do time, e quem o torna privado vira o dono. |
+| widget | widget | Painel de um dashboard, com posição na grade. Tipos: `query` (gráfico de uma query), métrica (`metric_timeseries`, `metric_stat`), lista de traces (`trace_list`), de logs (`log_stream`) ou de alertas (`alert_list`), e texto (`markdown`). |
+| widget de query | query widget | Widget que desenha a série da sua query (a mesma forma da query do alerta: dataset, filtros, cálculo e agrupamento) no período do dashboard, em linha, área ou barras (`chart`). Nunca fica sem query. |
+| período do dashboard | dashboard range | Quanto tempo antes de agora os widgets leem: 15m, 1h, 6h, 12h, 24h (padrão), 7d ou 30d. Fica no endereço da tela (`?range=`), então o link compartilhado mostra o mesmo período. |
+| drill-down | drill-down | Abrir, a partir de um ponto do gráfico de um widget de query, os traces ou logs daquele intervalo, com os filtros da query e os valores do grupo do ponto. |
+| alerta a partir do widget | widget alert | Alerta criado com a query de um widget de query, mais o threshold, a janela, a frequência e a severidade escolhidos. |

@@ -3,19 +3,17 @@ import GridLayout, { type Layout } from 'react-grid-layout/legacy';
 import 'react-grid-layout/css/styles.css';
 import { WidgetContainer } from './WidgetContainer';
 import { trpc } from '../../lib/trpc';
+import type { DashboardRange } from '../../../shared/dashboard-definition';
 import { movedWidgetsOf, type DashboardWidget } from './widget-content';
 
 interface DashboardGridProps {
   widgets: DashboardWidget[];
   isEditMode: boolean;
   dashboardId: string;
-  timeBounds: {
-    from: string;
-    to: string;
-  };
+  range: DashboardRange;
 }
 
-export function DashboardGrid({ widgets, isEditMode, dashboardId, timeBounds }: DashboardGridProps) {
+export function DashboardGrid({ widgets, isEditMode, dashboardId, range }: DashboardGridProps) {
   const [layouts, setLayouts] = useState<Layout>(() =>
     widgets.map((widget) => ({
       i: widget.id,
@@ -28,7 +26,7 @@ export function DashboardGrid({ widgets, isEditMode, dashboardId, timeBounds }: 
     }))
   );
 
-  const updateLayoutMutation = trpc.dashboards.updateLayout.useMutation();
+  const arrangeWidgetsMutation = trpc.dashboards.arrangeWidgets.useMutation();
 
   const handleLayoutChange = (newLayout: Layout) => {
     if (!isEditMode) return;
@@ -38,7 +36,7 @@ export function DashboardGrid({ widgets, isEditMode, dashboardId, timeBounds }: 
     setLayouts(newLayout);
     if (moved.length === 0) return;
 
-    updateLayoutMutation.mutate({
+    arrangeWidgetsMutation.mutate({
       dashboardId,
       widgets: moved,
     });
@@ -59,11 +57,7 @@ export function DashboardGrid({ widgets, isEditMode, dashboardId, timeBounds }: 
     >
       {widgets.map((widget) => (
         <div key={widget.id}>
-          <WidgetContainer
-            widget={widget}
-            timeBounds={timeBounds}
-            isEditMode={isEditMode}
-          />
+          <WidgetContainer dashboardId={dashboardId} widget={widget} range={range} isEditMode={isEditMode} />
         </div>
       ))}
     </GridLayout>

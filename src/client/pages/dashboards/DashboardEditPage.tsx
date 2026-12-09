@@ -5,6 +5,8 @@ import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { trpc } from '../../lib/trpc';
+import { errorMessageOf } from '../../lib/error-messages';
+import { DEFAULT_DASHBOARD_RANGE } from '../../../shared/dashboard-definition';
 import { useProjectStore } from '../../stores/projectStore';
 import { DashboardGrid } from '../../components/dashboards/DashboardGrid';
 import { WidgetPicker } from '../../components/dashboards/WidgetPicker';
@@ -18,11 +20,6 @@ export function DashboardEditPage() {
   // What the form holds once the user types; until then it shows the dashboard as it is.
   const [typedName, setDashboardName] = useState<string | null>(null);
   const [typedDescription, setDashboardDescription] = useState<string | null>(null);
-  // The widgets show the 24 hours before the page was opened.
-  const [timeBounds] = useState(() => ({
-    from: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-    to: new Date().toISOString(),
-  }));
 
   const utils = trpc.useUtils();
 
@@ -36,7 +33,7 @@ export function DashboardEditPage() {
   const dashboardName = typedName ?? dashboard?.name ?? '';
   const dashboardDescription = typedDescription ?? dashboard?.description ?? '';
 
-  const updateMutation = trpc.dashboards.update.useMutation({
+  const describeMutation = trpc.dashboards.describe.useMutation({
     onSuccess: () => {
       utils.dashboards.get.invalidate({ id: id! });
       utils.dashboards.list.invalidate();
@@ -49,14 +46,12 @@ export function DashboardEditPage() {
     },
   });
 
+  const saveError = describeMutation.error ?? addWidgetMutation.error;
+
   const handleSave = () => {
     if (!id) return;
 
-    updateMutation.mutate({
-      id,
-      name: dashboardName,
-      description: dashboardDescription || undefined,
-    });
+    describeMutation.mutate({ id, name: dashboardName, description: dashboardDescription });
   };
 
   const handleAddWidget = ({ type, title, config }: { type: WidgetType; title: string; config: WidgetConfig }) => {
@@ -71,7 +66,7 @@ export function DashboardEditPage() {
     addWidgetMutation.mutate({
       dashboardId: id,
       type,
-      title: title || undefined,
+      title,
       config,
       position: {
         x: 0,
@@ -148,10 +143,10 @@ export function DashboardEditPage() {
           </Button>
           <Button
             onClick={handleSave}
-            disabled={!dashboardName.trim() || updateMutation.isPending}
+            disabled={!dashboardName.trim() || describeMutation.isPending}
           >
             <Save className="h-4 w-4 mr-2" />
-            {updateMutation.isPending ? 'Saving...' : 'Save'}
+            {describeMutation.isPending ? 'Saving...' : 'Save'}
           </Button>
         </div>
       </div>
@@ -180,6 +175,12 @@ export function DashboardEditPage() {
         </div>
       </div>
 
+      {saveError && (
+        <p className="text-sm text-destructive" role="alert">
+          {errorMessageOf(saveError)}
+        </p>
+      )}
+
       {/* Add Widget Button */}
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold">Widgets</h2>
@@ -195,7 +196,7 @@ export function DashboardEditPage() {
           widgets={dashboard.widgets}
           isEditMode={true}
           dashboardId={dashboard.id}
-          timeBounds={timeBounds}
+          range={DEFAULT_DASHBOARD_RANGE}
         />
       ) : (
         <div className="flex items-center justify-center h-[400px] border-2 border-dashed border-border rounded">

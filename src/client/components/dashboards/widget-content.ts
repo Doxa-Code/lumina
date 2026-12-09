@@ -1,100 +1,31 @@
-import { z } from 'zod';
 import type { RouterOutputs } from '../../lib/trpc';
 
+export type DashboardView = RouterOutputs['dashboards']['get'];
+export type DashboardSummary = RouterOutputs['dashboards']['list'][number];
 /** A widget as its dashboard holds it. */
-export type DashboardWidget = NonNullable<RouterOutputs['dashboards']['get']>['widgets'][number];
+export type DashboardWidget = DashboardView['widgets'][number];
 export type WidgetType = DashboardWidget['type'];
 /** A widget's settings: each widget type reads its own keys. */
 export type WidgetConfig = DashboardWidget['config'];
+/** What a widget draws over the period of the dashboard. */
+export type WidgetData = RouterOutputs['dashboards']['widgetData'];
+export type QueryWidgetData = Extract<WidgetData, { type: 'query' }>;
 
-const metricPointSchema = z.object({ timestamp: z.string(), value: z.number().nullable() });
-const traceSchema = z.object({
-  id: z.string(),
-  traceId: z.string(),
-  serviceName: z.string(),
-  name: z.string(),
-  statusCode: z.string(),
-  startTime: z.string(),
-  durationMs: z.number().nullable(),
-});
-const logSchema = z.object({
-  id: z.string(),
-  timestamp: z.string(),
-  severityNumber: z.string(),
-  severityText: z.string().nullable(),
-  body: z.string().nullable(),
-  serviceName: z.string(),
-});
-const alertSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  severity: z.string(),
-  state: z.string(),
-  lastTriggeredAt: z.string().nullish(),
-});
-const markdownSchema = z.object({ content: z.string().nullish() });
+export type MetricPoint = Extract<WidgetData, { type: 'metric_stat' }>['points'][number];
+export type TraceRow = Extract<WidgetData, { type: 'trace_list' }>['traces'][number];
+export type LogRow = Extract<WidgetData, { type: 'log_stream' }>['logs'][number];
+export type AlertRow = Extract<WidgetData, { type: 'alert_list' }>['alerts'][number];
 
-export type MetricPoint = z.infer<typeof metricPointSchema>;
-export type TraceRow = z.infer<typeof traceSchema>;
-export type LogRow = z.infer<typeof logSchema>;
-export type AlertRow = z.infer<typeof alertSchema>;
+const textOf = (value: unknown): string => (typeof value === 'string' ? value : '');
 
-/**
- * What a widget draws. The API answers the data of every widget type through one procedure, so the
- * shape is checked here before a widget reads it.
- */
-export type WidgetContent =
-  | { kind: 'metric_timeseries'; points: MetricPoint[]; chartType: 'line' | 'area' }
-  | { kind: 'metric_stat'; points: MetricPoint[]; unit: string; format: string | null }
-  | { kind: 'trace_list'; traces: TraceRow[] }
-  | { kind: 'log_stream'; logs: LogRow[] }
-  | { kind: 'alert_list'; alerts: AlertRow[] }
-  | { kind: 'markdown'; content: string }
-  /** The dashboard has no widget to draw this type yet. */
-  | { kind: 'not_implemented' }
-  /** The data does not have the shape the widget type draws. */
-  | { kind: 'unexpected' };
-
-const UNEXPECTED: WidgetContent = { kind: 'unexpected' };
-
-function textOf(value: unknown): string {
-  return typeof value === 'string' ? value : '';
+/** A metric timeseries is drawn as a line unless the widget asks for an area. */
+export function metricChartOf(config: WidgetConfig): 'line' | 'area' {
+  return config.chartType === 'area' ? 'area' : 'line';
 }
 
-export function widgetContentOf(widget: Pick<DashboardWidget, 'type' | 'config'>, data: unknown): WidgetContent {
-  const { type, config } = widget;
-
-  switch (type) {
-    case 'metric_timeseries': {
-      const points = z.array(metricPointSchema).safeParse(data);
-      if (!points.success) return UNEXPECTED;
-      return { kind: type, points: points.data, chartType: config.chartType === 'area' ? 'area' : 'line' };
-    }
-    case 'metric_stat': {
-      const points = z.array(metricPointSchema).safeParse(data);
-      if (!points.success) return UNEXPECTED;
-      return { kind: type, points: points.data, unit: textOf(config.unit), format: textOf(config.format) || null };
-    }
-    case 'trace_list': {
-      const traces = z.array(traceSchema).safeParse(data);
-      return traces.success ? { kind: type, traces: traces.data } : UNEXPECTED;
-    }
-    case 'log_stream': {
-      const logs = z.array(logSchema).safeParse(data);
-      return logs.success ? { kind: type, logs: logs.data } : UNEXPECTED;
-    }
-    case 'alert_list': {
-      const alerts = z.array(alertSchema).safeParse(data);
-      return alerts.success ? { kind: type, alerts: alerts.data } : UNEXPECTED;
-    }
-    case 'markdown': {
-      const markdown = markdownSchema.safeParse(data);
-      if (!markdown.success) return UNEXPECTED;
-      return { kind: type, content: markdown.data.content || textOf(config.content) };
-    }
-    default:
-      return { kind: 'not_implemented' };
-  }
+/** The unit and the format a stat widget writes its number with. */
+export function statFormatOf(config: WidgetConfig): { unit: string; format: string | null } {
+  return { unit: textOf(config.unit), format: textOf(config.format) || null };
 }
 
 /** Where a widget sits on the grid, as the grid reports it. */

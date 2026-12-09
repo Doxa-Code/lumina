@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  BarChart3,
   LineChart,
   Activity,
   FileText,
@@ -19,6 +20,7 @@ import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { WidgetConfigFields } from './widget-config-fields';
 import type { WidgetConfig, WidgetType } from './widget-content';
+import { newQueryWidgetConfig } from './widget-query-form';
 
 interface WidgetOption {
   id: WidgetType;
@@ -29,6 +31,13 @@ interface WidgetOption {
 }
 
 const WIDGET_TYPES: WidgetOption[] = [
+  {
+    id: 'query',
+    name: 'Query',
+    description: 'Chart a calculation over traces, logs or metrics, with filters and group by',
+    icon: <BarChart3 className="h-5 w-5" />,
+    category: 'other',
+  },
   {
     id: 'metric_timeseries',
     name: 'Metric Timeseries',
@@ -98,7 +107,7 @@ export function WidgetPicker({ open, onOpenChange, onSelect }: WidgetPickerProps
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={selectedType === 'markdown' ? 'max-w-3xl' : 'max-w-2xl'}>
+      <DialogContent className={selectedType === 'markdown' || selectedType === 'query' ? 'max-w-3xl max-h-[90vh] overflow-y-auto' : 'max-w-2xl'}>
         <DialogHeader>
           <DialogTitle>Add Widget</DialogTitle>
           <DialogDescription>
@@ -113,7 +122,10 @@ export function WidgetPicker({ open, onOpenChange, onSelect }: WidgetPickerProps
               {WIDGET_TYPES.map((type) => (
                 <button
                   key={type.id}
-                  onClick={() => setSelectedType(type.id)}
+                  onClick={() => {
+                    setSelectedType(type.id);
+                    setWidgetConfig(type.id === 'query' ? newQueryWidgetConfig() : {});
+                  }}
                   className="p-4 border-2 border-border rounded hover:border-primary hover:bg-primary/5 transition-colors text-left"
                 >
                   <div className="flex items-start gap-3">
