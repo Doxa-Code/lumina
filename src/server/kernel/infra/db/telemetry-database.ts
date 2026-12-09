@@ -11,6 +11,17 @@ export interface TelemetryDatabaseConfig {
   database: string;
 }
 
+/** The ClickHouse of the app, from CLICKHOUSE_URL, CLICKHOUSE_USER, CLICKHOUSE_PASSWORD and CLICKHOUSE_DATABASE. */
+export function telemetryConfigOf(env: Readonly<Record<string, string | undefined>>): TelemetryDatabaseConfig | null {
+  if (!env.CLICKHOUSE_URL) return null;
+  return {
+    url: env.CLICKHOUSE_URL,
+    username: env.CLICKHOUSE_USER || 'default',
+    password: env.CLICKHOUSE_PASSWORD ?? '',
+    database: env.CLICKHOUSE_DATABASE || 'tracklime',
+  };
+}
+
 /** The tables of the telemetry database. */
 export type TelemetryTable = 'spans' | 'logs' | 'metrics';
 

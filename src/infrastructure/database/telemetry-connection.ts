@@ -1,17 +1,12 @@
-import { openTelemetryDatabase, type TelemetryDatabaseConfig } from '../../server/kernel/infra/db/telemetry-database.js';
+import { openTelemetryDatabase, type TelemetryDatabaseConfig, telemetryConfigOf } from '../../server/kernel/infra/db/telemetry-database.js';
 
-const url = process.env.CLICKHOUSE_URL;
-if (!url) {
+const config = telemetryConfigOf(process.env);
+if (!config) {
   throw new Error('CLICKHOUSE_URL is not set. Add it to .env (see .env.example).');
 }
 
 /** The ClickHouse that keeps spans, logs and metrics, from CLICKHOUSE_URL, CLICKHOUSE_USER and CLICKHOUSE_PASSWORD. */
-export const telemetryConfig: TelemetryDatabaseConfig = {
-  url,
-  username: process.env.CLICKHOUSE_USER || 'default',
-  password: process.env.CLICKHOUSE_PASSWORD ?? '',
-  database: process.env.CLICKHOUSE_DATABASE || 'tracklime',
-};
+export const telemetryConfig: TelemetryDatabaseConfig = config;
 
 const connection = openTelemetryDatabase(telemetryConfig);
 
