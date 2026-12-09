@@ -23,8 +23,13 @@ import { useAuthStore } from '../../stores/authStore';
 import { useProjectStore } from '../../stores/projectStore';
 import { useNavigate } from 'react-router-dom';
 import { trpc } from '../../lib/trpc';
+import { CommandPalette, useCommandPaletteShortcut } from '../support/command-palette';
 
 export function Header() {
+  const [searchOpen, setSearchOpen] = useState(false);
+  const openSearch = useCallback(() => setSearchOpen(true), []);
+  useCommandPaletteShortcut(openSearch);
+
   const { user, currentOrganization, organizations, setCurrentOrganization, setOrganizations, logout } = useAuthStore();
   const { currentProject, projects, setCurrentProject, setProjects } = useProjectStore();
   const navigate = useNavigate();
@@ -204,16 +209,18 @@ export function Header() {
       </div>
 
       <div className="flex items-center gap-4">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder="Search Tracklime"
-            className="w-64 pl-9 bg-background"
-          />
+        <button
+          type="button"
+          onClick={openSearch}
+          className="relative flex h-10 w-64 items-center border-2 border-input bg-background pl-9 pr-16 text-left font-mono text-sm text-muted-foreground hover:border-primary"
+        >
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" />
+          Search Tracklime
           <kbd className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
             <span className="text-xs">Cmd</span>K
           </kbd>
-        </div>
+        </button>
+        <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
 
         <Button size="sm" className="gap-2" onClick={() => navigate('/queries')}>
           <Plus className="h-4 w-4" />

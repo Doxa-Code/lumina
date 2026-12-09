@@ -2,6 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { Resend } from 'resend';
 import type { Database } from './kernel/infra/db/client.js';
 import type { Env } from './kernel/infra/drivers/env/env.js';
+import type { Clock as SupportClock } from './kernel/application/usecases/clock.js';
+import { SystemClock as SystemSupportClock } from './kernel/infra/drivers/clock/system-clock.js';
+import type { SupportCenterEnv } from './kernel/infra/drivers/env/support-center-env.js';
+import { GetTimeline } from './modules/support/application/usecases/get-timeline.js';
+import { ListEndUsers } from './modules/support/application/usecases/list-end-users.js';
+import { SearchEverything } from './modules/support/application/usecases/search-everything.js';
+import { DrizzleSearchIndex } from './modules/support/infra/db/drizzle-search-index.js';
+import { DrizzleSupportTelemetry } from './modules/support/infra/db/drizzle-support-telemetry.js';
 import { AssignErrorGroups } from './modules/errors/application/usecases/assign-error-groups.js';
 import { ChangeErrorGroupsStatus } from './modules/errors/application/usecases/change-error-groups-status.js';
 import type { ErrorFingerprints } from './modules/errors/application/usecases/error-fingerprints.js';
@@ -114,3 +122,18 @@ export function createContainer(adapters: Adapters) {
 }
 
 export type Container = ReturnType<typeof createContainer>;
+
+/**
+ * The support center (end users, browser sessions, deployments, uptime, status pages, runbooks, help desk and
+ * the assistant): its own adapters, picked from the support center environment.
+ */
+export function createSupportCenter(database: Database, _env: SupportCenterEnv, clock: SupportClock = new SystemSupportClock()) {
+  const telemetry = new DrizzleSupportTelemetry(database);
+  return {
+    getTimeline: new GetTimeline(telemetry, clock),
+    listEndUsers: new ListEndUsers(telemetry, clock),
+    searchEverything: new SearchEverything(new DrizzleSearchIndex(database, () => clock.now())),
+  };
+}
+
+export type SupportCenter = ReturnType<typeof createSupportCenter>;

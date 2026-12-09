@@ -1,5 +1,6 @@
-import type { Container } from './container.js';
+import type { Container, SupportCenter } from './container.js';
 import { router } from './kernel/infra/drivers/trpc/trpc.js';
+import { createSupportRouter } from './modules/support/infra/drivers/trpc/support-router.js';
 import { authRouter } from './modules/identity/infra/drivers/trpc/auth-router.js';
 import { createPasswordResetRouter } from './modules/identity/infra/drivers/trpc/password-reset-router.js';
 import { organizationsRouter } from './modules/identity/infra/drivers/trpc/organizations-router.js';
@@ -12,7 +13,7 @@ import { metricsRouter } from '../interface/trpc/routers/metrics.router.js';
 import { alertsRouter } from '../interface/trpc/routers/alerts.router.js';
 import { dashboardsRouter } from '../interface/trpc/routers/dashboards.router.js';
 
-export function createAppRouter(container: Container) {
+export function createAppRouter(container: Container, supportCenter: SupportCenter) {
   return router({
     auth: authRouter,
     passwordReset: createPasswordResetRouter(container),
@@ -25,6 +26,7 @@ export function createAppRouter(container: Container) {
     metrics: metricsRouter,
     alerts: alertsRouter,
     dashboards: dashboardsRouter,
+    support: createSupportRouter(supportCenter),
   });
 }
 

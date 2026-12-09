@@ -4,7 +4,8 @@ import cors from 'cors';
 import type { Server } from 'http';
 import { createExpressMiddleware } from '@trpc/server/adapters/express';
 import { isLeft } from '../shared/either.js';
-import { createAdapters, createContainer } from './container.js';
+import { createAdapters, createContainer, createSupportCenter } from './container.js';
+import { loadSupportCenterEnv } from './kernel/infra/drivers/env/support-center-env.js';
 import { loadEnv } from './kernel/infra/drivers/env/env.js';
 import { createAppRouter } from './router.js';
 import { createContext } from './modules/identity/infra/drivers/trpc/create-context.js';
@@ -55,7 +56,13 @@ async function main() {
     console.error(`Failed to start server: ${env.error.message}`);
     process.exit(1);
   }
-  const appRouter = createAppRouter(createContainer(createAdapters(db, env.value)));
+  const supportCenterEnv = loadSupportCenterEnv(process.env);
+  if (isLeft(supportCenterEnv)) {
+    console.error(`Failed to start server: ${supportCenterEnv.error.message}`);
+    process.exit(1);
+  }
+  const supportCenter = createSupportCenter(db, supportCenterEnv.value);
+  const appRouter = createAppRouter(createContainer(createAdapters(db, env.value)), supportCenter);
 
   const app = express();
   // Production runs behind one reverse proxy (Traefik on Dokploy): take the client address it forwards.
