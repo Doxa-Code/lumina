@@ -806,6 +806,22 @@ Referência: baselime.io/product/distributed-tracing. Já havia ingestão OTLP, 
 - [ ] No service map, as setas ficam curtas quando os nós são grandes (distância fixa de 150 px no layout de força do componente `ServiceMap`)
 - [ ] Alertas sobre traces e análise em tempo real (perguntas da página da Baselime) não entraram
 
+### Alertas no modelo da Baselime (2026-12-08)
+
+Módulo `alerts` (`src/server/modules/alerts`). Vocabulário em `docs/glossary.md`, seção "Alertas".
+
+- [x] O alerta é uma query (dataset traces, logs ou metrics, filtros e agrupamento) mais um cálculo (`COUNT`, `AVG`, `SUM`, `MIN`, `MAX`, `P50`, `P95`, `P99` de uma coluna ou de um atributo `@chave`), um threshold, uma janela, uma frequência, canais e severidade. Definição e validação compartilhadas em `src/shared/alert-definition.ts`
+- [x] Agregado `Alert` (estados ok, pending, firing e silenced) e `AlertCheck` (um valor por grupo, triggered quando algum grupo passa do threshold)
+- [x] Casos de uso `CheckAlert` (prévia sem salvar), `SaveAlert`, `GetAlert` (últimos 6 checks e histórico) e `RunAlertChecks` (o scheduler roda a cada minuto os alertas vencidos e notifica quando o alerta começa a disparar)
+- [x] Tabela `alert_checks` com retenção de 7 dias e coluna `window_minutes` (migração 0008). Alertas antigos são lidos como a query equivalente
+- [x] Dois checadores ao mesmo tempo (por exemplo, dois containers num deploy) gravam o check uma vez só e notificam uma vez: o check só é gravado sobre o último que o checador leu
+- [x] Página do alerta (`/alerts/new` e `/alerts/:alertId`): painel com seções recolhíveis, Check alert, Save alert, faixa dos últimos checks, gráfico por grupo com o threshold sombreado, tabela por grupo, Enabled e History
+- [x] "Notify me" no Query Builder (abre o rascunho com a query) e na tela de erros (rascunho de contagem de erros por serviço)
+- [x] Conferido no app logado, num worktree com servidor próprio: check, save, get, erro de campo inválido, check do scheduler (o alerta passou a firing), Notify me e Save pela UI. Dados de teste apagados no fim
+- [ ] Um alerta silenced não sai de silenced sozinho (nada encerra o silêncio)
+- [ ] Alertas antigos de `error_rate` viram contagem de spans com erro, não taxa
+- [ ] O botão "Create alert" na tela de logs fica com a sessão que reescreve o módulo `logs`
+
 ### Fase 11: Endurecimento da recuperação de senha (concluída em 2026-12-03)
 
 - [x] Pedido responde igual quando o e-mail não sai e antes de gravar/enviar (sem revelar conta por resposta ou tempo)

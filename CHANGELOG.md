@@ -17,6 +17,8 @@ Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato seg
 
 ### Adicionado
 
+- Alertas sobre uma query: escolha o dataset (traces, logs ou métricas), filtros, agrupamento e o cálculo (contagem, média, soma, mínimo, máximo ou percentis de uma coluna ou de um atributo `@chave`), o threshold, a janela e a frequência. "Check alert" mostra antes de salvar se o alerta dispararia, com o gráfico de cada grupo e a faixa do threshold. A página do alerta mostra os últimos checks, o histórico e se o alerta está ligado. Os alertas são checados a cada minuto e avisam os canais quando começam a disparar.
+- Botão "Notify me" no Query Builder e na tela de erros: abre um alerta novo já com a query.
 - Service map com as dependências entre serviços: uma seta de quem chama para quem é chamado, mais grossa quanto mais chamadas. Clicar num serviço lista o que ele chama e quem o chama, com chamadas, porcentagem de erros e latência média no período.
 - Logs do span: no detalhe de um span, a aba Logs mostra os logs emitidos dentro dele (mesmo trace id e span id), do mais antigo ao mais novo.
 - Downstream do span: no detalhe de um span, quantos spans vieram abaixo dele, os serviços que eles tocam, quantos falharam, onde a falha começou e qual foi o mais lento; um clique abre esse span.
