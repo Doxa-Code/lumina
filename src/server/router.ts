@@ -11,6 +11,7 @@ import { createErrorsRouter } from './modules/errors/infra/drivers/trpc/errors-r
 import { createServicesRouter, createSpansRouter } from './modules/tracing/infra/drivers/trpc/tracing-routers.js';
 import { tracesRouter } from '../interface/trpc/routers/traces.router.js';
 import { logsRouter } from '../interface/trpc/routers/logs.router.js';
+import { createLogsModuleRouter } from './modules/logs/infra/drivers/trpc/logs-router.js';
 import { queriesRouter } from '../interface/trpc/routers/queries.router.js';
 import { metricsRouter } from '../interface/trpc/routers/metrics.router.js';
 import { alertsRouter } from '../interface/trpc/routers/alerts.router.js';
@@ -25,7 +26,7 @@ export function createAppRouter(container: Container, supportCenter: SupportCent
     traces: tracesRouter,
     spans: createSpansRouter(container),
     services: createServicesRouter(container),
-    logs: logsRouter,
+    logs: mergeRouters(logsRouter, createLogsModuleRouter(container)),
     errors: createErrorsRouter(container),
     queries: queriesRouter,
     metrics: metricsRouter,

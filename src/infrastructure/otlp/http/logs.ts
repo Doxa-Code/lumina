@@ -1,7 +1,9 @@
 import type { Request, Response, Router } from 'express';
 import { Router as createRouter } from 'express';
 import { db } from '../../database/connection.js';
-import { logs, apiKeys, projects } from '../../database/schema/index.js';
+import { apiKeys, projects } from '../../database/schema/index.js';
+import type { IngestLogs } from '../../../server/modules/logs/application/usecases/ingest-logs.js';
+import type { LogRecord } from '../../../server/modules/logs/domain/log-record.js';
 import { verifyApiKey, extractApiKeyFromHeader } from '../../../server/modules/identity/infra/drivers/auth/index.js';
 import { eq } from 'drizzle-orm';
 
@@ -13,6 +15,7 @@ interface OTLPAttribute {
     doubleValue?: number;
     boolValue?: boolean;
     arrayValue?: { values: OTLPAttribute['value'][] };
+    kvlistValue?: { values: OTLPAttribute[] };
   };
 }
 
@@ -49,31 +52,20 @@ interface OTLPLogsRequest {
   resourceLogs: OTLPResourceLog[];
 }
 
+/** An OTLP value as JSON: maps (kvlist) become nested objects, so their fields are searchable by path. */
+function valueOf(value: OTLPAttribute['value']): unknown {
+  if (value.stringValue !== undefined) return value.stringValue;
+  if (value.intValue !== undefined) return Number(value.intValue);
+  if (value.doubleValue !== undefined) return value.doubleValue;
+  if (value.boolValue !== undefined) return value.boolValue;
+  if (value.arrayValue) return value.arrayValue.values.map(valueOf);
+  if (value.kvlistValue) return extractAttributes(value.kvlistValue.values);
+  return null;
+}
+
 function extractAttributes(attrs?: OTLPAttribute[]): Record<string, unknown> {
   if (!attrs) return {};
-
-  const result: Record<string, unknown> = {};
-  for (const attr of attrs) {
-    const val = attr.value;
-    if (val.stringValue !== undefined) {
-      result[attr.key] = val.stringValue;
-    } else if (val.intValue !== undefined) {
-      result[attr.key] = Number(val.intValue);
-    } else if (val.doubleValue !== undefined) {
-      result[attr.key] = val.doubleValue;
-    } else if (val.boolValue !== undefined) {
-      result[attr.key] = val.boolValue;
-    } else if (val.arrayValue) {
-      result[attr.key] = val.arrayValue.values.map((v) => {
-        if (v.stringValue !== undefined) return v.stringValue;
-        if (v.intValue !== undefined) return Number(v.intValue);
-        if (v.doubleValue !== undefined) return v.doubleValue;
-        if (v.boolValue !== undefined) return v.boolValue;
-        return null;
-      });
-    }
-  }
-  return result;
+  return Object.fromEntries(attrs.map((attr) => [attr.key, valueOf(attr.value)]));
 }
 
 function nanoToDate(nanoStr: string): Date {
@@ -109,7 +101,7 @@ function getSeverityText(number?: number): string {
   return 'FATAL';
 }
 
-export function createLogsRouter(): Router {
+export function createLogsRouter(ingestLogs: IngestLogs): Router {
   const router = createRouter();
 
   router.post('/v1/logs', async (req: Request, res: Response) => {
@@ -160,12 +152,12 @@ export function createLogsRouter(): Router {
 
     try {
       const body = req.body as OTLPLogsRequest;
-      const logsToInsert: Array<typeof logs.$inferInsert> = [];
+      const records: LogRecord[] = [];
 
       for (const resourceLog of body.resourceLogs || []) {
         const resourceAttrs = extractAttributes(resourceLog.resource?.attributes);
         const serviceName = getServiceName(resourceAttrs);
-        const serviceNamespace = getServiceNamespace(resourceAttrs);
+        const serviceNamespace = getServiceNamespace(resourceAttrs) ?? null;
 
         for (const scopeLog of resourceLog.scopeLogs || []) {
           for (const logRecord of scopeLog.logRecords || []) {
@@ -174,15 +166,14 @@ export function createLogsRouter(): Router {
               ? nanoToDate(logRecord.observedTimeUnixNano)
               : new Date();
 
-            logsToInsert.push({
-              projectId: project.id,
+            records.push({
               traceId: logRecord.traceId || null,
               spanId: logRecord.spanId || null,
               serviceName,
               serviceNamespace,
               timestamp,
               observedTimestamp,
-              severityNumber: String(logRecord.severityNumber || 9),
+              severityNumber: logRecord.severityNumber || 9,
               severityText: logRecord.severityText || getSeverityText(logRecord.severityNumber),
               body: extractBody(logRecord.body),
               attributes: extractAttributes(logRecord.attributes),
@@ -192,9 +183,7 @@ export function createLogsRouter(): Router {
         }
       }
 
-      if (logsToInsert.length > 0) {
-        await db.insert(logs).values(logsToInsert);
-      }
+      await ingestLogs.execute({ projectId: project.id, records });
 
       await db
         .update(apiKeys)

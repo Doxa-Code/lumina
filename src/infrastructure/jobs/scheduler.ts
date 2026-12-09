@@ -12,6 +12,8 @@ interface JobConfig {
 export interface ScheduledWork {
   /** Checks the alerts whose frequency has passed. */
   checkAlerts: () => Promise<void>;
+  /** Deletes the logs older than the retention of their project. */
+  applyLogRetention: () => Promise<void>;
 }
 
 const jobsOf = (work: ScheduledWork): JobConfig[] => [
@@ -19,6 +21,12 @@ const jobsOf = (work: ScheduledWork): JobConfig[] => [
     name: 'Alert Checks',
     schedule: '*/1 * * * *', // Every minute: each alert is checked when its own frequency has passed
     handler: work.checkAlerts,
+    enabled: true,
+  },
+  {
+    name: 'Log Retention',
+    schedule: '30 3 * * *', // Every day at 03:30 UTC
+    handler: work.applyLogRetention,
     enabled: true,
   },
   {

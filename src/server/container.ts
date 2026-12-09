@@ -65,6 +65,19 @@ import { ListSpanLogs } from './modules/tracing/application/usecases/list-span-l
 import type { ServiceCalls } from './modules/tracing/application/usecases/service-calls.js';
 import type { SpanLogs } from './modules/tracing/application/usecases/span-logs.js';
 import { DrizzleTracingTelemetry } from './modules/tracing/infra/db/drizzle-tracing-telemetry.js';
+import { ApplyLogRetention } from './modules/logs/application/usecases/apply-log-retention.js';
+import { GetLogHistogram } from './modules/logs/application/usecases/get-log-histogram.js';
+import { IngestLogs } from './modules/logs/application/usecases/ingest-logs.js';
+import { ListFieldValues } from './modules/logs/application/usecases/list-field-values.js';
+import { ListLogFields } from './modules/logs/application/usecases/list-log-fields.js';
+import { AddLogDropRule, ListLogDropRules, RemoveLogDropRule } from './modules/logs/application/usecases/log-drop-rules.js';
+import type { LogDropRuleRepository } from './modules/logs/application/usecases/log-drop-rule-repository.js';
+import type { LogSearch } from './modules/logs/application/usecases/log-search.js';
+import type { LogStore } from './modules/logs/application/usecases/log-store.js';
+import { SearchLogs } from './modules/logs/application/usecases/search-logs.js';
+import { DrizzleLogDropRuleRepository } from './modules/logs/infra/db/drizzle-log-drop-rule-repository.js';
+import { DrizzleLogSearch } from './modules/logs/infra/db/drizzle-log-search.js';
+import { DrizzleLogStore } from './modules/logs/infra/db/drizzle-log-store.js';
 
 /** Password reset requests one client address may make in a window. */
 const PASSWORD_RESET_REQUESTS_PER_ADDRESS = 10;
@@ -88,6 +101,9 @@ export interface Adapters {
   alertNotifier: AlertNotifier;
   serviceCalls: ServiceCalls;
   spanLogs: SpanLogs;
+  logSearch: LogSearch;
+  logDropRules: LogDropRuleRepository;
+  logStore: LogStore;
 }
 
 const reportPasswordResetEmailNotSent = (reason: string) => console.error(`Password reset email not sent: ${reason}`);
@@ -131,6 +147,9 @@ export function createAdapters(database: Database, env: Env): Adapters {
     ),
     serviceCalls: new DrizzleTracingTelemetry(database),
     spanLogs: new DrizzleTracingTelemetry(database),
+    logSearch: new DrizzleLogSearch(database),
+    logDropRules: new DrizzleLogDropRuleRepository(database),
+    logStore: new DrizzleLogStore(database),
   };
 }
 
@@ -168,6 +187,15 @@ export function createContainer(adapters: Adapters) {
     ),
     getServiceDependencies: new GetServiceDependencies(adapters.serviceCalls),
     listSpanLogs: new ListSpanLogs(adapters.spanLogs),
+    searchLogs: new SearchLogs(adapters.logSearch, adapters.clock),
+    getLogHistogram: new GetLogHistogram(adapters.logSearch, adapters.clock),
+    listFieldValues: new ListFieldValues(adapters.logSearch, adapters.clock),
+    listLogFields: new ListLogFields(adapters.logSearch, adapters.clock),
+    listLogDropRules: new ListLogDropRules(adapters.logDropRules),
+    addLogDropRule: new AddLogDropRule(adapters.logDropRules, adapters.ids, adapters.clock),
+    removeLogDropRule: new RemoveLogDropRule(adapters.logDropRules),
+    ingestLogs: new IngestLogs(adapters.logDropRules, adapters.logStore),
+    applyLogRetention: new ApplyLogRetention(adapters.logStore, adapters.clock),
   };
 }
 

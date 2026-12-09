@@ -67,6 +67,10 @@ async function main() {
   const supportCenter = createSupportCenter(db, supportCenterEnv.value);
   const container = createContainer(createAdapters(db, env.value));
   const appRouter = createAppRouter(container, supportCenter);
+  const applyLogRetention = async () => {
+    const applied = await container.applyLogRetention.execute();
+    console.log(`[Logs] Retention deleted ${applied.deleted} log(s)`);
+  };
   const checkAlerts = async () => {
     const run = await container.runAlertChecks.execute();
     console.log(`[Alerts] Checked ${run.checked} alert(s), ${run.triggered} triggered`);
@@ -100,7 +104,7 @@ async function main() {
     }),
   );
   app.use(createDeploymentHttpRouter(supportCenter.reportDeployment, requireApiKey(supportCenter.apiKeyCredentials, 'ingest')));
-  app.use(createLogsRouter());
+  app.use(createLogsRouter(container.ingestLogs));
   app.use(createMetricsRouter());
 
   if (isDev) {
@@ -130,7 +134,7 @@ async function main() {
     console.log(`  - OTLP Metrics: POST http://localhost:${PORT}/v1/metrics`);
 
     // Start background jobs for alerts, SLOs, and anomaly detection
-    startScheduler({ checkAlerts });
+    startScheduler({ checkAlerts, applyLogRetention });
     console.log(`  - Background Jobs: Started (alerts, SLOs, anomaly detection)`);
   });
 }
