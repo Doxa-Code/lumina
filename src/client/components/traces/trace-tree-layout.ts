@@ -30,7 +30,7 @@ export interface TraceTreeLayout<T extends LayoutSpan> {
 }
 
 /** Every node has the same size; rows and columns are this far apart. */
-export const TRACE_NODE_SIZE = { width: 232, height: 44, columnGap: 16, rowGap: 48 } as const;
+export const TRACE_NODE_SIZE = { width: 288, height: 56, columnGap: 16, rowGap: 64 } as const;
 
 interface TreeNode<T extends LayoutSpan> {
   span: T;

@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Share2, RefreshCw, Copy, FileText, ZoomIn, ZoomOut, Maximize2, X } from 'lucide-react';
 import { Button } from '../../components/ui/button';
-import { TraceTree } from '../../components/traces/TraceTree';
+import { TraceCanvas } from '../../components/traces/trace-canvas';
 import { TraceWaterfall } from '../../components/traces/TraceWaterfall';
 import { SpanDetail } from '../../components/traces/SpanDetail';
 import { ToastContainer } from '../../components/ui/toast';
@@ -276,26 +276,30 @@ export function TraceDetailPage() {
               </button>
             </div>
             <div className="flex items-center gap-1 border-l pl-2">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7"
-                onClick={handleZoomIn}
-                disabled={zoomLevel >= 2}
-                title="Zoom in"
-              >
-                <ZoomIn className="h-3.5 w-3.5" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7"
-                onClick={handleZoomOut}
-                disabled={zoomLevel <= 0.5}
-                title="Zoom out"
-              >
-                <ZoomOut className="h-3.5 w-3.5" />
-              </Button>
+              {viewType === 'waterfall' && (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7"
+                    onClick={handleZoomIn}
+                    disabled={zoomLevel >= 2}
+                    title="Zoom in"
+                  >
+                    <ZoomIn className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7"
+                    onClick={handleZoomOut}
+                    disabled={zoomLevel <= 0.5}
+                    title="Zoom out"
+                  >
+                    <ZoomOut className="h-3.5 w-3.5" />
+                  </Button>
+                </>
+              )}
               <Button
                 variant="ghost"
                 size="icon"
@@ -340,28 +344,30 @@ export function TraceDetailPage() {
                   Waterfall
                 </button>
               </div>
-              <div className="flex items-center gap-1 border-l pl-2">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7"
-                  onClick={handleZoomIn}
-                  disabled={zoomLevel >= 2}
-                  title="Zoom in"
-                >
-                  <ZoomIn className="h-3.5 w-3.5" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7"
-                  onClick={handleZoomOut}
-                  disabled={zoomLevel <= 0.5}
-                  title="Zoom out"
-                >
-                  <ZoomOut className="h-3.5 w-3.5" />
-                </Button>
-              </div>
+              {viewType === 'waterfall' && (
+                <div className="flex items-center gap-1 border-l pl-2">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7"
+                    onClick={handleZoomIn}
+                    disabled={zoomLevel >= 2}
+                    title="Zoom in"
+                  >
+                    <ZoomIn className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7"
+                    onClick={handleZoomOut}
+                    disabled={zoomLevel <= 0.5}
+                    title="Zoom out"
+                  >
+                    <ZoomOut className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              )}
               <Button
                 variant="ghost"
                 size="icon"
@@ -375,32 +381,36 @@ export function TraceDetailPage() {
           </div>
           {/* Expanded content */}
           <div className="flex-1 flex overflow-hidden">
-            <div
-              className="flex-1 overflow-auto"
-              style={{ transform: `scale(${zoomLevel})`, transformOrigin: 'top left' }}
-            >
-              {viewType === 'tree' ? (
-                <TraceTree
-                  spans={trace.spans}
-                  selectedSpanId={selectedSpanId}
-                  onSpanClick={(span) => setSelectedSpanId(span.spanId)}
-                />
-              ) : (
-                <TraceWaterfall
-                  spans={trace.spans}
-                  selectedSpanId={selectedSpanId}
-                  onSpanClick={(span) => setSelectedSpanId(span.spanId)}
-                  traceStartTime={trace.startTime}
-                  traceDurationMs={trace.durationMs}
-                />
-              )}
-            </div>
-            {selectedSpan && (
-              <SpanDetail
-                span={selectedSpan}
-                onClose={() => setSelectedSpanId(undefined)}
+            {viewType === 'tree' ? (
+              <TraceCanvas
+                entry={rootSpan?.name || 'Trace'}
+                startTime={trace.startTime}
+                spans={trace.spans}
                 onCopySuccess={() => showToast('Copied to clipboard', 'success')}
+                className="flex-1 rounded-none border-0"
               />
+            ) : (
+              <>
+                <div
+                  className="flex-1 overflow-auto"
+                  style={{ transform: `scale(${zoomLevel})`, transformOrigin: 'top left' }}
+                >
+                  <TraceWaterfall
+                    spans={trace.spans}
+                    selectedSpanId={selectedSpanId}
+                    onSpanClick={(span) => setSelectedSpanId(span.spanId)}
+                    traceStartTime={trace.startTime}
+                    traceDurationMs={trace.durationMs}
+                  />
+                </div>
+                {selectedSpan && (
+                  <SpanDetail
+                    span={selectedSpan}
+                    onClose={() => setSelectedSpanId(undefined)}
+                    onCopySuccess={() => showToast('Copied to clipboard', 'success')}
+                  />
+                )}
+              </>
             )}
           </div>
         </div>
@@ -408,27 +418,29 @@ export function TraceDetailPage() {
 
       {/* Content */}
       <div className="flex-1 flex overflow-hidden rounded-lg border bg-card">
-        {activeTab === 'trace' && (
+        {activeTab === 'trace' && viewType === 'tree' && (
+          <TraceCanvas
+            entry={rootSpan?.name || 'Trace'}
+            startTime={trace.startTime}
+            spans={trace.spans}
+            onCopySuccess={() => showToast('Copied to clipboard', 'success')}
+            className="flex-1 rounded-none border-0"
+          />
+        )}
+
+        {activeTab === 'trace' && viewType === 'waterfall' && (
           <>
             <div
               className="flex-1 overflow-auto"
               style={{ transform: `scale(${zoomLevel})`, transformOrigin: 'top left' }}
             >
-              {viewType === 'tree' ? (
-                <TraceTree
-                  spans={trace.spans}
-                  selectedSpanId={selectedSpanId}
-                  onSpanClick={(span) => setSelectedSpanId(span.spanId)}
-                />
-              ) : (
-                <TraceWaterfall
-                  spans={trace.spans}
-                  selectedSpanId={selectedSpanId}
-                  onSpanClick={(span) => setSelectedSpanId(span.spanId)}
-                  traceStartTime={trace.startTime}
-                  traceDurationMs={trace.durationMs}
-                />
-              )}
+              <TraceWaterfall
+                spans={trace.spans}
+                selectedSpanId={selectedSpanId}
+                onSpanClick={(span) => setSelectedSpanId(span.spanId)}
+                traceStartTime={trace.startTime}
+                traceDurationMs={trace.durationMs}
+              />
             </div>
             {selectedSpan && (
               <SpanDetail

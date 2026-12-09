@@ -1,11 +1,12 @@
-import { useMemo, type ComponentType } from 'react';
-import { Globe, Database, Server, MessageSquare, Cog, SquareMenu } from 'lucide-react';
+import { useId, type ComponentType } from 'react';
+import { Database, Server, Cog, SquareMenu } from 'lucide-react';
 import { Button } from '../ui/button';
 import { cn, formatDuration } from '../../lib/utils';
-import { connectorPath, layoutTraceTree, TRACE_NODE_SIZE } from './trace-tree-layout';
+import { connectorPath, TRACE_NODE_SIZE, type TraceTreeLayout } from './trace-tree-layout';
 import { spanLabel } from './span-label';
 
-interface Span {
+/** A span as the trace screens draw it. */
+export interface TraceSpan {
   id: string;
   traceId: string;
   spanId: string;
@@ -26,11 +27,7 @@ interface Span {
   links?: unknown;
 }
 
-interface TraceTreeProps {
-  spans: Span[];
-  selectedSpanId?: string;
-  onSpanClick?: (span: Span) => void;
-}
+type Span = TraceSpan;
 
 type SpanIcon = ComponentType<{ className?: string }>;
 
@@ -116,8 +113,36 @@ const FastifyIcon = ({ className }: { className?: string }) => (
 
 /** Plain HTTP spans carry the protocol name as their mark instead of a pictogram. */
 const HttpMark = ({ className }: { className?: string }) => (
-  <span className={cn(className, 'flex w-auto items-center font-sans text-xs font-black tracking-tight')}>HTTP</span>
+  <span className={cn(className, 'flex w-auto items-center font-sans text-sm font-black tracking-tight')}>HTTP</span>
 );
+
+/** A worker's fetch handler: two nested chevrons. */
+const WorkerIcon = ({ className }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+    <path d="M9.5 3.5 4.5 12l5 8.5" />
+    <path d="M14.5 3.5l5 8.5-5 8.5" />
+    <path d="M12.5 7.5 10 12l2.5 4.5" />
+  </svg>
+);
+
+/** A durable object: a hexagon holding a diamond. */
+const DurableIcon = ({ className }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round">
+    <path d="M12 2.5l8.5 4.75v9.5L12 21.5l-8.5-4.75v-9.5z" fill="currentColor" fillOpacity={0.2} />
+    <path d="M12 8l4 4-4 4-4-4z" />
+  </svg>
+);
+
+/** A queue: a message going through a row of slots. */
+const QueueIcon = ({ className }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <path d="M1.5 12h6M5 9l3 3-3 3" />
+    <path d="M11 7.5v9M14 7.5v9M17 7.5v9" />
+    <path d="M19.5 12h3M20 9l3 3-3 3" />
+  </svg>
+);
+
+const WORKER_ORANGE = 'text-[#F38020]';
 
 /** The mark of a span and its colour, from the technology its attributes point to. */
 function getSpanStyle(span: Span): { icon: SpanIcon; color: string; label: string } {
@@ -157,29 +182,32 @@ function getSpanStyle(span: Span): { icon: SpanIcon; color: string; label: strin
   if (serviceName.includes('lambda') || attrs['faas.name'] || attrs['cloud.provider'] === 'aws') {
     return { icon: AwsLambdaIcon, color: 'text-[#FF9900]', label: 'Lambda' };
   }
-  if (serviceName.includes('cloudflare') || httpUrl.includes('cloudflare')) {
-    return { icon: CloudflareIcon, color: 'text-[#F38020]', label: 'Cloudflare' };
-  }
   if (serviceName.includes('express') || name.includes('express')) {
     return { icon: ExpressIcon, color: 'text-foreground', label: 'Express' };
   }
   if (serviceName.includes('fastify') || name.includes('fastify')) {
     return { icon: FastifyIcon, color: 'text-foreground', label: 'Fastify' };
   }
+  if (name.startsWith('durable')) {
+    return { icon: DurableIcon, color: WORKER_ORANGE, label: 'Durable object' };
+  }
+  if (name.startsWith('queue') || attrs['messaging.system'] || name.includes('publish')) {
+    return { icon: QueueIcon, color: WORKER_ORANGE, label: 'Queue' };
+  }
+  if (name.startsWith('kv')) {
+    return { icon: SquareMenu, color: WORKER_ORANGE, label: 'KV' };
+  }
   if (name.startsWith('fetch')) {
-    return { icon: Globe, color: 'text-[#F38020]', label: 'Fetch' };
+    return { icon: WorkerIcon, color: WORKER_ORANGE, label: 'Fetch' };
+  }
+  if (serviceName.includes('cloudflare') || httpUrl.includes('cloudflare')) {
+    return { icon: CloudflareIcon, color: WORKER_ORANGE, label: 'Cloudflare' };
   }
   if (attrs['http.method'] || attrs['http.url'] || name.includes('http')) {
     return { icon: HttpMark, color: 'text-[#2F80ED]', label: 'HTTP' };
   }
   if (attrs['db.system'] || attrs['db.statement'] || name.includes('query') || name.includes('db.')) {
     return { icon: Database, color: 'text-[#4F8CC9]', label: 'DB' };
-  }
-  if (attrs['messaging.system'] || name.includes('queue') || name.includes('message') || name.includes('publish')) {
-    return { icon: MessageSquare, color: 'text-[#2F80ED]', label: 'Queue' };
-  }
-  if (name.includes('kv')) {
-    return { icon: SquareMenu, color: 'text-[#F38020]', label: 'KV' };
   }
   if (span.kind === 'INTERNAL' || name.includes('internal')) {
     return { icon: Cog, color: 'text-muted-foreground', label: 'Internal' };
@@ -216,55 +244,69 @@ function SpanNode({
       aria-pressed={selected}
       onClick={() => onClick?.(span)}
       className={cn(
-        'absolute justify-start gap-3 rounded-[6px] border bg-muted px-3 py-0 font-sans text-xs font-normal normal-case tracking-normal',
+        'absolute justify-start gap-3 rounded-[6px] border bg-muted px-3 py-0 font-sans text-sm font-normal normal-case tracking-normal shadow-lg',
         'hover:border-muted-foreground/60 hover:bg-accent',
-        selected ? 'border-primary bg-accent' : failed ? 'border-destructive/70' : 'border-transparent',
+        selected ? 'border-primary bg-accent' : failed ? 'border-destructive/70' : 'border-border/70',
       )}
       style={{ left: x, top: y, width: NODE_WIDTH, height: NODE_HEIGHT }}
     >
-      <Icon className={cn('h-6 w-6 shrink-0', failed ? 'text-destructive' : color)} />
+      <Icon className={cn('h-7 w-7 shrink-0', failed ? 'text-destructive' : color)} />
       <span className="min-w-0 truncate">
         {lead && <span className="text-muted-foreground">{lead} </span>}
-        <span className={failed ? 'text-destructive' : 'text-foreground'}>{rest}</span>
+        <span className={cn('font-semibold', failed ? 'text-destructive' : 'text-foreground')}>{rest}</span>
       </span>
     </Button>
   );
 }
 
-/** A trace drawn as a top-down graph: one card per span, linked to its parent, on a dotted canvas. */
-export function TraceTree({ spans, selectedSpanId, onSpanClick }: TraceTreeProps) {
-  const layout = useMemo(() => layoutTraceTree(spans), [spans]);
+const CONNECTOR_COLOR = 'hsl(var(--muted-foreground) / 0.55)';
+
+/** A laid-out trace drawn as a graph: one card per span, linked to its parent by an arrow. */
+export function TraceTree({
+  layout,
+  selectedSpanId,
+  onSpanClick,
+}: {
+  layout: TraceTreeLayout<Span>;
+  selectedSpanId?: string;
+  onSpanClick?: (span: Span) => void;
+}) {
+  const arrowId = `trace-arrow-${useId().replace(/:/g, '')}`;
 
   return (
-    <div className="flex min-h-full min-w-full w-max justify-center bg-[radial-gradient(hsl(var(--border))_1px,transparent_1px)] [background-size:16px_16px] p-10">
-      <div className="relative shrink-0" style={{ width: layout.width, height: layout.height }}>
-        <svg
-          aria-hidden
-          className="pointer-events-none absolute inset-0 overflow-visible"
-          width={layout.width}
-          height={layout.height}
-        >
-          {layout.edges.map((edge) => (
-            <path
-              key={edge.id}
-              d={connectorPath(edge.from, edge.to)}
-              fill="none"
-              stroke="hsl(var(--muted-foreground) / 0.55)"
-              strokeWidth={1.25}
-            />
-          ))}
-        </svg>
-        {layout.nodes.map(({ span, x, y }) => (
-          <SpanNode
-            key={span.spanId}
-            span={span}
-            x={x}
-            y={y}
-            selected={span.spanId === selectedSpanId}
-            onClick={onSpanClick}
+    <div className="relative" style={{ width: layout.width, height: layout.height }}>
+      <svg
+        aria-hidden
+        className="pointer-events-none absolute inset-0 overflow-visible"
+        width={layout.width}
+        height={layout.height}
+      >
+        <defs>
+          <marker id={arrowId} viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M0 0.5 8 4 0 7.5z" fill={CONNECTOR_COLOR} />
+          </marker>
+        </defs>
+        {layout.edges.map((edge) => (
+          <path
+            key={edge.id}
+            d={connectorPath(edge.from, { x: edge.to.x, y: edge.to.y - 2 })}
+            fill="none"
+            stroke={CONNECTOR_COLOR}
+            strokeWidth={1.25}
+            markerEnd={`url(#${arrowId})`}
           />
         ))}
-      </div>
+      </svg>
+      {layout.nodes.map(({ span, x, y }) => (
+        <SpanNode
+          key={span.spanId}
+          span={span}
+          x={x}
+          y={y}
+          selected={span.spanId === selectedSpanId}
+          onClick={onSpanClick}
+        />
+      ))}
     </div>
   );
 }
