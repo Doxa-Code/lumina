@@ -83,7 +83,7 @@ export function WidgetContainer({ dashboardId, widget, range, isEditMode }: Widg
                         <Settings className="h-3 w-3 mr-2" />
                         Configure
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => setIsRemoveDialogOpen(true)} className="text-red-500">
+                      <DropdownMenuItem onClick={() => setIsRemoveDialogOpen(true)} className="text-destructive">
                         <Trash2 className="h-3 w-3 mr-2" />
                         Remove
                       </DropdownMenuItem>
@@ -103,7 +103,7 @@ export function WidgetContainer({ dashboardId, widget, range, isEditMode }: Widg
         ) : error ? (
           <div className="flex items-center justify-center h-full text-center p-4">
             <div>
-              <p className="text-sm text-red-500 font-medium mb-1">Error loading widget</p>
+              <p className="text-sm text-destructive font-medium mb-1">Error loading widget</p>
               <p className="text-xs text-muted-foreground">{errorMessageOf(error)}</p>
             </div>
           </div>

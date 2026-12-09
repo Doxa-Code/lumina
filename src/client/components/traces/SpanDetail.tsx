@@ -58,9 +58,9 @@ function JsonValue({ value, depth = 0 }: { value: unknown; depth?: number }) {
   if (typeof value === 'string') {
     // Check if it's a URL
     if (value.startsWith('http://') || value.startsWith('https://')) {
-      return <span className="text-green-400">"{value}"</span>;
+      return <span className="text-success">"{value}"</span>;
     }
-    return <span className="text-green-400">"{value}"</span>;
+    return <span className="text-success">"{value}"</span>;
   }
 
   if (Array.isArray(value)) {
@@ -221,7 +221,7 @@ export function SpanDetail({ span, spans, onSelectSpan, onClose, onCopySuccess }
       {/* Span Title */}
       <div className="p-4 border-b shrink-0">
         <div className="flex items-center gap-2 mb-2">
-          <span className={`text-sm font-medium ${span.statusCode === 'ERROR' ? 'text-red-400' : 'text-primary'}`}>
+          <span className={`text-sm font-medium ${span.statusCode === 'ERROR' ? 'text-destructive' : 'text-primary'}`}>
             {span.kind}
           </span>
           <span className="text-foreground font-medium">{span.name}</span>
@@ -231,7 +231,7 @@ export function SpanDetail({ span, spans, onSelectSpan, onClose, onCopySuccess }
         <div className="grid grid-cols-3 gap-4 text-sm">
           <div>
             <div className="text-xs text-muted-foreground mb-1">start time</div>
-            <div className="font-mono text-xs">
+            <div className="text-xs">
               {new Date(span.startTime).toLocaleString('en-US', {
                 month: 'short',
                 day: '2-digit',
@@ -243,7 +243,7 @@ export function SpanDetail({ span, spans, onSelectSpan, onClose, onCopySuccess }
           </div>
           <div>
             <div className="text-xs text-muted-foreground mb-1">end time</div>
-            <div className="font-mono text-xs">
+            <div className="text-xs">
               {new Date(span.endTime).toLocaleString('en-US', {
                 month: 'short',
                 day: '2-digit',
@@ -255,7 +255,7 @@ export function SpanDetail({ span, spans, onSelectSpan, onClose, onCopySuccess }
           </div>
           <div>
             <div className="text-xs text-muted-foreground mb-1">duration</div>
-            <div className="font-mono text-xs">{formatDuration(span.durationMs || 0)}</div>
+            <div className="text-xs">{formatDuration(span.durationMs || 0)}</div>
           </div>
         </div>
       </div>
@@ -296,7 +296,7 @@ export function SpanDetail({ span, spans, onSelectSpan, onClose, onCopySuccess }
               </Button>
               <Button variant="outline" size="sm" className="text-xs" onClick={copyJson}>
                 {copiedJson ? (
-                  <Check className="h-3 w-3 mr-1 text-green-500" />
+                  <Check className="h-3 w-3 mr-1 text-success" />
                 ) : (
                   <Copy className="h-3 w-3 mr-1" />
                 )}
@@ -346,7 +346,7 @@ export function SpanDetail({ span, spans, onSelectSpan, onClose, onCopySuccess }
                             {'\n    '}
                             <span className="text-muted-foreground">{k}</span>
                             <span className="text-foreground">: </span>
-                            <span className="text-green-400">
+                            <span className="text-success">
                               {typeof v === 'string' ? `"${v}"` : String(v)}
                             </span>
                             {i < a.length - 1 && ','}
@@ -355,7 +355,7 @@ export function SpanDetail({ span, spans, onSelectSpan, onClose, onCopySuccess }
                         {'\n  '}<span className="text-foreground">{'}'}</span>
                       </span>
                     ) : (
-                      <span className="text-green-400">
+                      <span className="text-success">
                         {typeof value === 'string' ? `"${value}"` : String(value)}
                       </span>
                     )}
@@ -382,7 +382,7 @@ export function SpanDetail({ span, spans, onSelectSpan, onClose, onCopySuccess }
                   <div key={idx} className="bg-background rounded-lg p-4 border overflow-hidden">
                     <div className="flex items-center justify-between gap-2 mb-2">
                       <span className="text-sm font-medium break-all">{event.name}</span>
-                      <span className="text-xs text-muted-foreground font-mono shrink-0">
+                      <span className="text-xs text-muted-foreground shrink-0">
                         {new Date(event.timestamp).toLocaleTimeString()}
                       </span>
                     </div>
@@ -403,7 +403,7 @@ export function SpanDetail({ span, spans, onSelectSpan, onClose, onCopySuccess }
             <div className="flex justify-end mb-2">
               <Button variant="outline" size="sm" className="text-xs" onClick={copyJson}>
                 {copiedJson ? (
-                  <Check className="h-3 w-3 mr-1 text-green-500" />
+                  <Check className="h-3 w-3 mr-1 text-success" />
                 ) : (
                   <Copy className="h-3 w-3 mr-1" />
                 )}

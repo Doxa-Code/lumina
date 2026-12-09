@@ -23,13 +23,13 @@ const SEVERITY_CONFIG: Record<
   { bgClass: string; textClass: string; icon: typeof AlertTriangle }
 > = {
   critical: {
-    bgClass: 'bg-red-500/10',
-    textClass: 'text-red-500',
+    bgClass: 'bg-destructive/10',
+    textClass: 'text-destructive',
     icon: AlertTriangle,
   },
   warning: {
-    bgClass: 'bg-yellow-500/10',
-    textClass: 'text-yellow-500',
+    bgClass: 'bg-warning/10',
+    textClass: 'text-warning',
     icon: AlertTriangle,
   },
   info: {

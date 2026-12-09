@@ -21,16 +21,16 @@ const STATE_CONFIG: Record<
   ok: {
     label: 'OK',
     icon: CheckCircle,
-    bgClass: 'bg-green-500/10',
-    textClass: 'text-green-500',
-    iconClass: 'text-green-500',
+    bgClass: 'bg-success/10',
+    textClass: 'text-success',
+    iconClass: 'text-success',
   },
   firing: {
     label: 'FIRING',
     icon: XCircle,
-    bgClass: 'bg-red-500/10',
-    textClass: 'text-red-500',
-    iconClass: 'text-red-500',
+    bgClass: 'bg-destructive/10',
+    textClass: 'text-destructive',
+    iconClass: 'text-destructive',
   },
   silenced: {
     label: 'SILENCED',
@@ -42,9 +42,9 @@ const STATE_CONFIG: Record<
   pending: {
     label: 'PENDING',
     icon: Clock,
-    bgClass: 'bg-yellow-500/10',
-    textClass: 'text-yellow-500',
-    iconClass: 'text-yellow-500',
+    bgClass: 'bg-warning/10',
+    textClass: 'text-warning',
+    iconClass: 'text-warning',
   },
 };
 

@@ -20,9 +20,9 @@ export function AlertListWidget({ alerts: data }: AlertListWidgetProps) {
   const getSeverityIcon = (severity: string) => {
     switch (severity) {
       case 'critical':
-        return <AlertCircle className="h-4 w-4 text-red-500" />;
+        return <AlertCircle className="h-4 w-4 text-destructive" />;
       case 'warning':
-        return <AlertTriangle className="h-4 w-4 text-yellow-500" />;
+        return <AlertTriangle className="h-4 w-4 text-warning" />;
       case 'info':
         return <Info className="h-4 w-4 text-blue-500" />;
       default:
@@ -33,13 +33,13 @@ export function AlertListWidget({ alerts: data }: AlertListWidgetProps) {
   const getStateColor = (state: string) => {
     switch (state) {
       case 'firing':
-        return 'bg-red-500/20 text-red-500';
+        return 'bg-destructive/20 text-destructive';
       case 'pending':
-        return 'bg-yellow-500/20 text-yellow-500';
+        return 'bg-warning/20 text-warning';
       case 'silenced':
         return 'bg-gray-500/20 text-gray-500';
       case 'ok':
-        return 'bg-green-500/20 text-green-500';
+        return 'bg-success/20 text-success';
       default:
         return 'bg-muted text-muted-foreground';
     }

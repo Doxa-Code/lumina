@@ -20,12 +20,12 @@ export function AlertChecksStrip({ checks, now }: AlertChecksStripProps) {
     <div className="border-2 border-border bg-card p-4">
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-sm font-bold uppercase tracking-wide">Last {checks.length || ''} checks</h2>
-        <div className="flex items-center gap-4 font-mono text-xs text-muted-foreground">
+        <div className="flex items-center gap-4 text-xs text-muted-foreground">
           <span className="flex items-center gap-1">
-            <XCircle className="h-3.5 w-3.5 text-red-400" aria-hidden /> triggered
+            <XCircle className="h-3.5 w-3.5 text-destructive" aria-hidden /> triggered
           </span>
           <span className="flex items-center gap-1">
-            <CheckCircle2 className="h-3.5 w-3.5 text-green-400" aria-hidden /> passed
+            <CheckCircle2 className="h-3.5 w-3.5 text-success" aria-hidden /> passed
           </span>
         </div>
       </div>
@@ -38,9 +38,9 @@ export function AlertChecksStrip({ checks, now }: AlertChecksStripProps) {
             const result = check.triggered ? 'triggered' : 'passed';
             return (
               <li key={check.checkedAt.toISOString()} className="space-y-2 text-center" title={`${result} at ${check.checkedAt.toLocaleString()}, value ${check.value ?? 'none'}`}>
-                <div className={cn('h-2 border', check.triggered ? 'border-red-400 bg-red-500/30' : 'border-green-400 bg-green-500/30')} />
-                <div className="flex items-center justify-center gap-1 font-mono text-xs text-muted-foreground">
-                  <Icon className={cn('h-3 w-3', check.triggered ? 'text-red-400' : 'text-green-400')} aria-label={result} />
+                <div className={cn('h-2 border', check.triggered ? 'border-destructive bg-destructive/30' : 'border-success bg-success/30')} />
+                <div className="flex items-center justify-center gap-1 text-xs text-muted-foreground">
+                  <Icon className={cn('h-3 w-3', check.triggered ? 'text-destructive' : 'text-success')} aria-label={result} />
                   {checkLabelOf(check.checkedAt, now)}
                 </div>
               </li>

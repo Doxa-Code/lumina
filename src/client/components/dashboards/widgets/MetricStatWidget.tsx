@@ -55,7 +55,7 @@ export function MetricStatWidget({ points: data, unit, format }: MetricStatWidge
           {stats.trendDirection !== 'neutral' && (
             <div
               className={`flex items-center justify-center gap-1 text-sm ${
-                stats.trendDirection === 'up' ? 'text-green-500' : 'text-red-500'
+                stats.trendDirection === 'up' ? 'text-success' : 'text-destructive'
               }`}
             >
               {stats.trendDirection === 'up' ? (

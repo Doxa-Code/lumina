@@ -50,7 +50,7 @@ export function AlertGroupsTable({ title, groups, drawn }: AlertGroupsTableProps
                 <TableCell>{formatValue(row.value)}</TableCell>
                 <TableCell>
                   {row.breached ? (
-                    <span className="flex items-center gap-1 text-red-400">
+                    <span className="flex items-center gap-1 text-destructive">
                       <AlertTriangle className="h-3.5 w-3.5" aria-hidden /> breached
                     </span>
                   ) : (

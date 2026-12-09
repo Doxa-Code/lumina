@@ -27,7 +27,7 @@ export function SpanDownstreamPanel({ spans, spanId, onSelectSpan }: SpanDownstr
         <div className="space-y-2 text-sm">
           <p>
             {plural(downstream.spanCount, 'span')} · {plural(downstream.services.length, 'service')} ·{' '}
-            <span className={downstream.errorCount > 0 ? 'text-red-500' : undefined}>{downstream.errorCount} failed</span>
+            <span className={downstream.errorCount > 0 ? 'text-destructive' : undefined}>{downstream.errorCount} failed</span>
           </p>
           <div className="flex flex-wrap gap-1">
             {downstream.services.map((service) => (
@@ -58,7 +58,7 @@ function DownstreamJump({ label, span, tone, onSelectSpan }: DownstreamJumpProps
       <Button
         variant="link"
         size="sm"
-        className={`h-auto min-w-0 px-0 font-sans normal-case tracking-normal ${tone === 'error' ? 'text-red-500' : ''}`}
+        className={`h-auto min-w-0 px-0 font-sans normal-case tracking-normal ${tone === 'error' ? 'text-destructive' : ''}`}
         onClick={() => onSelectSpan(span.spanId)}
         title={`Open ${span.name}`}
       >

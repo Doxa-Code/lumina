@@ -54,7 +54,7 @@ function getSpanColor(span: Span): string {
     attributes['http.method'] ||
     attributes['http.request.method']
   ) {
-    return 'bg-green-500';
+    return 'bg-success';
   }
 
   // Lambda Invoke (the invocation itself) - Purple
@@ -198,7 +198,7 @@ export function TraceWaterfall({
                 <div
                   className={cn(
                     'absolute h-full rounded-sm flex items-center px-2 text-xs text-white',
-                    span.statusCode === 'ERROR' ? 'bg-red-500' : spanColor
+                    span.statusCode === 'ERROR' ? 'bg-destructive' : spanColor
                   )}
                   style={{
                     left: `${Math.max(0, leftPercent)}%`,
