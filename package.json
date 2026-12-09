@@ -1,6 +1,6 @@
 {
   "name": "tracklime",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "type": "module",
   "scripts": {
     "dev": "drizzle-kit generate && drizzle-kit migrate && tsx watch src/server/main.ts",

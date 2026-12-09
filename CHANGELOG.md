@@ -2,6 +2,33 @@
 
 Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.4.0] - 2026-12-09
+
+### Adicionado
+
+- Assistente do projeto: a nova tela Assistant (item na barra lateral) responde perguntas sobre o projeto em linguagem natural. Ele consulta traces, logs, métricas, erros e alertas como o próprio membro, só no projeto aberto, e mostra quais consultas fez. A conversa fica no navegador, por projeto, e recomeça em "New conversation". Também está disponível como ferramenta no servidor MCP (`assistant_ask`). Sem a configuração do Azure AI, a tela avisa que o assistente não está configurado.
+- Tabelas e blocos de código no texto em Markdown (respostas do assistente e explicações) ganharam estilo próprio.
+
+### Alterado
+
+- Spans, logs e métricas passam a ser guardados no ClickHouse, um banco feito para telemetria, e não mais no Postgres, que fica só com os cadastros (projetos, grupos de erro, alertas, dashboards etc.). Todas as telas, os alertas, a busca de suporte, a retenção e as ferramentas MCP leem de lá. Na prática: listas, buscas, resumos e gráficos mais rápidos, e excluir ou limpar os dados de um projeto deixa de levar minutos.
+- A retenção apaga de uma vez, por projeto e tipo, a telemetria mais antiga que os dias do projeto, todo dia às 03:30 UTC.
+- O Query Builder calcula como as consultas dos alertas: agrupa por qualquer campo escolhido (inclusive `attributes.<chave>`), soma, média, mínimo, máximo e percentis sobre o campo informado, e os filtros valem para todos os campos.
+- A busca de logs por expressão regular segue a sintaxe RE2: não aceita lookahead (`(?=...)`) nem referências a grupos anteriores.
+- Os percentis dos resumos de serviços e endpoints (p95, p99) passam a ser aproximados; os dos alertas continuam exatos.
+- Nos filtros por atributo, quando o evento e o recurso têm a mesma chave, vale o valor do evento.
+- Os intervalos de 5 e 15 minutos das estatísticas de traces agrupam de fato em 5 e 15 minutos (antes agrupavam por minuto).
+
+### Removido
+
+- A agregação de dependências entre serviços que rodava a cada 10 minutos: gravava uma tabela que nenhuma tela lia. O mapa de serviços continua calculado a partir dos spans.
+
+### Deploy
+
+- O servidor só sobe com `CLICKHOUSE_URL`, `CLICKHOUSE_USER` e `CLICKHOUSE_PASSWORD` (já no cofre de produção do Passron). No boot ele cria o banco e as tabelas de telemetria no ClickHouse.
+- Logo depois do deploy, as telas mostram só a telemetria recebida pela versão nova. Para trazer os últimos 30 dias guardados no Postgres, rodar no container: `/app/docker-passron.sh node dist/copy-telemetry.cjs 30`. Pode rodar de novo sem duplicar nada.
+- As tabelas `spans`, `logs` e `metrics` continuam no Postgres até a cópia ser conferida; uma versão seguinte as apaga.
+
 ## [1.3.2] - 2026-12-09
 
 ### Corrigido
