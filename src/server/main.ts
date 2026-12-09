@@ -20,6 +20,7 @@ import { createSupportHttpRouter } from './modules/support/infra/drivers/http/su
 import { createBrowserHttpRouter } from './modules/browser/infra/drivers/http/browser-http-router.js';
 import { createSdkScriptsRouter, esbuildBundle } from './modules/browser/infra/drivers/http/sdk-scripts.js';
 import { builtDocsTextFiles, createDocsTextRouter, type DocsTextFiles } from './kernel/infra/drivers/http/docs-text-router.js';
+import { compressResponses, createWebAppRouter } from './kernel/infra/drivers/http/web-delivery.js';
 import { DOCS_ORIGIN_SENTINEL } from '../shared/docs-origin.js';
 import { createLogsRouter } from '../infrastructure/otlp/http/logs.js';
 import { createMetricsRouter } from '../infrastructure/otlp/http/metrics.js';
@@ -90,6 +91,7 @@ async function main() {
   // Production runs behind one reverse proxy (Traefik on Dokploy): take the client address it forwards.
   app.set('trust proxy', 1);
 
+  app.use(compressResponses());
   app.use(cors());
   app.use(express.json({ limit: '50mb' }));
 
@@ -150,11 +152,8 @@ async function main() {
   } else {
     // The docs as text for language models, written by `npm run build:docs-text`.
     app.use(createDocsTextRouter(builtDocsTextFiles()));
-    // Serve static files in production
-    app.use(express.static('dist/web'));
-    app.get('*', (_req, res) => {
-      res.sendFile('index.html', { root: 'dist/web' });
-    });
+    // The built web app, compressed and cached by the browsers.
+    app.use(createWebAppRouter('dist/web'));
   }
 
   mainServer = app.listen(PORT, () => {
