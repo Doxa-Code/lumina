@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { compile } from './clickhouse-sql.js';
-import { attributeEquals, containing, hasAllAttributes, hasAnyAttribute } from './telemetry-conditions.js';
+import { raw } from './clickhouse-sql.js';
+import {
+  attributeEquals,
+  attributeOrNull,
+  containing,
+  EXCEPTION_EVENT_ATTRIBUTES,
+  hasAllAttributes,
+  hasAnyAttribute,
+  jsonText,
+} from './telemetry-conditions.js';
 
 describe('telemetry conditions', () => {
   it('matches an attribute by its text', () => {
@@ -32,5 +41,22 @@ describe('telemetry conditions', () => {
 
   it('escapes the wildcards of ILIKE, so 100% looks for a percent sign', () => {
     expect(containing('100%_\\')).toBe('%100\\%\\_\\\\%');
+  });
+
+  it('reads a missing attribute as NULL, not as the empty text of the map', () => {
+    expect(compile(attributeOrNull('enduser.id'))).toEqual({
+      query: 'if(mapContains(attribute_values, {p0:String}), attribute_values[{p1:String}], NULL)',
+      params: { p0: 'enduser.id', p1: 'enduser.id' },
+    });
+  });
+
+  it('reads a key of a JSON object as text: strings unquoted, other values as written, NULL when missing', () => {
+    expect(compile(jsonText(raw('attributes'), 'exception.message')).query).toBe(
+      "multiIf(JSONType(attributes, 'exception.message') = 'Null', NULL, JSONType(attributes, 'exception.message') = 'String', JSONExtractString(attributes, 'exception.message'), JSONExtractRaw(attributes, 'exception.message'))",
+    );
+  });
+
+  it('finds the attributes of the first exception event of the span', () => {
+    expect(compile(EXCEPTION_EVENT_ATTRIBUTES).query).toContain("arrayFirst(event -> JSONExtractString(event, 'name') = 'exception'");
   });
 });

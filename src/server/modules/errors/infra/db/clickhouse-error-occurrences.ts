@@ -1,23 +1,12 @@
-import { type Fragment, param, raw, sql } from '../../../../kernel/infra/db/clickhouse-sql.js';
+import { param, raw, sql } from '../../../../kernel/infra/db/clickhouse-sql.js';
+import { EXCEPTION_EVENT_ATTRIBUTES, jsonText } from '../../../../kernel/infra/db/telemetry-conditions.js';
 import type { TelemetryDatabase } from '../../../../kernel/infra/db/telemetry-database.js';
 import { jsonOf, momentOf } from '../../../../kernel/infra/db/telemetry-rows.js';
 import type { ErrorOccurrences } from '../../application/usecases/error-occurrences.js';
 import { type ErrorOccurrence, errorOccurrenceOf, type IdenticalOccurrences } from '../../domain/error-occurrence.js';
 
-/**
- * The value of a key of a JSON object as `errorOccurrenceOf` reads it (`String(value)`), or NULL when the key is
- * missing or null: text comes unquoted, numbers and booleans as written. Anything but an object has no keys.
- */
-const textOf = (json: Fragment, key: string): Fragment =>
-  sql`multiIf(JSONType(${json}, ${raw(`'${key}'`)}) = 'Null', NULL, JSONType(${json}, ${raw(`'${key}'`)}) = 'String', JSONExtractString(${json}, ${raw(`'${key}'`)}), JSONExtractRaw(${json}, ${raw(`'${key}'`)}))`;
-
-/** The attributes of the first `exception` event of the span ('' when it has none). */
-const exceptionAttributes = raw(
-  "JSONExtractRaw(arrayFirst(event -> JSONExtractString(event, 'name') = 'exception', JSONExtractArrayRaw(events)), 'attributes')",
-);
-
 /** An `exception.*` attribute of the span itself, or else of its exception event. */
-const exceptionText = (key: string) => sql`coalesce(${textOf(raw('attributes'), key)}, ${textOf(exceptionAttributes, key)})`;
+const exceptionText = (key: string) => sql`coalesce(${jsonText(raw('attributes'), key)}, ${jsonText(EXCEPTION_EVENT_ATTRIBUTES, key)})`;
 
 /** The service, type and message of an error span, read in ClickHouse the way `errorOccurrenceOf` reads them. */
 const SERVICE = raw("if(service_name = '', 'unknown', service_name)");

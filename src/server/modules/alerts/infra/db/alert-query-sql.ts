@@ -8,6 +8,7 @@ import {
   type QueryFilter,
 } from '../../../../../shared/alert-definition.js';
 import { type Fragment, join, param, raw, sql } from '../../../../kernel/infra/db/clickhouse-sql.js';
+import { attributeOrNull } from '../../../../kernel/infra/db/telemetry-conditions.js';
 import type { QueryPeriod } from '../../application/usecases/alert-query-runner.js';
 
 /** How a field of a dataset is read: as text (NULL when the event has none), and as a number when it holds one. */
@@ -79,8 +80,7 @@ function readingOf(source: DatasetSource, field: string): FieldReading {
   if (column) return column;
   if (!isAttributeField(field)) return { text: raw('CAST(NULL, \'Nullable(String)\')'), number: null };
   const key = field.slice(ATTRIBUTE_PREFIX.length);
-  // `attribute_values` holds the attributes of the event over those of its resource.
-  const text = sql`if(mapContains(attribute_values, ${param.string(key)}), attribute_values[${param.string(key)}], NULL)`;
+  const text = attributeOrNull(key);
   return { text, number: numberOfText(text) };
 }
 

@@ -1,10 +1,28 @@
 import type { AttributeFilter } from '../../../../shared/attribute-filter.js';
-import { type Fragment, join, param, sql } from './clickhouse-sql.js';
+import { type Fragment, join, param, raw, sql } from './clickhouse-sql.js';
 
 const NUMBER = /^-?\d+(\.\d+)?$/;
 
 /** The attribute (of the span or log, else of its resource) as text, read from `attribute_values`. */
 export const attributeText = (key: string): Fragment => sql`attribute_values[${param.string(key)}]`;
+
+/** The attribute, or NULL when neither the event nor its resource has it (the map alone gives ''). */
+export const attributeOrNull = (key: string): Fragment =>
+  sql`if(mapContains(attribute_values, ${param.string(key)}), attribute_values[${param.string(key)}], NULL)`;
+
+/**
+ * The value of a key of a JSON object as text, or NULL when the key is missing or null: text comes unquoted,
+ * numbers and booleans as written. The key is a constant of the code, taken whole (`exception.message`).
+ */
+export function jsonText(json: Fragment, key: string): Fragment {
+  const name = raw(`'${key.replace(/[\\']/g, (character) => `\\${character}`)}'`);
+  return sql`multiIf(JSONType(${json}, ${name}) = 'Null', NULL, JSONType(${json}, ${name}) = 'String', JSONExtractString(${json}, ${name}), JSONExtractRaw(${json}, ${name}))`;
+}
+
+/** The attributes of the first `exception` event of a span ('' when it has none). */
+export const EXCEPTION_EVENT_ATTRIBUTES = raw(
+  "JSONExtractRaw(arrayFirst(event -> JSONExtractString(event, 'name') = 'exception', JSONExtractArrayRaw(events)), 'attributes')",
+);
 
 /**
  * The attribute has the value. Values are kept as text, so `status=500` finds the number 500 as well as the
