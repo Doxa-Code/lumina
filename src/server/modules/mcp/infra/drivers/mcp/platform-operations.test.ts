@@ -48,7 +48,8 @@ const appRouter = router({
 
 function setup() {
   const contexts: Array<{ userId: string; projectId: string | null }> = [];
-  const contextOf: OperationContext = async (input) => {
+  const contextOf: OperationContext = async ({ userId, projectId }) => {
+    const input = { userId, projectId };
     contexts.push(input);
     const context: Context = { req: {} as never, res: {} as never, user: { id: input.userId, toJSON: () => ({}) } };
     if (input.projectId === PROJECT) context.project = { id: PROJECT, organizationId: 'o1', name: 'Shop', slug: 'shop', environment: 'production' };
@@ -57,6 +58,7 @@ function setup() {
   return { operations: new PlatformOperations(appRouter, { 'traces.list': 'Searches traces.' }, contextOf), contexts };
 }
 
+const TRANSPORT = { req: {} as never, res: {} as never };
 const textOf = (answer: { content: Array<{ text: string }> }) => JSON.parse(answer.content[0]!.text) as Record<string, unknown>;
 
 describe('the tools of the platform', () => {
@@ -92,7 +94,7 @@ describe('the tools of the platform', () => {
 describe('calling a tool', () => {
   it('runs the procedure as the user of the connection, in the project given, and answers JSON', async () => {
     const { operations, contexts } = setup();
-    const answer = await operations.call('traces_list', { projectId: PROJECT, from: '2026-12-01T00:00:00Z' }, ADA);
+    const answer = await operations.call('traces_list', { projectId: PROJECT, from: '2026-12-01T00:00:00Z' }, ADA, TRANSPORT);
 
     expect(answer.isError).toBeUndefined();
     expect(textOf(answer)).toEqual({ projectId: PROJECT, from: '2026-12-01T00:00:00.000Z', at: '2026-12-09T12:00:00.000Z', total: '3' });
@@ -100,37 +102,37 @@ describe('calling a tool', () => {
   });
 
   it('keeps projectId in the input of an operation that reads it', async () => {
-    expect(textOf(await setup().operations.call('projects_get', { projectId: PROJECT }, ADA))).toEqual({ id: PROJECT });
+    expect(textOf(await setup().operations.call('projects_get', { projectId: PROJECT }, ADA, TRANSPORT))).toEqual({ id: PROJECT });
   });
 
   it('runs an operation without input', async () => {
-    expect(textOf(await setup().operations.call('auth_me', {}, ADA))).toEqual({ id: 'ada' });
+    expect(textOf(await setup().operations.call('auth_me', {}, ADA, TRANSPORT))).toEqual({ id: 'ada' });
   });
 
   it('refuses a project operation without a project of the user', async () => {
-    const answer = await setup().operations.call('runbooks_list', { projectId: '00000000-0000-4000-8000-000000000000' }, ADA);
+    const answer = await setup().operations.call('runbooks_list', { projectId: '00000000-0000-4000-8000-000000000000' }, ADA, TRANSPORT);
     expect(answer.isError).toBe(true);
     expect(textOf(answer).error).toBe('PROJECT_NOT_FOUND');
   });
 
   it('refuses a mutation to a read-only connection, and a tool that is not offered', async () => {
     const { operations } = setup();
-    expect(textOf(await operations.call('runbooks_delete', { projectId: PROJECT, id: 'r1' }, READ_ONLY)).error).toBe('INSUFFICIENT_SCOPE');
-    expect(textOf(await operations.call('auth_login', { email: 'x' }, ADA)).error).toBe('UNKNOWN_TOOL');
-    expect(textOf(await operations.call('mcp_approveAuthorization', {}, ADA)).error).toBe('UNKNOWN_TOOL');
+    expect(textOf(await operations.call('runbooks_delete', { projectId: PROJECT, id: 'r1' }, READ_ONLY, TRANSPORT)).error).toBe('INSUFFICIENT_SCOPE');
+    expect(textOf(await operations.call('auth_login', { email: 'x' }, ADA, TRANSPORT)).error).toBe('UNKNOWN_TOOL');
+    expect(textOf(await operations.call('mcp_approveAuthorization', {}, ADA, TRANSPORT)).error).toBe('UNKNOWN_TOOL');
   });
 
   it('answers the code of an application error, and the issues of an invalid input', async () => {
     const { operations } = setup();
-    expect(textOf(await operations.call('runbooks_delete', { projectId: PROJECT, id: 'r2' }, ADA))).toMatchObject({ error: 'RUNBOOK_NOT_FOUND', kind: 'NOT_FOUND' });
-    const invalid = await operations.call('traces_list', { projectId: PROJECT, limit: 'ten' }, ADA);
+    expect(textOf(await operations.call('runbooks_delete', { projectId: PROJECT, id: 'r2' }, ADA, TRANSPORT))).toMatchObject({ error: 'RUNBOOK_NOT_FOUND', kind: 'NOT_FOUND' });
+    const invalid = await operations.call('traces_list', { projectId: PROJECT, limit: 'ten' }, ADA, TRANSPORT);
     expect(invalid.isError).toBe(true);
     expect(textOf(invalid).error).toBe('BAD_REQUEST');
   });
 
   it('never answers the internals of an unexpected failure', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const answer = await setup().operations.call('runbooks_broken', { projectId: PROJECT }, ADA);
+    const answer = await setup().operations.call('runbooks_broken', { projectId: PROJECT }, ADA, TRANSPORT);
     expect(textOf(answer)).toEqual({ error: 'UNEXPECTED_ERROR', message: 'Unexpected error.' });
     logged.mockRestore();
   });

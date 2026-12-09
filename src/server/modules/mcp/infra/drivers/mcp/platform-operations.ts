@@ -41,8 +41,11 @@ interface Operation {
   tool: PlatformTool;
 }
 
+/** The HTTP request and response of the MCP call, which the tRPC context carries. */
+export type OperationTransport = Pick<Context, 'req' | 'res'>;
+
 /** Builds the tRPC context of an operation: the user of the connection and, for a project operation, the project. */
-export type OperationContext = (input: { userId: string; projectId: string | null }) => Promise<Context>;
+export type OperationContext = (input: OperationTransport & { userId: string; projectId: string | null }) => Promise<Context>;
 
 const PROJECT_ID_PROPERTY = {
   type: 'string',
@@ -142,7 +145,7 @@ export class PlatformOperations {
     return [...this.operations.values()].filter((operation) => scopes.allows(operation.kind)).map((operation) => operation.tool);
   }
 
-  async call(name: string, args: Record<string, unknown> | undefined, principal: McpPrincipal): Promise<ToolAnswer> {
+  async call(name: string, args: Record<string, unknown> | undefined, principal: McpPrincipal, transport: OperationTransport): Promise<ToolAnswer> {
     const operation = this.operations.get(name);
     if (!operation) return failure({ error: 'UNKNOWN_TOOL', message: `There is no tool named ${name}.` });
     if (!McpScopes.of(principal.scopes).allows(operation.kind)) {
@@ -151,7 +154,7 @@ export class PlatformOperations {
 
     const { projectId, ...rest } = args ?? {};
     const input = operation.inputHasProjectId ? (args ?? {}) : rest;
-    const context = await this.contextOf({ userId: principal.userId, projectId: typeof projectId === 'string' ? projectId : null });
+    const context = await this.contextOf({ ...transport, userId: principal.userId, projectId: typeof projectId === 'string' ? projectId : null });
     if (operation.access === 'project' && !context.project) {
       return failure({ error: 'PROJECT_NOT_FOUND', message: 'Pass the projectId of a project you are a member of: list them with organizations_list and projects_list.' });
     }
