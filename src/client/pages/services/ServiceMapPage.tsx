@@ -1,13 +1,15 @@
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Activity, ArrowLeft, RefreshCw, Clock } from 'lucide-react';
-import { ServiceMap, ServiceNode, ServiceEdge } from '../../components/visualizations/ServiceMap';
+import { ServiceMap, ServiceNode } from '../../components/visualizations/ServiceMap';
 import { Button } from '../../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { trpc } from '../../lib/trpc';
 import { useProjectStore } from '../../stores/projectStore';
 import { formatDuration } from '../../lib/utils';
 import { serializeTracesFilters } from '../../hooks/useTracesFilters';
+import { errorMessageOf } from '../../lib/error-messages';
+import { dependenciesOfService, serviceMapEdges, type ServiceDependency } from './service-map-edges';
 
 const TIME_RANGES = [
   { value: '15m', label: 'Last 15 minutes', ms: 15 * 60 * 1000 },
@@ -40,21 +42,22 @@ export function ServiceMapPage() {
     { enabled: !!currentProject }
   );
 
+  // Who calls whom: the edges of the map.
+  const period = useMemo(() => ({ from: new Date(from), to: new Date(to) }), [from, to]);
+  const dependenciesQuery = trpc.services.dependencies.useQuery(period, { enabled: !!currentProject });
+  const dependencies = useMemo(() => dependenciesQuery.data ?? [], [dependenciesQuery.data]);
+
   const handleRefresh = () => {
     setNow(Date.now());
     refetch();
+    dependenciesQuery.refetch();
   };
 
-  // Build service map data from service statistics
-  // Note: For a real service dependency map, we would need to query all spans
-  // and analyze parent-child relationships. For now, we'll create a simplified
-  // visualization showing services without edges (connections).
   const { nodes, edges } = useMemo(() => {
     if (!services || services.length === 0) {
       return { nodes: [], edges: [] };
     }
 
-    // Build nodes from service statistics
     const nodes: ServiceNode[] = services.map(service => ({
       id: service.serviceName,
       name: service.serviceName,
@@ -63,14 +66,10 @@ export function ServiceMapPage() {
       avgLatency: service.avgDurationMs || 0,
     }));
 
-    // For a complete service map, we would need to query all spans and analyze
-    // their parent-child relationships across different services.
-    // This would require a new tRPC endpoint that returns span relationships.
-    // For now, we'll return an empty edges array.
-    const edges: ServiceEdge[] = [];
+    return { nodes, edges: serviceMapEdges(dependencies, new Set(nodes.map(node => node.id))) };
+  }, [services, dependencies]);
 
-    return { nodes, edges };
-  }, [services]);
+  const selectedDependencies = selectedService ? dependenciesOfService(selectedService.id, dependencies) : null;
 
   const handleNodeClick = (node: ServiceNode) => {
     setSelectedService(node);
@@ -210,11 +209,18 @@ export function ServiceMapPage() {
           </CardContent>
         </Card>
       ) : (
+        <>
+        {dependenciesQuery.isError && (
+          <p role="alert" className="text-sm text-red-500">
+            Showing the services without their connections. {errorMessageOf(dependenciesQuery.error)}
+          </p>
+        )}
         <ServiceMap
           nodes={nodes}
           edges={edges}
           onNodeClick={handleNodeClick}
         />
+        </>
       )}
 
       {/* Service Details Panel */}
@@ -262,43 +268,22 @@ export function ServiceMapPage() {
             </div>
 
             {/* Dependencies */}
-            <div className="space-y-4">
-              <div>
-                <h3 className="font-bold mb-2">Downstream Dependencies</h3>
-                <div className="space-y-2">
-                  {edges.filter(e => e.source === selectedService.id).length > 0 ? (
-                    edges.filter(e => e.source === selectedService.id).map(edge => (
-                      <div key={edge.target} className="flex items-center justify-between p-2 bg-muted/20 rounded">
-                        <span className="font-mono text-sm">{edge.target}</span>
-                        <span className="text-sm text-muted-foreground">
-                          {edge.requestCount.toLocaleString()} calls
-                        </span>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="text-sm text-muted-foreground">No downstream dependencies</div>
-                  )}
-                </div>
+            {selectedDependencies && (
+              <div className="space-y-4">
+                <DependencyList
+                  title="Downstream Dependencies"
+                  empty="No downstream dependencies"
+                  dependencies={selectedDependencies.downstream}
+                  serviceOf={dependency => dependency.calleeService}
+                />
+                <DependencyList
+                  title="Upstream Dependencies"
+                  empty="No upstream dependencies"
+                  dependencies={selectedDependencies.upstream}
+                  serviceOf={dependency => dependency.callerService}
+                />
               </div>
-
-              <div>
-                <h3 className="font-bold mb-2">Upstream Dependencies</h3>
-                <div className="space-y-2">
-                  {edges.filter(e => e.target === selectedService.id).length > 0 ? (
-                    edges.filter(e => e.target === selectedService.id).map(edge => (
-                      <div key={edge.source} className="flex items-center justify-between p-2 bg-muted/20 rounded">
-                        <span className="font-mono text-sm">{edge.source}</span>
-                        <span className="text-sm text-muted-foreground">
-                          {edge.requestCount.toLocaleString()} calls
-                        </span>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="text-sm text-muted-foreground">No upstream dependencies</div>
-                  )}
-                </div>
-              </div>
-            </div>
+            )}
 
             <div className="mt-6 flex gap-2">
               <Button onClick={() => handleViewTraces(selectedService.name)}>
@@ -308,6 +293,40 @@ export function ServiceMapPage() {
           </CardContent>
         </Card>
       )}
+    </div>
+  );
+}
+
+interface DependencyListProps {
+  title: string;
+  empty: string;
+  dependencies: ServiceDependency[];
+  /** The service on the other end of each dependency. */
+  serviceOf: (dependency: ServiceDependency) => string;
+}
+
+function DependencyList({ title, empty, dependencies, serviceOf }: DependencyListProps) {
+  return (
+    <div>
+      <h3 className="font-bold mb-2">{title}</h3>
+      <div className="space-y-2">
+        {dependencies.length === 0 ? (
+          <div className="text-sm text-muted-foreground">{empty}</div>
+        ) : (
+          dependencies.map(dependency => (
+            <div key={serviceOf(dependency)} className="flex items-center justify-between gap-4 p-2 bg-muted/20 rounded">
+              <span className="font-mono text-sm truncate">{serviceOf(dependency)}</span>
+              <span className="flex items-center gap-4 text-sm text-muted-foreground shrink-0">
+                <span>{dependency.callCount.toLocaleString()} calls</span>
+                <span className={dependency.errorRate > 5 ? 'text-red-500' : dependency.errorRate > 1 ? 'text-yellow-500' : undefined}>
+                  {dependency.errorRate.toFixed(1)}% errors
+                </span>
+                <span>avg {formatDuration(dependency.avgDurationMs)}</span>
+              </span>
+            </div>
+          ))
+        )}
+      </div>
     </div>
   );
 }
