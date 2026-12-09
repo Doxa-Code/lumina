@@ -1,3 +1,4 @@
+import { USER_NAME_MAX_LENGTH } from '../../../../shared/account-schemas.js';
 import { type Either, isLeft, left, right } from '../../../../shared/either.js';
 import { AggregateRoot } from '../../../kernel/domain/aggregate-root.js';
 import { Email, type InvalidEmailError } from './email.js';
@@ -7,6 +8,7 @@ import {
   PasswordResetTokenExpiredError,
   PasswordResetTokenInvalidError,
 } from './password-reset-errors.js';
+import { UserNameInvalidError } from './user-errors.js';
 
 export interface UserProps {
   id: string;
@@ -97,9 +99,37 @@ export class User extends AggregateRoot<string> {
     this._updatedAt = new Date();
   }
 
-  updatePassword(passwordHash: string): void {
-    this._passwordHash = passwordHash;
-    this._updatedAt = new Date();
+  /** Takes the new name without the spaces at its ends: from 1 to 255 characters. */
+  rename(name: string, now: Date): Either<UserNameInvalidError, void> {
+    const trimmed = name.trim();
+    if (trimmed.length === 0 || trimmed.length > USER_NAME_MAX_LENGTH) {
+      return left(new UserNameInvalidError(USER_NAME_MAX_LENGTH));
+    }
+    if (trimmed === this._name) return right();
+
+    this._name = trimmed;
+    this._updatedAt = now;
+    return right();
+  }
+
+  /** Takes another email, which nobody verified yet. Whether another user has it is not up to the user. */
+  changeEmail(email: Email, now: Date): void {
+    if (email.equals(this._email)) return;
+
+    this._email = email;
+    this._emailVerified = false;
+    this._updatedAt = now;
+  }
+
+  /**
+   * Replaces the password, once the user proved to know the current one. Like a completed reset, it ends the
+   * sessions started before it, and the pending reset, whose token would otherwise still change the password.
+   */
+  changePassword(newPasswordHash: string, now: Date): void {
+    this._passwordHash = newPasswordHash;
+    this._passwordReset = undefined;
+    this._passwordChangedAt = now;
+    this._updatedAt = now;
   }
 
   verifyEmail(): void {

@@ -179,6 +179,79 @@ describe('User', () => {
     });
   });
 
+  describe('renaming', () => {
+    it('takes the new name without the spaces at the ends', () => {
+      const user = registeredUser();
+
+      const renamed = user.rename('  Augusta Ada King  ', NOW);
+
+      expect(renamed).toEqual({ ok: true, value: undefined });
+      expect(user.name).toBe('Augusta Ada King');
+      expect(user.updatedAt).toEqual(NOW);
+    });
+
+    it('refuses a blank name and keeps the current one', () => {
+      const user = registeredUser();
+
+      const renamed = user.rename('   ', NOW);
+
+      expect(renamed).toMatchObject({ ok: false, error: { kind: 'VALIDATION', code: 'USER_NAME_INVALID' } });
+      expect(user.name).toBe('Ada Lovelace');
+      expect(user.updatedAt).toEqual(REGISTERED_AT);
+    });
+
+    it('refuses a name longer than 255 characters', () => {
+      const user = registeredUser();
+
+      expect(user.rename('a'.repeat(255), NOW)).toEqual({ ok: true, value: undefined });
+      expect(user.rename('a'.repeat(256), NOW)).toMatchObject({ ok: false, error: { code: 'USER_NAME_INVALID' } });
+    });
+  });
+
+  describe('changing the email', () => {
+    it('takes the new email, which is not verified yet', () => {
+      const user = registeredUser();
+
+      user.changeEmail(Email.restore('ada@lovelace.dev'), NOW);
+
+      expect(user.email.value).toBe('ada@lovelace.dev');
+      expect(user.emailVerified).toBe(false);
+      expect(user.updatedAt).toEqual(NOW);
+    });
+
+    it('keeps the email verified when it is the same', () => {
+      const user = registeredUser();
+
+      user.changeEmail(Email.restore('ada@example.com'), NOW);
+
+      expect(user.emailVerified).toBe(true);
+      expect(user.updatedAt).toEqual(REGISTERED_AT);
+    });
+  });
+
+  describe('changing the password', () => {
+    it('replaces the password hash and ends the sessions started before the change', () => {
+      const user = registeredUser();
+
+      user.changePassword('new-password-hash', minutesLater(5));
+
+      expect(user.passwordHash).toBe('new-password-hash');
+      expect(user.passwordChangedAt).toEqual(minutesLater(5));
+      expect(user.updatedAt).toEqual(minutesLater(5));
+      expect(user.acceptsSessionIssuedAt(minutesLater(4))).toBe(false);
+      expect(user.acceptsSessionIssuedAt(minutesLater(5))).toBe(true);
+    });
+
+    it('drops the pending password reset, whose token stops working', () => {
+      const user = registeredUser();
+      user.requestPasswordReset('token-hash', NOW);
+
+      user.changePassword('new-password-hash', minutesLater(5));
+
+      expect(user.passwordReset).toBeUndefined();
+    });
+  });
+
   it('never exposes the password or the reset token in its public shape', () => {
     const user = registeredUser();
     user.requestPasswordReset('token-hash', NOW);

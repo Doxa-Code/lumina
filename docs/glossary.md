@@ -21,6 +21,13 @@ Vocabulário do negócio do Tracklime. Cada conceito tem **um** termo em inglês
 | link de redefinição de senha | password reset link | Endereço da tela de conclusão com o token. Para de funcionar quando o token é usado, substituído ou expira. |
 | sessão | session | Acesso que começa no login e é identificado pelo token de sessão. Uma sessão iniciada antes da última troca de senha não vale mais. |
 | troca de senha | password change | Momento em que a senha foi substituída pela última vez (`password changed at`). Encerra as sessões iniciadas antes dele. |
+| conta | account | O que o usuário cuida de si mesmo: perfil e senha. Tela `/account`, aberta pelo menu do avatar. |
+| perfil | profile | Nome e e-mail do usuário, que ele mesmo edita (`update profile`). |
+| nome | name | Como o usuário aparece no Tracklime: de 1 a 255 caracteres, sem espaços nas pontas. |
+| renomear | rename | Trocar o nome do usuário. |
+| trocar e-mail | change email | Substituir o e-mail do usuário. Pede a senha atual; o novo e-mail não pode ser de outro usuário e começa não verificado. |
+| trocar senha | change password | Substituir a senha informando a atual. Encerra a redefinição pendente e as sessões iniciadas antes; quem trocou recebe um token de sessão novo. |
+| senha atual | current password | Senha que o usuário informa para trocar a senha ou o e-mail: prova que é ele, e não alguém com uma sessão aberta. |
 | limite de pedidos por endereço | password reset request limit | Máximo de pedidos de redefinição de senha vindos do mesmo endereço: 10 a cada 15 minutos. Acima disso a resposta é `TOO_MANY_PASSWORD_RESET_REQUESTS`. |
 
 ## Erros (`src/server/modules/errors`)
