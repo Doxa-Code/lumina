@@ -38,6 +38,31 @@ export interface TelemetryDatabase {
 /** Moments come back as ISO text and counts as numbers, so a row reads like the ones Postgres gave. */
 const READ_SETTINGS = { date_time_output_format: 'iso', output_format_json_quote_64bit_integers: 0 } as const;
 
+/**
+ * The most a single insert sends. The Passron gateway refuses bodies over 10 MB, and the low-memory server parses
+ * each insert whole: a large batch goes in several inserts instead.
+ */
+const MAX_INSERT_BYTES = 4 * 1024 * 1024;
+
+/** The rows in order, in batches whose JSON lines (JSONEachRow) stay under the size; a larger row goes alone. */
+export function insertBatchesOf<Row extends object>(rows: readonly Row[], maxBytes: number): Row[][] {
+  const batches: Row[][] = [];
+  let batch: Row[] = [];
+  let bytes = 0;
+  for (const row of rows) {
+    const rowBytes = Buffer.byteLength(JSON.stringify(row)) + 1;
+    if (batch.length > 0 && bytes + rowBytes > maxBytes) {
+      batches.push(batch);
+      batch = [];
+      bytes = 0;
+    }
+    batch.push(row);
+    bytes += rowBytes;
+  }
+  if (batch.length > 0) batches.push(batch);
+  return batches;
+}
+
 export class ClickHouseTelemetryDatabase implements TelemetryDatabase {
   constructor(private readonly client: ClickHouseClient) {}
 
@@ -53,13 +78,14 @@ export class ClickHouseTelemetryDatabase implements TelemetryDatabase {
   }
 
   async insert(table: TelemetryTable, rows: readonly object[]): Promise<void> {
-    if (rows.length === 0) return;
-    await this.client.insert({
-      table,
-      values: [...rows],
-      format: 'JSONEachRow',
-      clickhouse_settings: { async_insert: 1, wait_for_async_insert: 1, date_time_input_format: 'best_effort' },
-    });
+    for (const batch of insertBatchesOf(rows, MAX_INSERT_BYTES)) {
+      await this.client.insert({
+        table,
+        values: batch,
+        format: 'JSONEachRow',
+        clickhouse_settings: { async_insert: 1, wait_for_async_insert: 1, date_time_input_format: 'best_effort' },
+      });
+    }
   }
 }
 
