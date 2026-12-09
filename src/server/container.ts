@@ -2,6 +2,19 @@ import { randomUUID } from 'node:crypto';
 import { Resend } from 'resend';
 import type { Database } from './kernel/infra/db/client.js';
 import type { Env } from './kernel/infra/drivers/env/env.js';
+import type { AlertNotifier } from './modules/alerts/application/usecases/alert-notifier.js';
+import type { AlertQueryRunner } from './modules/alerts/application/usecases/alert-query-runner.js';
+import type { AlertRepository } from './modules/alerts/application/usecases/alert-repository.js';
+import { CheckAlert } from './modules/alerts/application/usecases/check-alert.js';
+import { GetAlert } from './modules/alerts/application/usecases/get-alert.js';
+import type { NotificationChannels } from './modules/alerts/application/usecases/notification-channels.js';
+import { RunAlertChecks } from './modules/alerts/application/usecases/run-alert-checks.js';
+import { SaveAlert } from './modules/alerts/application/usecases/save-alert.js';
+import { DrizzleAlertQueryRunner } from './modules/alerts/infra/db/drizzle-alert-query-runner.js';
+import { DrizzleAlertRepository } from './modules/alerts/infra/db/drizzle-alert-repository.js';
+import { DrizzleNotificationChannels } from './modules/alerts/infra/db/drizzle-notification-channels.js';
+import { ChannelAlertNotifier } from './modules/alerts/infra/drivers/notifications/channel-alert-notifier.js';
+import { sendNotification } from '../infrastructure/jobs/notification-sender.js';
 import type { Clock as SupportClock } from './kernel/application/usecases/clock.js';
 import { SystemClock as SystemSupportClock } from './kernel/infra/drivers/clock/system-clock.js';
 import type { SupportCenterEnv } from './kernel/infra/drivers/env/support-center-env.js';
@@ -62,6 +75,10 @@ export interface Adapters {
   errorFingerprints: ErrorFingerprints;
   organizationMembers: OrganizationMembers;
   ids: IdGenerator;
+  alerts: AlertRepository;
+  alertQueries: AlertQueryRunner;
+  notificationChannels: NotificationChannels;
+  alertNotifier: AlertNotifier;
   serviceCalls: ServiceCalls;
   spanLogs: SpanLogs;
 }
@@ -85,6 +102,7 @@ function passwordResetMailer(env: Env): PasswordResetMailer {
 }
 
 export function createAdapters(database: Database, env: Env): Adapters {
+  const channels = new DrizzleNotificationChannels(database);
   return {
     users: new DrizzleUserRepository(database),
     passwordHasher: new BcryptPasswordHasher(),
@@ -96,6 +114,14 @@ export function createAdapters(database: Database, env: Env): Adapters {
     errorFingerprints: new Sha256ErrorFingerprints(),
     organizationMembers: new DrizzleOrganizationMembers(database),
     ids: { next: () => randomUUID() },
+    alerts: new DrizzleAlertRepository(database),
+    alertQueries: new DrizzleAlertQueryRunner(database),
+    notificationChannels: channels,
+    alertNotifier: new ChannelAlertNotifier(
+      (projectId, ids) => channels.enabledChannels(projectId, ids),
+      sendNotification,
+      (failure) => console.error(`[Alerts] ${failure}`),
+    ),
     serviceCalls: new DrizzleTracingTelemetry(database),
     spanLogs: new DrizzleTracingTelemetry(database),
   };
@@ -127,6 +153,12 @@ export function createContainer(adapters: Adapters) {
     changeErrorGroupsStatus: new ChangeErrorGroupsStatus(adapters.errorGroups),
     assignErrorGroups: new AssignErrorGroups(adapters.errorGroups, adapters.organizationMembers),
     mergeErrorGroups: new MergeErrorGroups(adapters.errorGroups),
+    getAlert: new GetAlert(adapters.alerts),
+    checkAlert: new CheckAlert(adapters.alertQueries, adapters.clock),
+    saveAlert: new SaveAlert(adapters.alerts, adapters.notificationChannels, adapters.ids, adapters.clock),
+    runAlertChecks: new RunAlertChecks(adapters.alerts, adapters.alertQueries, adapters.alertNotifier, adapters.clock, (failure, alertId) =>
+      console.error(`[Alerts] Alert ${alertId} not checked:`, failure),
+    ),
     getServiceDependencies: new GetServiceDependencies(adapters.serviceCalls),
     listSpanLogs: new ListSpanLogs(adapters.spanLogs),
   };

@@ -1,5 +1,6 @@
 import type { Container, SupportCenter } from './container.js';
-import { router } from './kernel/infra/drivers/trpc/trpc.js';
+import { mergeRouters, router } from './kernel/infra/drivers/trpc/trpc.js';
+import { createAlertRouter } from './modules/alerts/infra/drivers/trpc/alert-router.js';
 import { createSupportRouter } from './modules/support/infra/drivers/trpc/support-router.js';
 import { authRouter } from './modules/identity/infra/drivers/trpc/auth-router.js';
 import { createPasswordResetRouter } from './modules/identity/infra/drivers/trpc/password-reset-router.js';
@@ -27,7 +28,7 @@ export function createAppRouter(container: Container, supportCenter: SupportCent
     errors: createErrorsRouter(container),
     queries: queriesRouter,
     metrics: metricsRouter,
-    alerts: alertsRouter,
+    alerts: mergeRouters(alertsRouter, createAlertRouter(container)),
     dashboards: dashboardsRouter,
     support: createSupportRouter(supportCenter),
   });

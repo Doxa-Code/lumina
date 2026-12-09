@@ -11,6 +11,8 @@ const t = initTRPC.context<Context>().create({
 });
 
 export const router = t.router;
+/** Joins routers that share a namespace, e.g. a module's procedures and the older ones still serving the same screens. */
+export const mergeRouters = t.mergeRouters;
 export const publicProcedure = t.procedure;
 export const middleware = t.middleware;
 

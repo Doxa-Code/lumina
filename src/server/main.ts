@@ -62,7 +62,12 @@ async function main() {
     process.exit(1);
   }
   const supportCenter = createSupportCenter(db, supportCenterEnv.value);
-  const appRouter = createAppRouter(createContainer(createAdapters(db, env.value)), supportCenter);
+  const container = createContainer(createAdapters(db, env.value));
+  const appRouter = createAppRouter(container, supportCenter);
+  const checkAlerts = async () => {
+    const run = await container.runAlertChecks.execute();
+    console.log(`[Alerts] Checked ${run.checked} alert(s), ${run.triggered} triggered`);
+  };
 
   const app = express();
   // Production runs behind one reverse proxy (Traefik on Dokploy): take the client address it forwards.
@@ -117,7 +122,7 @@ async function main() {
     console.log(`  - OTLP Metrics: POST http://localhost:${PORT}/v1/metrics`);
 
     // Start background jobs for alerts, SLOs, and anomaly detection
-    startScheduler();
+    startScheduler({ checkAlerts });
     console.log(`  - Background Jobs: Started (alerts, SLOs, anomaly detection)`);
   });
 }

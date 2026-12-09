@@ -1,5 +1,4 @@
 import cron, { ScheduledTask } from 'node-cron';
-import { evaluateAlerts } from './alert-engine.js';
 import { aggregateServiceDependencies } from './service-dependency-aggregator.js';
 
 interface JobConfig {
@@ -9,11 +8,17 @@ interface JobConfig {
   enabled: boolean;
 }
 
-const jobs: JobConfig[] = [
+/** The work the scheduler runs that lives in the server modules, handed in by the entry point. */
+export interface ScheduledWork {
+  /** Checks the alerts whose frequency has passed. */
+  checkAlerts: () => Promise<void>;
+}
+
+const jobsOf = (work: ScheduledWork): JobConfig[] => [
   {
-    name: 'Alert Evaluation',
-    schedule: '*/1 * * * *', // Every minute
-    handler: evaluateAlerts,
+    name: 'Alert Checks',
+    schedule: '*/1 * * * *', // Every minute: each alert is checked when its own frequency has passed
+    handler: work.checkAlerts,
     enabled: true,
   },
   {
@@ -26,10 +31,10 @@ const jobs: JobConfig[] = [
 
 const scheduledJobs: Map<string, ScheduledTask> = new Map();
 
-export function startScheduler(): void {
+export function startScheduler(work: ScheduledWork): void {
   console.log('[Scheduler] Starting background job scheduler...');
 
-  for (const job of jobs) {
+  for (const job of jobsOf(work)) {
     if (!job.enabled) {
       console.log(`[Scheduler] Skipping disabled job: ${job.name}`);
       continue;
