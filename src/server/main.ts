@@ -19,6 +19,8 @@ import { requireApiKey } from './modules/identity/infra/drivers/http/require-api
 import { createSupportHttpRouter } from './modules/support/infra/drivers/http/support-http-router.js';
 import { createBrowserHttpRouter } from './modules/browser/infra/drivers/http/browser-http-router.js';
 import { createSdkScriptsRouter, esbuildBundle } from './modules/browser/infra/drivers/http/sdk-scripts.js';
+import { builtDocsTextFiles, createDocsTextRouter, type DocsTextFiles } from './kernel/infra/drivers/http/docs-text-router.js';
+import { DOCS_ORIGIN_SENTINEL } from '../shared/docs-origin.js';
 import { createLogsRouter } from '../infrastructure/otlp/http/logs.js';
 import { createMetricsRouter } from '../infrastructure/otlp/http/metrics.js';
 import { startScheduler, stopScheduler } from '../infrastructure/jobs/scheduler.js';
@@ -135,9 +137,19 @@ async function main() {
       appType: 'spa',
       root: 'src/client',
     });
+    const devServer = vite;
 
+    // The docs as text for language models, generated from the docs content on each request.
+    app.use(
+      createDocsTextRouter(async () => {
+        const docs = (await devServer.ssrLoadModule('/pages/docs/llms-txt.ts')) as { docsTextFiles: (origin: string) => DocsTextFiles };
+        return docs.docsTextFiles(DOCS_ORIGIN_SENTINEL);
+      }),
+    );
     app.use(vite.middlewares);
   } else {
+    // The docs as text for language models, written by `npm run build:docs-text`.
+    app.use(createDocsTextRouter(builtDocsTextFiles()));
     // Serve static files in production
     app.use(express.static('dist/web'));
     app.get('*', (_req, res) => {
