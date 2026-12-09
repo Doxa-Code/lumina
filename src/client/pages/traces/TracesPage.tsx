@@ -1,46 +1,22 @@
 import React, { useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
 import { Card } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Search, Play, ChevronRight, ChevronLeft } from 'lucide-react';
 import { trpc } from '../../lib/trpc';
 import { useProjectStore } from '../../stores/projectStore';
-import { formatDuration, timeAgo, getStatusColor } from '../../lib/utils';
 import { useTracesFilters, PAGE_SIZE } from '../../hooks/useTracesFilters';
+import { useOpenTrace } from '../../hooks/use-open-trace';
+import { useToast } from '../../hooks/useToast';
 import { TracesFilters } from '../../components/traces/TracesFilters';
-
-function getEnvironmentFromAttributes(resourceAttributes: Record<string, unknown> | null | undefined): string | null {
-  if (!resourceAttributes) return null;
-  return (
-    resourceAttributes['deployment.environment'] ||
-    resourceAttributes['deployment.environment.name'] ||
-    resourceAttributes['environment'] ||
-    resourceAttributes['env'] ||
-    null
-  ) as string | null;
-}
-
-function getEnvironmentColor(environment: string) {
-  switch (environment?.toLowerCase()) {
-    case 'production':
-    case 'prod':
-      return 'bg-green-500/20 text-green-400';
-    case 'staging':
-    case 'stage':
-      return 'bg-yellow-500/20 text-yellow-400';
-    case 'development':
-    case 'dev':
-      return 'bg-blue-500/20 text-blue-400';
-    default:
-      return 'bg-muted text-muted-foreground';
-  }
-}
+import { TraceList } from '../../components/traces/trace-list';
+import { ToastContainer } from '../../components/ui/toast';
 
 export function TracesPage() {
   const { currentProject } = useProjectStore();
   const [filters, setFilters] = useTracesFilters();
-  const navigate = useNavigate();
+  const { openTraceId, toggleTrace } = useOpenTrace();
+  const { toasts, showToast, dismissToast } = useToast();
 
   const offset = (filters.page - 1) * PAGE_SIZE;
 
@@ -155,91 +131,14 @@ export function TracesPage() {
       </div>
 
       <Card>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b text-left text-sm text-muted-foreground">
-                <th className="px-4 py-3 font-medium">Timestamp</th>
-                <th className="px-4 py-3 font-medium">Service</th>
-                <th className="px-4 py-3 font-medium">Environment</th>
-                <th className="px-4 py-3 font-medium">Name</th>
-                <th className="px-4 py-3 font-medium">Duration</th>
-                <th className="px-4 py-3 font-medium">Spans</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading ? (
-                <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-muted-foreground">
-                    Loading traces...
-                  </td>
-                </tr>
-              ) : displayTraces.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-muted-foreground">
-                    No traces found. Start sending telemetry data to see traces here.
-                  </td>
-                </tr>
-              ) : (
-                displayTraces.map((trace) => {
-                  const environment = getEnvironmentFromAttributes(trace.resourceAttributes as Record<string, unknown>);
-                  return (
-                    <tr
-                      key={trace.traceId}
-                      className="border-b hover:bg-muted/50 cursor-pointer"
-                      onClick={() => navigate(`/traces/${trace.traceId}`)}
-                    >
-                      <td className="px-4 py-3 text-sm">
-                        <div className="flex flex-col">
-                          <span>{new Date(trace.startTime).toLocaleTimeString()}</span>
-                          <span className="text-xs text-muted-foreground">
-                            {timeAgo(trace.startTime)}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="text-sm text-muted-foreground">{trace.serviceName}</span>
-                      </td>
-                      <td className="px-4 py-3">
-                        {environment ? (
-                          <span className={`text-xs px-1.5 py-0.5 rounded font-medium ${getEnvironmentColor(environment)}`}>
-                            {environment}
-                          </span>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">—</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-primary">|</span>
-                          <span className="text-sm">{trace.name}</span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-sm font-mono">
-                        {formatDuration(trace.durationMs || 0)}
-                      </td>
-                      <td className="px-4 py-3 text-sm">
-                        {trace.spanCount}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={`text-sm ${getStatusColor(trace.statusCode)}`}>
-                          {trace.errorCount > 0 ? `${trace.errorCount} errors` : 'OK'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Link to={`/traces/${trace.traceId}`}>
-                          <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                        </Link>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+        <TraceList
+          traces={displayTraces}
+          isLoading={isLoading}
+          emptyMessage="No traces found. Start sending telemetry data to see traces here."
+          openTraceId={openTraceId}
+          onToggle={toggleTrace}
+          onCopySuccess={() => showToast('Copied to clipboard', 'success')}
+        />
 
         {(hasPrevPage || hasNextPage) && (
           <div className="flex items-center justify-between border-t px-4 py-3">
@@ -269,6 +168,8 @@ export function TracesPage() {
           </div>
         )}
       </Card>
+
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }
