@@ -11,7 +11,8 @@ export type WidgetConfig = DashboardWidget['config'];
 export type WidgetData = RouterOutputs['dashboards']['widgetData'];
 export type QueryWidgetData = Extract<WidgetData, { type: 'query' }>;
 
-export type MetricPoint = Extract<WidgetData, { type: 'metric_stat' }>['points'][number];
+/** The server answers both metric widgets with one shape, typed by the pair, so the pair picks it out. */
+export type MetricPoint = Extract<WidgetData, { type: 'metric_timeseries' | 'metric_stat' }>['points'][number];
 export type TraceRow = Extract<WidgetData, { type: 'trace_list' }>['traces'][number];
 export type LogRow = Extract<WidgetData, { type: 'log_stream' }>['logs'][number];
 export type AlertRow = Extract<WidgetData, { type: 'alert_list' }>['alerts'][number];
