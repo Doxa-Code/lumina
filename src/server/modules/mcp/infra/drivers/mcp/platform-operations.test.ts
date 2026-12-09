@@ -138,6 +138,46 @@ describe('calling a tool', () => {
   });
 });
 
+describe('the queries of a project, run in a request that already has the project', () => {
+  const CONTEXT: Context = {
+    req: {} as never,
+    res: {} as never,
+    user: { id: 'ada', toJSON: () => ({}) },
+    project: { id: PROJECT, organizationId: 'o1', name: 'Shop', slug: 'shop', environment: 'production' },
+  };
+
+  it('offers only the queries of a project, without the projectId the request already gives', () => {
+    const tools = setup().operations.projectQueries();
+
+    expect(tools.map((tool) => tool.name)).toEqual(['traces_list', 'runbooks_list', 'runbooks_broken']);
+    expect(tools[0]?.inputSchema).toMatchObject({ type: 'object', required: [], properties: { from: { type: 'string' }, limit: { type: 'number' } } });
+    expect(tools[0]?.inputSchema.properties).not.toHaveProperty('projectId');
+  });
+
+  it('runs a query in the project of the request, ignoring a projectId in the arguments', async () => {
+    const { operations, contexts } = setup();
+    const answer = await operations.runInProject('traces_list', { projectId: 'another', limit: 5 }, CONTEXT);
+
+    expect(textOf(answer)).toMatchObject({ projectId: PROJECT });
+    expect(contexts).toEqual([]);
+  });
+
+  it('refuses a mutation, an operation outside a project, and a request without a project', async () => {
+    const { operations } = setup();
+
+    expect(textOf(await operations.runInProject('runbooks_delete', { id: 'r1' }, CONTEXT)).error).toBe('UNKNOWN_TOOL');
+    expect(textOf(await operations.runInProject('auth_me', {}, CONTEXT)).error).toBe('UNKNOWN_TOOL');
+    expect(textOf(await operations.runInProject('runbooks_list', {}, { ...CONTEXT, project: undefined })).error).toBe('PROJECT_NOT_FOUND');
+  });
+
+  it('answers the issues of an invalid input as a failure', async () => {
+    const answer = await setup().operations.runInProject('traces_list', { limit: 'ten' }, CONTEXT);
+
+    expect(answer.isError).toBe(true);
+    expect(textOf(answer).error).toBe('BAD_REQUEST');
+  });
+});
+
 describe('the catalog of descriptions', () => {
   it('describes every operation of the platform the MCP server offers, and nothing else', async () => {
     vi.stubEnv('DATABASE_URL', process.env.DATABASE_URL || 'postgres://unused@localhost/unused');

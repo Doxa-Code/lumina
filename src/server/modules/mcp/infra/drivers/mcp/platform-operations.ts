@@ -90,6 +90,11 @@ function answerTo(error: unknown): ToolAnswer {
   return failure({ error: error.code, message: error.message });
 }
 
+const withoutProjectId = (record: Record<string, unknown>) => Object.fromEntries(Object.entries(record).filter(([key]) => key !== 'projectId'));
+
+/** A query that runs inside a project, whose input does not name the project itself. */
+const isProjectQuery = (operation: Operation) => operation.kind === 'query' && operation.access === 'project' && !operation.inputHasProjectId;
+
 /** The procedure of a caller at a path such as `traces.list`. */
 function procedureAt(caller: unknown, path: string): ((input: unknown) => Promise<unknown>) | null {
   const found = path.split('.').reduce<unknown>((node, key) => (node == null ? null : (node as Record<string, unknown>)[key]), caller);
@@ -157,12 +162,35 @@ export class PlatformOperations {
     const { projectId, ...rest } = args ?? {};
     const input = operation.inputHasProjectId ? (args ?? {}) : rest;
     const context = await this.contextOf({ ...transport, userId: principal.userId, projectId: typeof projectId === 'string' ? projectId : null });
+    return this.run(operation, input, context);
+  }
+
+  /**
+   * The queries of a project as tools to run inside a request that already has the project (such as the project
+   * assistant's): their schema has no projectId, because the request gives it.
+   */
+  projectQueries(): PlatformTool[] {
+    return [...this.operations.values()].filter(isProjectQuery).map(({ tool }) => {
+      const properties = withoutProjectId((tool.inputSchema.properties ?? {}) as Record<string, unknown>);
+      const required = ((tool.inputSchema.required ?? []) as string[]).filter((key) => key !== 'projectId');
+      return { ...tool, inputSchema: { ...tool.inputSchema, properties, required } };
+    });
+  }
+
+  /** Runs one of the project queries in the context of a request: as its user, in its project, whatever the arguments say. */
+  async runInProject(name: string, args: Record<string, unknown>, context: Context): Promise<ToolAnswer> {
+    const operation = this.operations.get(name);
+    if (!operation || !isProjectQuery(operation)) return failure({ error: 'UNKNOWN_TOOL', message: `There is no tool named ${name}.` });
+    return this.run(operation, withoutProjectId(args), context);
+  }
+
+  private async run(operation: Operation, input: Record<string, unknown>, context: Context): Promise<ToolAnswer> {
     if (operation.access === 'project' && !context.project) {
       return failure({ error: 'PROJECT_NOT_FOUND', message: 'Pass the projectId of a project you are a member of: list them with organizations_list and projects_list.' });
     }
 
     const procedure = procedureAt(this.callerOf(context), operation.path);
-    if (!procedure) return failure({ error: 'UNKNOWN_TOOL', message: `There is no tool named ${name}.` });
+    if (!procedure) return failure({ error: 'UNKNOWN_TOOL', message: `There is no tool named ${operation.tool.name}.` });
     return procedure(operation.takesInput ? input : undefined).then(
       (value): ToolAnswer => ({ content: [{ type: 'text', text: asJson(value) }] }),
       answerTo,
