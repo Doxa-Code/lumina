@@ -9,6 +9,7 @@ import { createAssistantRouter } from './modules/assistant/infra/drivers/trpc/as
 import { createBrowserRouter } from './modules/browser/infra/drivers/trpc/browser-router.js';
 import { createDeploymentRouter } from './modules/deployments/infra/drivers/trpc/deployment-router.js';
 import { createSupportRouter } from './modules/support/infra/drivers/trpc/support-router.js';
+import { createAccountRouter } from './modules/identity/infra/drivers/trpc/account-router.js';
 import { authRouter } from './modules/identity/infra/drivers/trpc/auth-router.js';
 import { createPasswordResetRouter } from './modules/identity/infra/drivers/trpc/password-reset-router.js';
 import { organizationsRouter } from './modules/identity/infra/drivers/trpc/organizations-router.js';
@@ -26,6 +27,7 @@ import { alertsRouter } from '../interface/trpc/routers/alerts.router.js';
 export function createAppRouter(container: Container, supportCenter: SupportCenter) {
   return router({
     auth: authRouter,
+    account: createAccountRouter(container),
     passwordReset: createPasswordResetRouter(container),
     organizations: organizationsRouter,
     projects: projectsRouter,

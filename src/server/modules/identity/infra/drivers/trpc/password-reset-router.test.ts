@@ -37,7 +37,10 @@ async function setup() {
   const container = createContainer({
     ...createAdapters({} as Database, { production: false, appUrl: 'http://localhost:3000', resend: null }),
     users,
-    passwordHasher: { hash: async (password) => `hashed(${password})` },
+    passwordHasher: {
+      hash: async (password) => `hashed(${password})`,
+      verify: async (password, passwordHash) => passwordHash === `hashed(${password})`,
+    },
     passwordResetTokens: new CryptoPasswordResetTokens(),
     passwordResetMailer: {
       send: async (email) => {

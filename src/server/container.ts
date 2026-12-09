@@ -98,11 +98,13 @@ import { DrizzleErrorOccurrences } from './modules/errors/infra/db/drizzle-error
 import { DrizzleOrganizationMembers } from './modules/errors/infra/db/drizzle-organization-members.js';
 import { Sha256ErrorFingerprints } from './modules/errors/infra/drivers/hash/sha256-error-fingerprints.js';
 import type { Clock } from './modules/identity/application/usecases/clock.js';
+import { ChangePassword } from './modules/identity/application/usecases/change-password.js';
 import { CompletePasswordReset } from './modules/identity/application/usecases/complete-password-reset.js';
 import type { PasswordHasher } from './modules/identity/application/usecases/password-hasher.js';
 import type { PasswordResetMailer } from './modules/identity/application/usecases/password-reset-mailer.js';
 import type { PasswordResetTokens } from './modules/identity/application/usecases/password-reset-tokens.js';
 import { RequestPasswordReset } from './modules/identity/application/usecases/request-password-reset.js';
+import { UpdateProfile } from './modules/identity/application/usecases/update-profile.js';
 import type { UserRepository } from './modules/identity/application/usecases/user-repository.js';
 import { DrizzleUserRepository } from './modules/identity/infra/db/drizzle-user-repository.js';
 import { BcryptPasswordHasher } from './modules/identity/infra/drivers/auth/bcrypt-password-hasher.js';
@@ -225,6 +227,8 @@ export function createContainer(adapters: Adapters) {
       adapters.passwordHasher,
       adapters.clock,
     ),
+    updateProfile: new UpdateProfile(adapters.users, adapters.passwordHasher, adapters.clock),
+    changePassword: new ChangePassword(adapters.users, adapters.passwordHasher, adapters.clock),
     passwordResetRequestLimiter: new FixedWindowRateLimiter(
       PASSWORD_RESET_REQUESTS_PER_ADDRESS,
       PASSWORD_RESET_REQUEST_WINDOW_SECONDS,
