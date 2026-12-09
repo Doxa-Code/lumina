@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../../components/ui/dialog';
+import { LogDropRulesCard } from '../../components/logs/log-drop-rules-card';
 import { trpc } from '../../lib/trpc';
 import { useProjectStore } from '../../stores/projectStore';
 
@@ -114,8 +115,8 @@ export function DataRetentionPage() {
         <CardHeader>
           <CardTitle>Retention Period</CardTitle>
           <CardDescription>
-            Data older than the retention period will be automatically deleted.
-            This applies to traces, logs, and metrics.
+            Logs older than the retention period are deleted once a day (03:30 UTC).
+            Traces and metrics are not deleted by retention yet.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -179,6 +180,8 @@ export function DataRetentionPage() {
           </div>
         </CardContent>
       </Card>
+
+      <LogDropRulesCard />
 
       <Card>
         <CardHeader>
