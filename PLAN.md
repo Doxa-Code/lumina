@@ -1148,3 +1148,18 @@ Pedido: uma tela de assistant por projeto, para fazer perguntas sobre o projeto.
 - [ ] Cada pergunta pode chamar o modelo até 7 vezes (cerca de 4 a 10 s com poucas consultas); sem limite de perguntas por membro nem registro de custo
 - [ ] A conversa não fica no servidor: some ao fechar a aba e não é compartilhável
 - [ ] Sem página nos docs (`/docs/features`) nem print da tela
+
+### Telemetria no ClickHouse (2026-12-09)
+
+Pedido: "ta muito lento tudo ainda" e depois "direto no clickhouse". O Postgres da produção tinha 15 GB com config de fábrica (metrics 8,2 GB a ~1,6 KB por ponto, spans 4,7 GB + 1,5 GB de índices) e apagar um projeto de 1,1 mi de spans levava ~3 min. Spans, logs e métricas passam para o ClickHouse; o Postgres fica com os metadados (projetos, grupos de erro, alertas, dashboards etc.).
+
+- [x] ClickHouse 26.8 LTS no Dokploy, dev e produção, com configuração de pouca memória (75% do limite, caches pequenos, pools em 4, sem tabelas `system.*_log`; por consulta 2 threads e 384 MB com spill em disco). Acesso pelo Passron (`CLICKHOUSE_URL`, `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD` com binding Basic), já no cofre de production
+- [x] Kernel: SQL tipado (`clickhouse-sql.ts`, todo valor vai como parâmetro), `TelemetryDatabase`, migrações próprias aplicadas no boot (`telemetry-schema.ts`: spans em ReplacingMergeTree, logs e metrics em MergeTree, partição mensal, ordem por projeto e tempo), atributos guardados em JSON e achatados em `attribute_values` para filtro
+- [x] Ingestão OTLP de spans, logs e métricas grava no ClickHouse
+- [x] Leituras migradas: busca de logs, mapa de serviços e logs do span, ocorrências de erro, deploys (requisições), widgets dos dashboards, consultas dos alertas e da série dos widgets, suporte (linha do tempo, busca, último span do grupo de erro), retenção (um DELETE leve por projeto e tipo, sem lotes), estatísticas/purga/exclusão de projeto e os routers legados de traces, logs, métricas e do query builder (que agora roda como consulta de alerta)
+- [x] Removido o job de agregação de dependências (gravava `service_dependencies`, que ninguém lia, com self-join de spans no Postgres)
+- [x] Script de corte `dist/copy-telemetry.cjs [dias]` (no build): copia os últimos N dias (30 por padrão) do Postgres para o ClickHouse mantendo os ids; rodar de novo substitui a cópia anterior sem dobrar linha. Conferido no dev (886 spans e 116 métricas, duas vezes)
+- [x] Conferido no build servido localmente contra o dev: OTLP de spans, logs e métricas; `traces.list/get/services`, `logs.list`, `logs.search`, `metrics.list`, `queries.execute`, `support.timeline/search`, `errors.list`, `projects.getStorageStats` e `projects.purgeData`. Usuário de teste apagado
+- [ ] Corte na produção (depende do push, que publica): 1) push da `master` e conferir `/api/health` (o boot cria as tabelas no ClickHouse); 2) no terminal do container, `/app/docker-passron.sh node dist/copy-telemetry.cjs 30`; 3) conferir as contagens; 4) só então a migração Drizzle que apaga `spans`, `logs` e `metrics` do Postgres (e o `VACUUM`/espaço volta). Antes disso a migração perderia o que ainda não foi copiado
+- [ ] Diferenças de comportamento: regex da busca de logs é RE2 (sem lookahead/backreference); filtros por atributo leem `attribute_values`, em que o atributo do evento esconde o do recurso com a mesma chave; percentis dos resumos de serviços/endpoints são aproximados (`quantile`), os dos alertas exatos
+- [ ] O receptor OTLP de traces ainda loga todos os headers da requisição, inclusive a chave de API
