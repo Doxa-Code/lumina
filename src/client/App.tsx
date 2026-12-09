@@ -30,6 +30,7 @@ import {
   RUNBOOKS_PATH,
   STATUS_PAGE_SETTINGS_PATH,
   UPTIME_PATH,
+  ASSISTANT_PATH,
 } from './lib/app-paths';
 import { PASSWORD_RESET_COMPLETION_PATH, PASSWORD_RESET_REQUEST_PATH } from '../shared/password-reset-link';
 
@@ -76,6 +77,7 @@ const UptimePage = page(() => import('./pages/uptime/uptime-page'), 'UptimePage'
 const StatusPageSettingsPage = page(() => import('./pages/status-pages/status-page-settings-page'), 'StatusPageSettingsPage');
 const PublicStatusPage = page(() => import('./pages/status-pages/public-status-page'), 'PublicStatusPage');
 const RunbooksPage = page(() => import('./pages/runbooks/runbooks-page'), 'RunbooksPage');
+const AssistantPage = page(() => import('./pages/assistant/assistant-page'), 'AssistantPage');
 const ErrorGroupPage = page(() => import('./pages/support/error-group-page'), 'ErrorGroupPage');
 const HelpdeskSettingsPage = page(() => import('./pages/settings/helpdesk-settings-page'), 'HelpdeskSettingsPage');
 const AccountPage = page(() => import('./pages/account/account-page'), 'AccountPage');
@@ -165,6 +167,7 @@ export function App() {
               }
             >
               <Route path={OVERVIEW_PATH} element={<HomePage />} />
+              <Route path={ASSISTANT_PATH} element={<AssistantPage />} />
               <Route path="/traces" element={<TracesPage />} />
               <Route path="/traces/:traceId" element={<TraceDetailPage />} />
               <Route path="/logs" element={<LogsPage />} />

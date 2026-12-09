@@ -7,6 +7,9 @@ export const OVERVIEW_PATH = '/overview';
 /** The signed-in user's own profile and password. */
 export const ACCOUNT_PATH = '/account';
 
+/** Questions about the current project, answered by the assistant from the project's data. */
+export const ASSISTANT_PATH = '/assistant';
+
 /** The end users seen lately, and the timeline of one of them. */
 export const END_USERS_PATH = '/end-users';
 export const endUserPath = (identifier: string) => `${END_USERS_PATH}/${encodeURIComponent(identifier)}`;

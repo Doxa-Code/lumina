@@ -17,17 +17,19 @@ import {
   HeartPulse,
   Megaphone,
   BookOpen,
+  Sparkles,
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { activeHrefOf } from './active-nav-item';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
-import { DEPLOYMENTS_PATH, DOCS_PATH, END_USERS_PATH, OVERVIEW_PATH, RUNBOOKS_PATH, STATUS_PAGE_SETTINGS_PATH, UPTIME_PATH } from '../../lib/app-paths';
+import { ASSISTANT_PATH, DEPLOYMENTS_PATH, DOCS_PATH, END_USERS_PATH, OVERVIEW_PATH, RUNBOOKS_PATH, STATUS_PAGE_SETTINGS_PATH, UPTIME_PATH } from '../../lib/app-paths';
 
 // Grouped like the docs: what runs, what went wrong, and who it reached. A rule between groups.
 const navigationGroups: NavigationItem[][] = [
   [
     { name: 'Overview', href: OVERVIEW_PATH, icon: Home },
+    { name: 'Assistant', href: ASSISTANT_PATH, icon: Sparkles },
     { name: 'Dashboards', href: '/dashboards', icon: LayoutDashboard },
     { name: 'Services', href: '/services', icon: Server },
     { name: 'Service Map', href: '/services/map', icon: Network },
