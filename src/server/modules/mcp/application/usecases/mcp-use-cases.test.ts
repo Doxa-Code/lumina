@@ -1,68 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { AuthorizationCode } from '../../domain/authorization-code.js';
-import type { McpConnection } from '../../domain/mcp-connection.js';
-import type { OAuthClient } from '../../domain/oauth-client.js';
-import type { AuthorizationRequest, McpConnectionSummary } from '../dto/mcp-dto.js';
+import { InMemoryAuthorizationCodeRepository, InMemoryMcpConnectionRepository, InMemoryOAuthClientRepository } from '../../infra/db/in-memory-mcp-repositories.js';
+import type { AuthorizationRequest } from '../dto/mcp-dto.js';
 import { AuthenticateMcpRequest } from './authenticate-mcp-request.js';
 import { ApproveAuthorization, DenyAuthorization, ReviewAuthorizationRequest } from './authorize-mcp-client.js';
 import { ExchangeAuthorizationCode, RefreshMcpTokens } from './issue-mcp-tokens.js';
 import { ListMcpConnections, RevokeMcpConnection } from './manage-mcp-connections.js';
-import type { AuthorizationCodeRepository, McpConnectionRepository, OAuthClientRepository, TokenSecrets } from './mcp-ports.js';
+import type { TokenSecrets } from './mcp-ports.js';
 import { RegisterOAuthClient } from './register-oauth-client.js';
 
 const START = new Date('2026-12-09T12:00:00Z');
 const HOUR = 60 * 60_000;
 const REDIRECT_URI = 'https://claude.ai/api/mcp/auth_callback';
-
-class MemoryClients implements OAuthClientRepository {
-  readonly saved = new Map<string, OAuthClient>();
-  async findById(id: string) {
-    return this.saved.get(id) ?? null;
-  }
-  async save(client: OAuthClient) {
-    this.saved.set(client.id, client);
-  }
-}
-
-class MemoryCodes implements AuthorizationCodeRepository {
-  readonly saved = new Map<string, AuthorizationCode>();
-  async save(code: AuthorizationCode) {
-    this.saved.set(code.snapshot().codeHash, code);
-  }
-  async take(codeHash: string) {
-    const code = this.saved.get(codeHash) ?? null;
-    this.saved.delete(codeHash);
-    return code;
-  }
-}
-
-class MemoryConnections implements McpConnectionRepository {
-  readonly saved = new Map<string, McpConnection>();
-  saves = 0;
-  constructor(private readonly clients: MemoryClients) {}
-  private find(matches: (connection: McpConnection) => boolean) {
-    return [...this.saved.values()].find(matches) ?? null;
-  }
-  async findByAccessTokenHash(hash: string) {
-    return this.find((connection) => connection.snapshot().accessTokenHash === hash);
-  }
-  async findByRefreshTokenHash(hash: string) {
-    return this.find((connection) => connection.snapshot().refreshTokenHash === hash);
-  }
-  async save(connection: McpConnection) {
-    this.saves++;
-    this.saved.set(connection.id, connection);
-  }
-  async listByUser(userId: string): Promise<McpConnectionSummary[]> {
-    return [...this.saved.values()]
-      .map((connection) => connection.snapshot())
-      .filter((connection) => connection.userId === userId)
-      .map(({ id, clientId, scopes, createdAt, lastUsedAt }) => ({ id, clientName: this.clients.saved.get(clientId)?.name ?? '', scopes, createdAt, lastUsedAt }));
-  }
-  async delete(userId: string, id: string) {
-    return this.saved.get(id)?.userId === userId && this.saved.delete(id);
-  }
-}
 
 /** Secrets are numbered so a test can name them; a hash and a challenge show what they were made of. */
 function fakeSecrets(): TokenSecrets {
@@ -76,9 +24,9 @@ function setup() {
   let nextId = 0;
   const ids = { next: () => `id-${++nextId}` };
   const secrets = fakeSecrets();
-  const clients = new MemoryClients();
-  const codes = new MemoryCodes();
-  const connections = new MemoryConnections(clients);
+  const clients = new InMemoryOAuthClientRepository();
+  const codes = new InMemoryAuthorizationCodeRepository();
+  const connections = new InMemoryMcpConnectionRepository(clients);
   return {
     clients,
     codes,
