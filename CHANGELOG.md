@@ -2,10 +2,12 @@
 
 Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
-## [Não publicado]
+## [1.3.0] - 2026-12-09
 
 ### Corrigido
 
+- Em Metrics, o valor "Current" de cada métrica era o último ponto de qualquer métrica do projeto (a duração P95 aparecia com o valor da memória, e a tendência com +146197298%). Agora é o último ponto da própria métrica no período.
+- Em Metrics, os valores seguem a unidade: bytes em KB, MB ou GB, `ms` e `s` como duração e números grandes abreviados (11.59K). Cards, painel, tabela e eixo do gráfico não estouram mais, e o resumo dos pontos fica em uma coluna no celular.
 - Queries salvas sem um projeto escolhido respondiam erro 500; agora pedem o projeto como as outras telas.
 - No atalho Cmd+K, a busca abria e, ao mesmo tempo, a tela ia para Queries. Agora o atalho só abre a busca.
 - Na Overview, os links de um serviço abriam Requests sem filtrar pelo serviço. Agora abrem já filtrados.
@@ -17,6 +19,7 @@ Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato seg
 
 ### Alterado
 
+- A cor da marca passou a ser verde-limão (`#a8e840`): logo, favicon, destaques da aplicação e o botão do e-mail de redefinição de senha.
 - As páginas internas ganharam um cabeçalho único: título, descrição e ações sempre no mesmo lugar, com uma linha embaixo; as páginas de Settings mostram de onde vêm. O conteúdo ocupa a largura toda da tela, também em Settings e Account.
 - A Overview foi redesenhada: os quatro números principais em destaque, com uma linha de contexto (serviços, spans, erros); uma faixa "Needs attention" com os serviços acima de 1% de erros; e listas de endpoints, erros recentes e serviços em linhas clicáveis, com uma barra que compara cada endpoint com o pior.
 - Services mostra cada serviço com o estado de saúde e quando foi visto pela última vez, e a tabela de resumo usa a tabela da plataforma.
@@ -38,6 +41,10 @@ Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato seg
 
 ### Adicionado
 
+- Guia de queries em `/docs/queries`: a busca de logs (palavras, frases, regex, campos, operadores, níveis e receitas), as queries de alertas e dashboards, o que o Query builder aplica hoje e a busca global.
+- Guia do servidor MCP em `/docs/mcp`: como conectar Claude (claude.ai e Desktop), Claude Code, Cursor, VS Code e outros clientes, o que cada permissão libera, as tools e exemplos de perguntas, com prints do consentimento e de Connected apps.
+- Docs para assistentes de IA: `/llms.txt` (índice), `/llms-full.txt` (todos os docs num arquivo) e uma versão `.md` de cada página (por exemplo, `/docs/queries.md` e `/docs/features/logs.md`).
+- Cada página de feature dos docs mostra um print da tela no app; um clique abre a imagem inteira.
 - Docs em português: um seletor EN/PT no cabeçalho de `/docs` troca todo o conteúdo (features, queries, instrumentação e Browser SDK). Na primeira visita, o idioma segue o do navegador; depois, vale a última escolha. Os nomes do menu cabem numa linha só nos dois idiomas.
 - Ao passar o mouse (ou focar pelo teclado) num ícone da sidebar, o nome do item aparece ao lado.
 - Servidor MCP em `/mcp`: assistentes como Claude Code e Claude Desktop se conectam ao Tracklime e usam tudo que a plataforma oferece (traces, logs, métricas, erros, alertas, dashboards, uptime, runbooks, suporte e o resto), agindo como o usuário que conectou e só nos projetos dele. A conexão é por OAuth (registro dinâmico do app, PKCE e tela de consentimento em `/oauth/authorize`): o usuário escolhe se o app só lê ou também faz mudanças. Em Settings → Connected apps ficam o endereço do servidor, o comando para o Claude Code e a lista dos apps conectados, com a opção de revogar cada um.
@@ -70,6 +77,13 @@ Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato seg
 - Regras de descarte na ingestão, na página de retenção: descartar os logs de um serviço ou de um nó (`host.name` ou `k8s.node.name`), ou tirar um campo de todos os logs antes de gravar.
 - Retenção aplicada aos logs: todo dia, os logs mais antigos que a retenção do projeto são apagados.
 - "Create alert" na tela de logs: abre um alerta de logs já com os filtros da busca, agrupado por serviço. As partes da busca que um alerta não sabe filtrar (regex, existência de campo) são avisadas.
+
+### Deploy
+
+- **Migrações aplicadas no boot** (`drizzle-kit migrate`): `0006` acrescenta `merged_fingerprints` a `error_groups`; `0007` cria índices GIN nos atributos de `logs` e `spans` e um índice por projeto e span id (em bases grandes, pode demorar no primeiro boot); `0008` cria `alert_checks` e acrescenta `window_minutes` aos alertas; `0009` cria as tabelas do centro de suporte (deploys, source maps, gravações, uptime, status page, runbooks e help desk); `0010` cria as regras de descarte de logs; `0011` cria os clientes OAuth, códigos de autorização e conexões MCP. Todas só criam tabelas, colunas ou índices.
+- **Storage:** source maps e gravações de sessão ficam num MinIO de produção (Dokploy, `tracklime/production`, API em `https://s3.tracklime.io`, bucket `tracklime`). As variáveis `S3_*` já estão no cofre `tracklime/production` do Passron e valem a partir deste deploy. Sem elas, os envios respondem `FILE_STORAGE_UNAVAILABLE` e o resto do app funciona.
+- **Assistente:** `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY` e `AZURE_OPENAI_MODEL` já estão no cofre de produção.
+- O build gera `dist/docs-text.json` (`npm run build:docs-text`), servido nas rotas de llms.txt.
 
 ## [1.2.0] - 2026-12-08
 
