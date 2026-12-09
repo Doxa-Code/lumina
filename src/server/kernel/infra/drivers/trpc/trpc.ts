@@ -31,7 +31,8 @@ const isAuthenticated = middleware(async ({ ctx, next }) => {
   });
 });
 
-const hasProject = middleware(async ({ ctx, next }) => {
+// Piped after isAuthenticated, so a project procedure keeps the user it narrowed.
+const hasProject = isAuthenticated.unstable_pipe(async ({ ctx, next }) => {
   if (!ctx.project) {
     throw new TRPCError({
       code: 'BAD_REQUEST',
@@ -47,4 +48,4 @@ const hasProject = middleware(async ({ ctx, next }) => {
 });
 
 export const protectedProcedure = t.procedure.use(isAuthenticated);
-export const projectProcedure = t.procedure.use(isAuthenticated).use(hasProject);
+export const projectProcedure = t.procedure.use(hasProject);
