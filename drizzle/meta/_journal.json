@@ -78,6 +78,13 @@
       "when": 1796780941712,
       "tag": "0010_log_drop_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796785999028,
+      "tag": "0011_mcp_connections",
+      "breakpoints": true
     }
   ]
 }
