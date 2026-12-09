@@ -79,3 +79,19 @@ Vocabulário do negócio do Tracklime. Cada conceito tem **um** termo em inglês
 | período do mapa de serviços | service map period | Intervalo lido pelo mapa de serviços: começa antes de terminar e dura no máximo 7 dias. |
 | logs do span | span logs | Logs emitidos dentro de um span: mesmo `trace_id` e `span_id`. |
 | efeitos downstream | downstream | Os spans abaixo de um span na árvore do trace (filhos, netos...): quantos são, os serviços que tocam, quantos falharam e o mais lento. |
+
+## Logs (`src/server/modules/logs`)
+
+| Português | English | Significado |
+|---|---|---|
+| log | log | Um registro emitido por um serviço: momento, nível, mensagem (`body`), atributos e atributos do recurso, e o trace e o span em que aconteceu, quando houver. |
+| log estruturado | structured log | Log cuja mensagem é um objeto JSON (uma linha impressa no stdout ou um corpo em mapa). Os campos do objeto viram atributos pesquisáveis; um atributo enviado com o log vale mais que um campo de mesmo nome. |
+| nível | severity level | `trace` (1–4), `debug` (5–8), `info` (9–12), `warn` (13–16), `error` (17–20) ou `fatal` (21–24): faixas do `severityNumber` do OpenTelemetry. |
+| busca de logs | log query | O que se digita na barra de busca dos logs: palavras e "frases" que a mensagem contém, `/expressões regulares/`, e `campo<operador>valor` sobre qualquer atributo (`http.status_code>=500`, `user.id:*`, `level>=warn`), com `-` na frente para excluir. Todas as cláusulas valem ao mesmo tempo. No máximo 1000 caracteres e 20 cláusulas. |
+| cláusula | clause | Uma condição da busca de logs: texto, expressão regular, comparação de campo, campo existe ou nível. |
+| campo | field | O que uma cláusula lê de um log: `service`, `message`, `trace_id`, `span_id`, `level` ou um atributo (do log ou do recurso; `@chave` força o atributo). Chave com ponto também acha o valor aninhado (`order.id` lê `{"order":{"id":7}}`). |
+| período da busca | log search period | Intervalo lido pela busca de logs: por padrão a última hora; no máximo 31 dias. |
+| histograma de logs | log histogram | Quantos logs da busca caem em cada intervalo do período, separados por nível; no máximo 60 barras, com o menor intervalo que couber (de 10 segundos a 1 dia). |
+| valores do campo | field values | Os valores mais frequentes de um campo entre os logs da busca, com a contagem: o painel de campos à esquerda. |
+| regra de descarte | log drop rule | Regra do projeto aplicada na ingestão, antes de gravar: descarta os logs de um serviço (`service`) ou de um nó (`node`, atributo de recurso `host.name` ou `k8s.node.name`), ou remove um campo (`field`) de todos os logs. No máximo 50 por projeto, sem repetir tipo e valor. |
+| retenção | retention | Quantos dias o projeto guarda os logs (`retentionDays`, de 1 a 365). Logs mais antigos são apagados uma vez por dia. |

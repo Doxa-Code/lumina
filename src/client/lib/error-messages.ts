@@ -20,6 +20,12 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   TIMELINE_PERIOD_INVALID: 'Pick a period that starts before it ends and spans at most 31 days.',
   SEARCH_TERM_INVALID: 'Type at least 2 characters to search.',
   SERVICE_MAP_PERIOD_INVALID: 'Pick a period that starts before it ends and spans at most 7 days.',
+  LOG_QUERY_INVALID: 'Check the search: close quotes and /regular expressions/, give every field a value, and compare with > or < only numbers and levels.',
+  LOG_SEARCH_PERIOD_INVALID: 'Pick a period that starts before it ends and spans at most 31 days.',
+  LOG_DROP_RULE_INVALID: 'Enter a value of up to 255 characters. A field is an attribute key, such as user.password.',
+  LOG_DROP_RULE_DUPLICATE: 'This rule already exists.',
+  LOG_DROP_RULE_NOT_FOUND: 'This rule no longer exists. Reload the page.',
+  LOG_DROP_RULES_LIMIT: 'A project can have up to 50 drop rules. Remove one before adding another.',
   UNEXPECTED_ERROR: 'Something went wrong on our side. Try again in a few minutes.',
 };
 
