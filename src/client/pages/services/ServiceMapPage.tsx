@@ -318,7 +318,7 @@ function DependencyList({ title, empty, dependencies, serviceOf }: DependencyLis
             <div key={serviceOf(dependency)} className="flex items-center justify-between gap-4 p-2 bg-muted/20 rounded">
               <span className="font-mono text-sm truncate">{serviceOf(dependency)}</span>
               <span className="flex items-center gap-4 text-sm text-muted-foreground shrink-0">
-                <span>{dependency.callCount.toLocaleString()} calls</span>
+                <span>{dependency.callCount.toLocaleString()} {dependency.callCount === 1 ? 'call' : 'calls'}</span>
                 <span className={dependency.errorRate > 5 ? 'text-red-500' : dependency.errorRate > 1 ? 'text-yellow-500' : undefined}>
                   {dependency.errorRate.toFixed(1)}% errors
                 </span>

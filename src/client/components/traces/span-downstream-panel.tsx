@@ -58,7 +58,7 @@ function DownstreamJump({ label, span, tone, onSelectSpan }: DownstreamJumpProps
       <Button
         variant="link"
         size="sm"
-        className={`h-auto min-w-0 px-0 ${tone === 'error' ? 'text-red-500' : ''}`}
+        className={`h-auto min-w-0 px-0 font-sans normal-case tracking-normal ${tone === 'error' ? 'text-red-500' : ''}`}
         onClick={() => onSelectSpan(span.spanId)}
         title={`Open ${span.name}`}
       >
