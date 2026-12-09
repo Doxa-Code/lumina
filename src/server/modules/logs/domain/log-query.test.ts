@@ -176,4 +176,19 @@ describe('LogQuery', () => {
     const query = LogQuery.parse('  level:error  ');
     expect(query.ok && query.value.text).toBe('level:error');
   });
+
+  describe('field', () => {
+    it('names a log field, the level or an attribute', () => {
+      expect(LogQuery.field('service')).toEqual({ ok: true, value: { kind: 'service' } });
+      expect(LogQuery.field('level')).toEqual({ ok: true, value: 'severity' });
+      expect(LogQuery.field('http.route')).toEqual({ ok: true, value: { kind: 'attribute', key: 'http.route' } });
+    });
+
+    it('refuses a name that is not a key', () => {
+      for (const name of ['a b', '', 'a:b']) {
+        const field = LogQuery.field(name);
+        expect(!field.ok && field.error.params.reason).toBe('field-invalid');
+      }
+    });
+  });
 });

@@ -15,7 +15,8 @@ export type LogQueryInvalidReason =
   | 'value-missing'
   | 'number-expected'
   | 'operator-unsupported'
-  | 'severity-unknown';
+  | 'severity-unknown'
+  | 'field-invalid';
 
 export class InvalidLogQueryError extends ValidationError<'LOG_QUERY_INVALID'> {
   constructor(reason: LogQueryInvalidReason, near: string) {
@@ -77,6 +78,13 @@ export class LogQuery {
 
   static empty(): LogQuery {
     return new LogQuery('', []);
+  }
+
+  /** A field named on its own, as the fields panel asks for its values. */
+  static field(name: string): Either<InvalidLogQueryError, LogField | 'severity'> {
+    const named = KEY_AND_OPERATOR.exec(`${name.trim()}:`);
+    if (!named || named[1].length !== name.trim().length) return left(new InvalidLogQueryError('field-invalid', name));
+    return right(fieldNamed(named[1]));
   }
 
   static parse(input: string): Either<InvalidLogQueryError, LogQuery> {
@@ -173,7 +181,8 @@ function readComparison(
   return { clause: { kind: 'comparison', field, operator, value: value.value, negated }, end: value.end };
 }
 
-function fieldNamed(key: string): LogField | 'severity' {
+/** The field a name stands for: a log field, the level, or an attribute (`@key` is always an attribute). */
+export function fieldNamed(key: string): LogField | 'severity' {
   if (key.startsWith('@')) return { kind: 'attribute', key: key.slice(1) };
   return FIELD_NAMES[key.toLowerCase()] ?? { kind: 'attribute', key };
 }
