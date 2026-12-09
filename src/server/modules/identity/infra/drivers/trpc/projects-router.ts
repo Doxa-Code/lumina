@@ -2,20 +2,22 @@ import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
 import { router, protectedProcedure } from '../../../../../kernel/infra/drivers/trpc/trpc.js';
 import { db } from '../../../../../../infrastructure/database/connection.js';
+import { telemetry } from '../../../../../../infrastructure/database/telemetry-connection.js';
+import { ClickHouseProjectTelemetry } from '../../db/clickhouse-project-telemetry.js';
 import {
   projects,
   organizationMembers,
   projectMembers,
   apiKeys,
   users,
-  spans,
-  logs,
-  metrics,
   serviceDependencies,
 } from '../../../../../../infrastructure/database/schema/index.js';
-import { eq, and, or, like, count } from 'drizzle-orm';
+import { eq, and, or, like } from 'drizzle-orm';
 import { hashApiKey } from '../auth/index.js';
 import { ApiKey } from '../../../domain/api-key.js';
+
+/** Spans, logs and metrics live in ClickHouse, out of reach of the Postgres cascades. */
+const projectTelemetry = new ClickHouseProjectTelemetry(telemetry);
 
 export const projectsRouter = router({
   list: protectedProcedure
@@ -263,6 +265,8 @@ export const projectsRouter = router({
           message: 'Only organization owners can delete projects',
         });
       }
+
+      await projectTelemetry.erase(input.projectId);
 
       // An organization always keeps a project: deleting its last one leaves a new Production in its place.
       const createdProject = await db.transaction(async (tx) => {
@@ -755,27 +759,7 @@ export const projectsRouter = router({
         });
       }
 
-      // Count telemetry data
-      const [spansCount] = await db
-        .select({ count: count() })
-        .from(spans)
-        .where(eq(spans.projectId, input.projectId));
-
-      const [logsCount] = await db
-        .select({ count: count() })
-        .from(logs)
-        .where(eq(logs.projectId, input.projectId));
-
-      const [metricsCount] = await db
-        .select({ count: count() })
-        .from(metrics)
-        .where(eq(metrics.projectId, input.projectId));
-
-      return {
-        traces: spansCount.count,
-        logs: logsCount.count,
-        metrics: metricsCount.count,
-      };
+      return projectTelemetry.counts(input.projectId);
     }),
 
   purgeData: protectedProcedure
@@ -811,10 +795,7 @@ export const projectsRouter = router({
         });
       }
 
-      // Delete all telemetry data for this project
-      await db.delete(spans).where(eq(spans.projectId, input.projectId));
-      await db.delete(logs).where(eq(logs.projectId, input.projectId));
-      await db.delete(metrics).where(eq(metrics.projectId, input.projectId));
+      await projectTelemetry.erase(input.projectId);
       await db.delete(serviceDependencies).where(eq(serviceDependencies.projectId, input.projectId));
 
       return { success: true };
