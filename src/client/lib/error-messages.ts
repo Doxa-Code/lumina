@@ -35,6 +35,16 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   FILE_STORAGE_UNAVAILABLE: 'File storage is not configured on this server, so files cannot be kept. Ask an administrator to set S3_* variables.',
   SOURCE_MAP_INVALID: 'Check the source map: a release of up to 100 characters, the URL of the minified file and a source map v3 of up to 20 MB.',
   SESSION_RECORDING_INVALID: 'The recording was not kept: it needs a session id, a sequence and up to 5000 events.',
+  UPTIME_MONITOR_INVALID: 'Check the monitor: a name, an http(s) URL, a status range from 100 to 599, an interval of 1 to 60 minutes and a timeout of 1 to 30 seconds.',
+  UPTIME_MONITOR_NOT_FOUND: 'This monitor no longer exists. Reload the page.',
+  STATUS_PAGE_INVALID: 'Check the status page: an address of 3 to 60 lowercase letters, digits and hyphens, and a title of up to 120 characters.',
+  STATUS_PAGE_SLUG_TAKEN: 'Another project already uses this address. Pick another one.',
+  STATUS_PAGE_NOT_FOUND: 'There is no published status page at this address.',
+  STATUS_INCIDENT_INVALID: 'Give the incident a title of up to 200 characters and a message.',
+  STATUS_INCIDENT_RESOLVED: 'This incident is resolved. Open a new incident instead.',
+  STATUS_INCIDENT_NOT_FOUND: 'This incident no longer exists. Reload the page.',
+  RUNBOOK_INVALID: 'Check the runbook: a title, the steps, and an error text of at least 3 characters when you set one.',
+  RUNBOOK_NOT_FOUND: 'This runbook no longer exists. Reload the page.',
   UNEXPECTED_ERROR: 'Something went wrong on our side. Try again in a few minutes.',
 };
 

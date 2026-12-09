@@ -90,6 +90,34 @@ Vocabulário do negócio do Tracklime. Cada conceito tem **um** termo em inglês
 | gravação da sessão | session recording | O que o usuário final viu numa sessão do navegador (eventos rrweb), opcional (`recordSessions`), com todo input mascarado. Reproduzida na tela da sessão. |
 | trecho da gravação | recording chunk | Parte da gravação que o SDK envia a cada poucos segundos (`POST /v1/recordings`), numerada em sequência; os eventos ficam no storage S3 e o índice no banco. Até 5000 eventos e 5 MB. |
 
+## Uptime (`src/server/modules/uptime`)
+
+| Português | English | Significado |
+|---|---|---|
+| monitor de uptime | uptime monitor | URL http(s) que o Tracklime requisita (GET) a cada intervalo, de 1 a 60 minutos, com timeout de 1 a 30 s. Está no ar quando responde a tempo com um status da faixa esperada (padrão 200 a 399). |
+| verificação | uptime check | Uma requisição do monitor: no ar (`up`) ou fora (`down`), com o status, o tempo de resposta e o motivo da falha (timeout, conexão recusada, status inesperado). |
+| estado do monitor | uptime state | `pending` até a primeira verificação; `down` depois de 2 falhas seguidas; `up` na primeira verificação que passa. |
+| caiu / voltou | went down / recovered | As mudanças de estado que notificam os canais do monitor (os mesmos canais dos alertas). |
+| uptime do dia | daily uptime | Fração das verificações do dia (UTC) que passaram; uma barra por dia, cinza sem verificações. |
+
+## Status page (`src/server/modules/status-pages`)
+
+| Português | English | Significado |
+|---|---|---|
+| status page | status page | Página pública do projeto em `/status/<endereço>`, lida por qualquer pessoa depois de publicada: os monitores marcados para aparecer, com 90 dias de uptime, e os incidentes. Uma por projeto; o endereço (`slug`) é único, de 3 a 60 letras minúsculas, dígitos e hífens. |
+| componente | status component | Monitor de uptime mostrado na status page, sem a URL. |
+| incidente | status incident | O que a equipe conta aos clientes: título, impacto (`degraded` ou `outage`) e atualizações. Termina com uma atualização `resolved` e não recebe outra depois. |
+| atualização do incidente | incident update | Mensagem com o novo status: `investigating`, `identified`, `monitoring` ou `resolved`. |
+| status geral | overall status | O topo da página: `outage` com um componente fora ou um incidente aberto de `outage`; `degraded` com um incidente aberto `degraded`; senão `operational`. |
+
+## Runbooks (`src/server/modules/runbooks`)
+
+| Português | English | Significado |
+|---|---|---|
+| runbook | runbook | Passos em Markdown para tratar um tipo de erro: o que olhar, quem chamar, como resolver. |
+| regra do runbook | runbook rule | Texto do erro (contido no tipo ou no título do grupo de erros, sem diferenciar maiúsculas; 3 a 200 caracteres) e/ou serviço. Um runbook sem regra só aparece onde for fixado. |
+| fixar runbook | pin a runbook | Ligar à mão um runbook a um grupo de erros. Os fixados aparecem antes dos que casam pela regra. |
+
 ## Tracing distribuído (`src/server/modules/tracing`)
 
 | Português | English | Significado |

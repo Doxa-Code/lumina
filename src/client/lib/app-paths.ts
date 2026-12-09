@@ -18,3 +18,10 @@ export const DEPLOYMENTS_PATH = '/deployments';
 
 /** How to send telemetry and recordings from a web application. */
 export const BROWSER_SDK_PATH = '/docs/browser';
+
+export const UPTIME_PATH = '/uptime';
+export const STATUS_PAGE_SETTINGS_PATH = '/status-page';
+export const RUNBOOKS_PATH = '/runbooks';
+
+/** The public status page of a project, open to anyone. */
+export const PUBLIC_STATUS_PATH = '/status/:slug';

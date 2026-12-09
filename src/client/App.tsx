@@ -34,9 +34,23 @@ import { EndUserPage } from './pages/support/end-user-page';
 import { BrowserSessionPage } from './pages/support/browser-session-page';
 import { DeploymentsPage } from './pages/deployments/deployments-page';
 import { BrowserSdkPage } from './pages/docs/browser-sdk-page';
+import { UptimePage } from './pages/uptime/uptime-page';
+import { StatusPageSettingsPage } from './pages/status-pages/status-page-settings-page';
+import { PublicStatusPage } from './pages/status-pages/public-status-page';
+import { RunbooksPage } from './pages/runbooks/runbooks-page';
 import { useAuthStore } from './stores/authStore';
 import { useProjectStore } from './stores/projectStore';
-import { BROWSER_SDK_PATH, DEPLOYMENTS_PATH, END_USERS_PATH, LANDING_PATH, OVERVIEW_PATH } from './lib/app-paths';
+import {
+  BROWSER_SDK_PATH,
+  DEPLOYMENTS_PATH,
+  END_USERS_PATH,
+  LANDING_PATH,
+  OVERVIEW_PATH,
+  PUBLIC_STATUS_PATH,
+  RUNBOOKS_PATH,
+  STATUS_PAGE_SETTINGS_PATH,
+  UPTIME_PATH,
+} from './lib/app-paths';
 import { LandingPage } from './pages/landing/landing-page';
 import { PASSWORD_RESET_COMPLETION_PATH, PASSWORD_RESET_REQUEST_PATH } from '../shared/password-reset-link';
 
@@ -82,6 +96,7 @@ export function App() {
           <Routes>
             {/* Open to everyone: a signed-in user sees it too, with a way back to the app. */}
             <Route path={LANDING_PATH} element={<LandingPage />} />
+            <Route path={PUBLIC_STATUS_PATH} element={<PublicStatusPage />} />
             <Route
               path="/login"
               element={
@@ -135,6 +150,9 @@ export function App() {
               <Route path="/sessions/:sessionId" element={<BrowserSessionPage />} />
               <Route path={DEPLOYMENTS_PATH} element={<DeploymentsPage />} />
               <Route path={BROWSER_SDK_PATH} element={<BrowserSdkPage />} />
+              <Route path={UPTIME_PATH} element={<UptimePage />} />
+              <Route path={STATUS_PAGE_SETTINGS_PATH} element={<StatusPageSettingsPage />} />
+              <Route path={RUNBOOKS_PATH} element={<RunbooksPage />} />
             </Route>
           </Routes>
           </NuqsAdapter>

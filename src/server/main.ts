@@ -27,12 +27,14 @@ const isDev = process.env.NODE_ENV !== 'production';
 
 let mainServer: Server | null = null;
 let vite: ViteDevServer | null = null;
+let uptimeTimer: ReturnType<typeof setInterval> | null = null;
 
 async function shutdown() {
   console.log('\nShutting down gracefully...');
 
   // Stop background jobs
   stopScheduler();
+  if (uptimeTimer) clearInterval(uptimeTimer);
 
   if (vite) {
     await vite.close();
@@ -139,6 +141,12 @@ async function main() {
 
     // Start background jobs for alerts, SLOs, and anomaly detection
     startScheduler({ checkAlerts, applyLogRetention });
+    uptimeTimer = setInterval(() => {
+      supportCenter.runDueUptimeChecks
+        .execute()
+        .then((run) => run.checked > 0 && console.log(`[Uptime] Checked ${run.checked} monitor(s): ${run.wentDown} down, ${run.recovered} recovered`))
+        .catch((error: unknown) => console.error('[Uptime] Checks failed:', error));
+    }, 60_000);
     console.log(`  - Background Jobs: Started (alerts, SLOs, anomaly detection)`);
   });
 }

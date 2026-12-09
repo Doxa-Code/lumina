@@ -15,9 +15,12 @@ import {
   Users,
   Rocket,
   Globe,
+  HeartPulse,
+  Megaphone,
+  BookOpen,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { BROWSER_SDK_PATH, DEPLOYMENTS_PATH, END_USERS_PATH, OVERVIEW_PATH } from '../../lib/app-paths';
+import { BROWSER_SDK_PATH, DEPLOYMENTS_PATH, END_USERS_PATH, OVERVIEW_PATH, RUNBOOKS_PATH, STATUS_PAGE_SETTINGS_PATH, UPTIME_PATH } from '../../lib/app-paths';
 
 const navigation = [
   { name: 'Overview', href: OVERVIEW_PATH, icon: Home, exact: true },
@@ -30,6 +33,9 @@ const navigation = [
   { name: 'Errors', href: '/errors', icon: AlertTriangle },
   { name: 'End users', href: END_USERS_PATH, icon: Users },
   { name: 'Deployments', href: DEPLOYMENTS_PATH, icon: Rocket },
+  { name: 'Uptime', href: UPTIME_PATH, icon: HeartPulse },
+  { name: 'Status page', href: STATUS_PAGE_SETTINGS_PATH, icon: Megaphone },
+  { name: 'Runbooks', href: RUNBOOKS_PATH, icon: BookOpen },
   { name: 'Queries', href: '/queries', icon: Search },
 ];
 

@@ -48,6 +48,24 @@ import { SymbolicateStack } from './modules/browser/application/usecases/symboli
 import { UploadSourceMap } from './modules/browser/application/usecases/upload-source-map.js';
 import { DrizzleRecordingChunkRepository, DrizzleSourceMapRepository } from './modules/browser/infra/db/drizzle-browser-repositories.js';
 import { SourceMapJsReader } from './modules/browser/infra/drivers/source-map/source-map-js-reader.js';
+import { ListUptimeChecks, ListUptimeMonitors } from './modules/uptime/application/usecases/list-uptime-monitors.js';
+import { RunDueUptimeChecks } from './modules/uptime/application/usecases/run-due-uptime-checks.js';
+import { DeleteUptimeMonitor, SaveUptimeMonitor } from './modules/uptime/application/usecases/save-uptime-monitor.js';
+import { DrizzleUptimeCheckLog, DrizzleUptimeMonitorRepository } from './modules/uptime/infra/db/drizzle-uptime-repositories.js';
+import { FetchHttpProbe } from './modules/uptime/infra/drivers/http/fetch-http-probe.js';
+import { ChannelUptimeNotifier } from './modules/uptime/infra/drivers/notifications/channel-uptime-notifier.js';
+import {
+  GetPublicStatus,
+  GetStatusPage,
+  ListStatusIncidents,
+  OpenStatusIncident,
+  PostStatusIncidentUpdate,
+  SaveStatusPage,
+} from './modules/status-pages/application/usecases/manage-status-page.js';
+import { DrizzleStatusIncidentRepository, DrizzleStatusPageRepository } from './modules/status-pages/infra/db/drizzle-status-page-repositories.js';
+import { UptimeStatusComponents } from './modules/status-pages/infra/drivers/uptime/uptime-status-components.js';
+import { DeleteRunbook, ListRunbooks, PinRunbook, RunbooksForErrorGroup, SaveRunbook } from './modules/runbooks/application/usecases/manage-runbooks.js';
+import { DrizzleRunbookErrorGroups, DrizzleRunbookRepository } from './modules/runbooks/infra/db/drizzle-runbook-repositories.js';
 import { AssignErrorGroups } from './modules/errors/application/usecases/assign-error-groups.js';
 import { ChangeErrorGroupsStatus } from './modules/errors/application/usecases/change-error-groups-status.js';
 import type { ErrorFingerprints } from './modules/errors/application/usecases/error-fingerprints.js';
@@ -237,6 +255,14 @@ export function createSupportCenter(database: Database, env: SupportCenterEnv, c
   const storage: FileStorage = env.storage ? new S3FileStorage(env.storage) : new UnavailableFileStorage();
   const sourceMaps = new DrizzleSourceMapRepository(database);
   const recordingChunks = new DrizzleRecordingChunkRepository(database);
+  const uptimeMonitors = new DrizzleUptimeMonitorRepository(database);
+  const uptimeChecks = new DrizzleUptimeCheckLog(database);
+  const listUptimeMonitors = new ListUptimeMonitors(uptimeMonitors, uptimeChecks, clock);
+  const notificationChannels = new DrizzleNotificationChannels(database);
+  const statusPages = new DrizzleStatusPageRepository(database);
+  const statusIncidents = new DrizzleStatusIncidentRepository(database);
+  const runbooks = new DrizzleRunbookRepository(database);
+  const runbookErrorGroups = new DrizzleRunbookErrorGroups(database);
   const ids = new RandomIdGenerator();
   const deployments = new DrizzleDeploymentRepository(database);
   return {
@@ -252,6 +278,33 @@ export function createSupportCenter(database: Database, env: SupportCenterEnv, c
     symbolicateStack: new SymbolicateStack(sourceMaps, storage, new SourceMapJsReader()),
     storeRecordingChunk: new StoreRecordingChunk(recordingChunks, storage, ids, clock),
     getSessionRecording: new GetSessionRecording(recordingChunks, storage),
+    saveUptimeMonitor: new SaveUptimeMonitor(uptimeMonitors, ids, clock),
+    deleteUptimeMonitor: new DeleteUptimeMonitor(uptimeMonitors),
+    listUptimeMonitors,
+    listUptimeChecks: new ListUptimeChecks(uptimeMonitors, uptimeChecks),
+    runDueUptimeChecks: new RunDueUptimeChecks(
+      uptimeMonitors,
+      uptimeChecks,
+      new FetchHttpProbe(),
+      new ChannelUptimeNotifier(
+        (projectId, channelIds) => notificationChannels.enabledChannels(projectId, channelIds),
+        sendNotification,
+        (failure) => console.error(failure),
+      ),
+      ids,
+      clock,
+    ),
+    getStatusPage: new GetStatusPage(statusPages),
+    saveStatusPage: new SaveStatusPage(statusPages, ids, clock),
+    listStatusIncidents: new ListStatusIncidents(statusIncidents, clock),
+    openStatusIncident: new OpenStatusIncident(statusIncidents, ids, clock),
+    postStatusIncidentUpdate: new PostStatusIncidentUpdate(statusIncidents, ids, clock),
+    getPublicStatus: new GetPublicStatus(statusPages, statusIncidents, new UptimeStatusComponents(listUptimeMonitors), clock),
+    saveRunbook: new SaveRunbook(runbooks, ids, clock),
+    deleteRunbook: new DeleteRunbook(runbooks),
+    listRunbooks: new ListRunbooks(runbooks),
+    runbooksForErrorGroup: new RunbooksForErrorGroup(runbooks, runbookErrorGroups),
+    pinRunbook: new PinRunbook(runbooks, runbookErrorGroups),
   };
 }
 
