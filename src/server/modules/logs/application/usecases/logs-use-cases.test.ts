@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type Either, right } from '../../../../../shared/either.js';
 import { LogDropRule } from '../../domain/log-drop-rule.js';
 import type { HistogramBucket } from '../../domain/log-histogram.js';
-import type { InvalidLogQueryError, LogField, LogQuery } from '../../domain/log-query.js';
+import type { LogField, LogQuery } from '../../domain/log-query.js';
 import type { LogRecord } from '../../domain/log-record.js';
 import type { LogSearchPeriod } from '../../domain/log-search-period.js';
 import type { FieldValue, LogCursor, LogFieldCount, LogView } from '../dto/log-search-dto.js';
@@ -13,7 +13,7 @@ import { ListFieldValues } from './list-field-values.js';
 import { ListLogFields } from './list-log-fields.js';
 import { AddLogDropRule, ListLogDropRules, MAX_LOG_DROP_RULES, RemoveLogDropRule } from './log-drop-rules.js';
 import type { LogDropRuleRepository } from './log-drop-rule-repository.js';
-import type { LogSearch } from './log-search.js';
+import type { LogReadError, LogSearch } from './log-search.js';
 import type { LogStore } from './log-store.js';
 import { SearchLogs } from './search-logs.js';
 
@@ -41,12 +41,12 @@ class FakeLogSearch implements LogSearch {
     private readonly buckets: HistogramBucket[] = [],
   ) {}
 
-  async find(_projectId: string, query: LogQuery, period: LogSearchPeriod, page: { limit: number; before?: LogCursor }): Promise<Either<InvalidLogQueryError, LogView[]>> {
+  async find(_projectId: string, query: LogQuery, period: LogSearchPeriod, page: { limit: number; before?: LogCursor }): Promise<Either<LogReadError, LogView[]>> {
     this.calls.push({ query, period, page });
     return right(this.logs.slice(0, page.limit));
   }
 
-  async histogram(_projectId: string, query: LogQuery, period: LogSearchPeriod): Promise<Either<InvalidLogQueryError, HistogramBucket[]>> {
+  async histogram(_projectId: string, query: LogQuery, period: LogSearchPeriod): Promise<Either<LogReadError, HistogramBucket[]>> {
     this.calls.push({ query, period });
     return right(this.buckets);
   }
@@ -56,7 +56,7 @@ class FakeLogSearch implements LogSearch {
     query: LogQuery,
     period: LogSearchPeriod,
     field: LogField | 'severity',
-  ): Promise<Either<InvalidLogQueryError, { sampled: number; values: FieldValue[] }>> {
+  ): Promise<Either<LogReadError, { sampled: number; values: FieldValue[] }>> {
     this.calls.push({ query, period, field });
     return right({ sampled: 3, values: [{ value: 'checkout', count: 3 }] });
   }

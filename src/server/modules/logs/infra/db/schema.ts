@@ -1,6 +1,6 @@
 import { index, pgTable, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
 import type { LogDropRuleKind } from '../../../../../shared/log-drop-rules';
-import { projects } from '../../../identity/infra/db/schema';
+import { projects } from '../../../../../infrastructure/database/schema/index';
 
 /** The log drop rules of each project, applied by the ingestion before a log is stored. */
 export const logDropRules = pgTable(

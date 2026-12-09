@@ -3,9 +3,9 @@ import type { Clock } from '../../../../kernel/application/usecases/clock.js';
 import { type InvalidLogQueryError, LogQuery } from '../../domain/log-query.js';
 import { type InvalidLogSearchPeriodError, type LogSearchPeriod, logSearchPeriod } from '../../domain/log-search-period.js';
 import type { LogSearchInput, SearchLogsInput, SearchLogsOutput } from '../dto/log-search-dto.js';
-import type { LogSearch } from './log-search.js';
+import type { LogReadError, LogSearch } from './log-search.js';
 
-export type LogSearchError = InvalidLogQueryError | InvalidLogSearchPeriodError;
+export type LogSearchError = InvalidLogQueryError | InvalidLogSearchPeriodError | LogReadError;
 
 /** The query and the period of a search, validated. */
 export function searchOf(input: LogSearchInput, now: Date): Either<LogSearchError, { query: LogQuery; period: LogSearchPeriod }> {

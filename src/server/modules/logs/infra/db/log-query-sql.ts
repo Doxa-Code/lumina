@@ -14,7 +14,7 @@ const containing = (text: string): string => `%${text.replace(/[\\%_]/g, (charac
 /** `{a,b}`: the path of `a.b` as a Postgres text array (keys never carry quotes, commas or braces). */
 const pathOf = (key: string) => sql`${`{${key.split('.').join(',')}}`}::text[]`;
 
-/** `a.b` → `{"a":{"b":value}}`: containment that the GIN indexes on the attributes answer. */
+/** `a.b` becomes `{"a":{"b":value}}`: containment that the GIN indexes on the attributes answer. */
 function nested(key: string, value: unknown): Record<string, unknown> {
   return key
     .split('.')

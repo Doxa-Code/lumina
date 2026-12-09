@@ -1,9 +1,10 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { logs } from '../../../../../infrastructure/database/schema/telemetry.js';
+import { UnexpectedError } from '../../../../../shared/app-error.js';
 import { type Either, left, right } from '../../../../../shared/either.js';
 import type { Database } from '../../../../kernel/infra/db/client.js';
 import type { FieldValue, LogCursor, LogFieldCount, LogView } from '../../application/dto/log-search-dto.js';
-import type { LogSearch } from '../../application/usecases/log-search.js';
+import type { LogReadError, LogSearch } from '../../application/usecases/log-search.js';
 import type { HistogramBucket } from '../../domain/log-histogram.js';
 import { InvalidLogQueryError, type LogField, type LogQuery } from '../../domain/log-query.js';
 import type { LogSearchPeriod } from '../../domain/log-search-period.js';
@@ -16,19 +17,18 @@ const isInvalidRegex = (error: unknown): boolean =>
   typeof error === 'object' && error !== null && (error as { code?: unknown }).code === INVALID_REGULAR_EXPRESSION;
 
 /** Runs a read that may hit a regular expression Postgres refuses: that is an invalid query, not a failure. */
-async function guarded<T>(read: () => Promise<T>, query: LogQuery): Promise<Either<InvalidLogQueryError, T>> {
+async function guarded<T>(read: () => Promise<T>, query: LogQuery): Promise<Either<InvalidLogQueryError | UnexpectedError, T>> {
   try {
     return right(await read());
   } catch (error) {
-    if (isInvalidRegex(error)) return left(new InvalidLogQueryError('regex-invalid', query.text));
-    throw error;
+    return left(isInvalidRegex(error) ? new InvalidLogQueryError('regex-invalid', query.text) : new UnexpectedError(error));
   }
 }
 
 export class DrizzleLogSearch implements LogSearch {
   constructor(private readonly db: Database) {}
 
-  find(projectId: string, query: LogQuery, period: LogSearchPeriod, page: { limit: number; before?: LogCursor }): Promise<Either<InvalidLogQueryError, LogView[]>> {
+  find(projectId: string, query: LogQuery, period: LogSearchPeriod, page: { limit: number; before?: LogCursor }): Promise<Either<LogReadError, LogView[]>> {
     const before = page.before ? sql`(${logs.timestamp}, ${logs.id}) < (${page.before.timestamp.toISOString()}::timestamptz, ${page.before.id}::uuid)` : undefined;
     return guarded(async () => {
       const rows = await this.db
@@ -52,7 +52,7 @@ export class DrizzleLogSearch implements LogSearch {
     }, query);
   }
 
-  histogram(projectId: string, query: LogQuery, period: LogSearchPeriod, bucketSeconds: number): Promise<Either<InvalidLogQueryError, HistogramBucket[]>> {
+  histogram(projectId: string, query: LogQuery, period: LogSearchPeriod, bucketSeconds: number): Promise<Either<LogReadError, HistogramBucket[]>> {
     const bucket = sql<string>`to_timestamp(floor(extract(epoch from ${logs.timestamp}) / ${bucketSeconds}) * ${bucketSeconds})`;
     return guarded(async () => {
       // GROUP BY by position: the bucket carries parameters, and Postgres never matches two copies of them.
@@ -78,7 +78,7 @@ export class DrizzleLogSearch implements LogSearch {
     field: LogField | 'severity',
     sample: number,
     limit: number,
-  ): Promise<Either<InvalidLogQueryError, { sampled: number; values: FieldValue[] }>> {
+  ): Promise<Either<LogReadError, { sampled: number; values: FieldValue[] }>> {
     return guarded(async () => {
       const newest = this.db
         .select({ value: sql<string | null>`${facetText(field)}`.as('value') })
