@@ -1108,3 +1108,19 @@ Pedido: melhorar a UI das páginas internas, a partir de um screenshot da Overvi
 - [ ] Gráficos categóricos (tipos de span, níveis de log, realce de código) continuam com as cores próprias, de propósito
 - [ ] Typecheck e lint não rodaram nesta tarefa (só quando pedidos); testes e build passaram
 
+
+### Desempenho: sync de erros, retenção, períodos, índices e entrega do front (2026-12-09)
+
+Diagnóstico na produção: `/api/health` e uma consulta simples respondiam no mesmo tempo (o `passron gateway` e o Postgres não eram o gargalo); o JS de 1,77 MB ia sem compressão e com `max-age=0`; spans e métricas nunca eram apagados (spans de setembro num projeto de 30 dias).
+
+- [x] `errors.sync` não carrega mais todos os spans de erro para a memória: o banco conta as ocorrências idênticas (serviço, tipo e mensagem lidos como `errorOccurrenceOf` lê) e o sync junta os lotes por fingerprint em tempo linear (antes copiava a lista a cada ocorrência). O mesmo padrão saiu da lista de grupos
+- [x] Retenção do projeto vale para logs, spans e métricas (`ApplyDataRetention` no módulo identity, no lugar da retenção só de logs), apagando em lotes de 5000 por projeto pelo índice (projeto, tempo). A primeira execução na produção (03:30 UTC) vai apagar tudo que passou da retenção
+- [x] Resumos de serviços e endpoints (`traces.services`, `slowestEndpoints`, `errorEndpoints`) leem por padrão as últimas 24 horas; a Home e a tela de serviços dizem isso. O filtro por serviço da lista de traces respeita o período pedido
+- [x] Índices `metrics_project_time_idx` e `spans_project_root_time_idx` (parcial, só spans raiz), migração `0012`
+- [x] Respostas comprimidas (exceto `text/event-stream`, do MCP), assets com hash em cache por um ano, `index.html` com `no-cache`, asset ausente responde 404; cada página do client baixa ao ser aberta (entrada de 1,77 MB para 533 KB, 169 KB com gzip) e a aba recarrega uma vez quando um deploy remove o pedaço que ela pedia
+- [x] O agregador de dependências acha os projetos na tabela `projects` em vez de agrupar todos os spans a cada 10 minutos
+- [x] Conferido com o build local em modo produção: cabeçalhos por curl e, no Chrome via Playwright, Home, Erros (sync criando o grupo pela mensagem da exceção), Serviços e Traces sem erro no console; usuário, organização e projeto de teste apagados
+- [ ] A migração `0012` cria os índices sem `CONCURRENTLY` (o drizzle-kit migra em transação): o boot do deploy fica parado até terminar, como na `0007`
+- [ ] A Home de um projeto sem tráfego nas últimas 24 horas mostra o "Get started", mesmo que ele tenha dados mais antigos
+- [ ] Ficaram sem índice de texto (`pg_trgm`) as buscas `like '%texto%'` no nome do span (lista de traces) e no corpo do log; `traces.stats` responde erro em qualquer período (bug à parte, visto pelo MCP)
+- [ ] `uptime_checks`, `alert_checks` e `session_recording_chunks` também não têm retenção
