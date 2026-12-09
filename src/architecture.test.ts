@@ -47,8 +47,8 @@ const PATH_ALIASES: Record<string, string> = {
 const THROW_ALLOWED_FILES = [path.join(KERNEL, 'infra', 'drivers', 'trpc', 'to-transport-error.ts')]
 const THROW_PATTERN = /(^|[^\w.])throw\s/
 
-/** Database access goes through Drizzle: raw drivers only in an infra/db folder, other ORMs nowhere. */
-const DATABASE_DRIVERS = ['pg', 'postgres', 'mysql2', 'better-sqlite3', '@neondatabase/serverless']
+/** Database access goes through Drizzle (ClickHouse, which Drizzle does not speak, through its client): raw drivers only in an infra/db folder, other ORMs nowhere. */
+const DATABASE_DRIVERS = ['pg', 'postgres', 'mysql2', 'better-sqlite3', '@neondatabase/serverless', '@clickhouse/client']
 const FORBIDDEN_ORMS = ['@prisma/client', 'prisma', 'typeorm', 'knex', 'sequelize', 'mongoose', 'kysely']
 
 const IGNORED_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage', '.git'])
