@@ -1,16 +1,20 @@
 import { useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Activity, ArrowLeft, RefreshCw, Clock } from 'lucide-react';
 import { ServiceMap, ServiceNode } from '../../components/visualizations/ServiceMap';
 import { Button } from '../../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { Notice } from '../../components/ui/notice';
+import { ChoiceSelect } from '../../components/ui/choice-select';
 import { trpc } from '../../lib/trpc';
 import { useProjectStore } from '../../stores/projectStore';
 import { formatDuration } from '../../lib/utils';
 import { serializeTracesFilters } from '../../hooks/useTracesFilters';
 import { errorMessageOf } from '../../lib/error-messages';
 import { dependenciesOfService, serviceMapEdges, type ServiceDependency } from './service-map-edges';
+import { PageHeader } from '../../components/ui/page-header';
+import { HEALTH_TONE_TEXT } from '../../components/ui/health-tone';
+import { errorRateOf, healthOf } from '../../lib/service-health';
 
 const TIME_RANGES = [
   { value: '15m', label: 'Last 15 minutes', ms: 15 * 60 * 1000 },
@@ -63,7 +67,7 @@ export function ServiceMapPage() {
       id: service.serviceName,
       name: service.serviceName,
       requestCount: service.spanCount,
-      errorRate: service.spanCount > 0 ? (service.errorCount / service.spanCount) * 100 : 0,
+      errorRate: errorRateOf(service),
       avgLatency: service.avgDurationMs || 0,
     }));
 
@@ -92,54 +96,38 @@ export function ServiceMapPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => navigate('/services')}
-            className="gap-2"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Services
-          </Button>
-          <div>
-            <h1 className="text-2xl font-bold">Service Dependency Map</h1>
-            <p className="text-muted-foreground text-sm">
-              Visualize service relationships and health
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-muted-foreground" />
-            <select
-              value={timeRange}
-              onChange={(e) => {
-                setTimeRange(e.target.value);
-                setNow(Date.now());
-              }}
-              className="border-2 border-border rounded px-3 py-1 text-sm bg-background"
+      <PageHeader
+        eyebrow={<Link to="/services" className="inline-flex items-center gap-1 hover:underline"><ArrowLeft className="h-3.5 w-3.5" aria-hidden /> Services</Link>}
+        title="Service Dependency Map"
+        description="Visualize service relationships and health"
+        actions={
+          <>
+            <div className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-muted-foreground" />
+              <ChoiceSelect
+                value={timeRange}
+                choices={TIME_RANGES}
+                onValueChange={(value) => {
+                  setTimeRange(value);
+                  setNow(Date.now());
+                }}
+                aria-label="Time range"
+                className="h-9 w-44"
+              />
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleRefresh}
+              disabled={isLoading}
+              className="gap-2"
             >
-              {TIME_RANGES.map(range => (
-                <option key={range.value} value={range.value}>
-                  {range.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleRefresh}
-            disabled={isLoading}
-            className="gap-2"
-          >
-            <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
-        </div>
-      </div>
+              <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
+          </>
+        }
+      />
 
       {/* Legend */}
       <Card>
@@ -156,15 +144,15 @@ export function ServiceMapPage() {
             <div className="flex items-center gap-4">
               <div className="font-bold">Health:</div>
               <div className="flex items-center gap-1">
-                <div className="w-4 h-4 rounded-full bg-green-500" />
+                <div className="w-4 h-4 rounded-full bg-success" />
                 <span className="text-muted-foreground">Healthy (&lt;1% errors)</span>
               </div>
               <div className="flex items-center gap-1">
-                <div className="w-4 h-4 rounded-full bg-yellow-500" />
+                <div className="w-4 h-4 rounded-full bg-warning" />
                 <span className="text-muted-foreground">Degraded (1-5% errors)</span>
               </div>
               <div className="flex items-center gap-1">
-                <div className="w-4 h-4 rounded-full bg-red-500" />
+                <div className="w-4 h-4 rounded-full bg-destructive" />
                 <span className="text-muted-foreground">Unhealthy (&gt;5% errors)</span>
               </div>
             </div>
@@ -186,7 +174,7 @@ export function ServiceMapPage() {
         <Card>
           <CardContent className="py-12">
             <div className="text-center">
-              <Activity className="h-12 w-12 mx-auto mb-4 text-red-500/50" />
+              <Activity className="h-12 w-12 mx-auto mb-4 text-destructive/50" />
               <h3 className="font-medium mb-2">Failed to load service data</h3>
               <p className="text-sm text-muted-foreground mb-4">
                 {error?.message || 'An error occurred while fetching services'}
@@ -234,36 +222,26 @@ export function ServiceMapPage() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-6">
               <div className="space-y-1">
                 <div className="text-sm text-muted-foreground">Total Requests</div>
-                <div className="text-2xl font-bold font-mono">
+                <div className="text-2xl font-bold">
                   {selectedService.requestCount.toLocaleString()}
                 </div>
               </div>
               <div className="space-y-1">
                 <div className="text-sm text-muted-foreground">Error Rate</div>
-                <div className={`text-2xl font-bold font-mono ${
-                  selectedService.errorRate > 5 ? 'text-red-500' :
-                  selectedService.errorRate > 1 ? 'text-yellow-500' :
-                  'text-green-500'
-                }`}>
+                <div className={`text-2xl font-bold ${HEALTH_TONE_TEXT[healthOf(selectedService.errorRate).tone]}`}>
                   {selectedService.errorRate.toFixed(2)}%
                 </div>
               </div>
               <div className="space-y-1">
                 <div className="text-sm text-muted-foreground">Avg Latency</div>
-                <div className="text-2xl font-bold font-mono">
+                <div className="text-2xl font-bold">
                   {formatDuration(selectedService.avgLatency)}
                 </div>
               </div>
               <div className="space-y-1">
                 <div className="text-sm text-muted-foreground">Health Status</div>
-                <div className={`text-2xl font-bold ${
-                  selectedService.errorRate > 5 ? 'text-red-500' :
-                  selectedService.errorRate > 1 ? 'text-yellow-500' :
-                  'text-green-500'
-                }`}>
-                  {selectedService.errorRate > 5 ? 'Unhealthy' :
-                   selectedService.errorRate > 1 ? 'Degraded' :
-                   'Healthy'}
+                <div className={`text-2xl font-bold ${HEALTH_TONE_TEXT[healthOf(selectedService.errorRate).tone]}`}>
+                  {healthOf(selectedService.errorRate).label}
                 </div>
               </div>
             </div>
@@ -316,10 +294,10 @@ function DependencyList({ title, empty, dependencies, serviceOf }: DependencyLis
         ) : (
           dependencies.map(dependency => (
             <div key={serviceOf(dependency)} className="flex items-center justify-between gap-4 p-2 bg-muted/20 rounded">
-              <span className="font-mono text-sm truncate">{serviceOf(dependency)}</span>
+              <span className="text-sm truncate">{serviceOf(dependency)}</span>
               <span className="flex items-center gap-4 text-sm text-muted-foreground shrink-0">
                 <span>{dependency.callCount.toLocaleString()} {dependency.callCount === 1 ? 'call' : 'calls'}</span>
-                <span className={dependency.errorRate > 5 ? 'text-red-500' : dependency.errorRate > 1 ? 'text-yellow-500' : undefined}>
+                <span className={dependency.errorRate > 1 ? HEALTH_TONE_TEXT[healthOf(dependency.errorRate).tone] : undefined}>
                   {dependency.errorRate.toFixed(1)}% errors
                 </span>
                 <span>avg {formatDuration(dependency.avgDurationMs)}</span>

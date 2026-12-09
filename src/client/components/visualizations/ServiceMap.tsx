@@ -2,6 +2,8 @@ import { useRef, useEffect, useState } from 'react';
 import * as d3 from 'd3';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { cn } from '../../lib/utils';
+import { healthOf } from '../../lib/service-health';
+import { HEALTH_TONE_TEXT } from '../ui/health-tone';
 
 export interface ServiceNode {
   id: string;
@@ -103,11 +105,8 @@ export function ServiceMap({ nodes, edges, onNodeClick, className }: ServiceMapP
       .range([1, 8]);
 
     // Color scale based on health
-    const getNodeColor = (node: ServiceNode) => {
-      if (node.errorRate > 5) return '#ef4444'; // red
-      if (node.errorRate > 1) return '#eab308'; // yellow
-      return '#22c55e'; // green
-    };
+    // The theme tokens, so the map, its legend and the rest of the app agree on what "unhealthy" looks like.
+    const getNodeColor = (node: ServiceNode) => `hsl(var(--${healthOf(node.errorRate).tone}))`;
 
     // Create force simulation
     const simulation = d3.forceSimulation<D3Node>(d3Nodes)
@@ -158,7 +157,7 @@ export function ServiceMap({ nodes, edges, onNodeClick, className }: ServiceMapP
     // Add circles for nodes
     node.append('circle')
       .attr('r', d => radiusScale(d.requestCount))
-      .attr('fill', d => getNodeColor(d))
+      .style('fill', d => getNodeColor(d))
       .attr('stroke', '#fff')
       .attr('stroke-width', 3);
 
@@ -264,22 +263,17 @@ export function ServiceMap({ nodes, edges, onNodeClick, className }: ServiceMapP
               <div className="space-y-1 text-sm">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Requests:</span>
-                  <span className="font-mono">{selectedNode.requestCount.toLocaleString()}</span>
+                  <span>{selectedNode.requestCount.toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Error Rate:</span>
-                  <span className={cn(
-                    'font-mono',
-                    selectedNode.errorRate > 5 ? 'text-red-500' :
-                    selectedNode.errorRate > 1 ? 'text-yellow-500' :
-                    'text-green-500'
-                  )}>
+                  <span className={HEALTH_TONE_TEXT[healthOf(selectedNode.errorRate).tone]}>
                     {selectedNode.errorRate.toFixed(2)}%
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Avg Latency:</span>
-                  <span className="font-mono">{selectedNode.avgLatency.toFixed(2)}ms</span>
+                  <span>{selectedNode.avgLatency.toFixed(2)}ms</span>
                 </div>
               </div>
             </div>
