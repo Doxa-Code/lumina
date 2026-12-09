@@ -2,6 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { createAdapters, createContainer } from './container.js';
 import type { Database } from './kernel/infra/db/client.js';
 import type { Env } from './kernel/infra/drivers/env/env.js';
+import { AssignErrorGroups } from './modules/errors/application/usecases/assign-error-groups.js';
+import { ChangeErrorGroupsStatus } from './modules/errors/application/usecases/change-error-groups-status.js';
+import { GetErrorsOverview } from './modules/errors/application/usecases/get-errors-overview.js';
+import { ListErrorGroups } from './modules/errors/application/usecases/list-error-groups.js';
+import { MergeErrorGroups } from './modules/errors/application/usecases/merge-error-groups.js';
+import { SyncErrorGroups } from './modules/errors/application/usecases/sync-error-groups.js';
+import { DrizzleErrorGroupRepository } from './modules/errors/infra/db/drizzle-error-group-repository.js';
+import { DrizzleErrorOccurrences } from './modules/errors/infra/db/drizzle-error-occurrences.js';
+import { DrizzleOrganizationMembers } from './modules/errors/infra/db/drizzle-organization-members.js';
+import { Sha256ErrorFingerprints } from './modules/errors/infra/drivers/hash/sha256-error-fingerprints.js';
 import { CompletePasswordReset } from './modules/identity/application/usecases/complete-password-reset.js';
 import { RequestPasswordReset } from './modules/identity/application/usecases/request-password-reset.js';
 import { DrizzleUserRepository } from './modules/identity/infra/db/drizzle-user-repository.js';
@@ -25,6 +35,17 @@ describe('createAdapters', () => {
     expect(adapters.passwordHasher).toBeInstanceOf(BcryptPasswordHasher);
     expect(adapters.passwordResetTokens).toBeInstanceOf(CryptoPasswordResetTokens);
     expect(adapters.clock).toBeInstanceOf(SystemClock);
+  });
+
+  it('keeps error groups in Postgres, reads error occurrences from the spans and fingerprints them with SHA-256', () => {
+    const adapters = createAdapters(database, { production: false, appUrl: 'http://localhost:3000', resend: null });
+
+    expect(adapters.errorGroups).toBeInstanceOf(DrizzleErrorGroupRepository);
+    expect(adapters.errorOccurrences).toBeInstanceOf(DrizzleErrorOccurrences);
+    expect(adapters.organizationMembers).toBeInstanceOf(DrizzleOrganizationMembers);
+    expect(adapters.errorFingerprints).toBeInstanceOf(Sha256ErrorFingerprints);
+    expect(adapters.ids.next()).toMatch(/^[0-9a-f-]{36}$/);
+    expect(adapters.ids.next()).not.toBe(adapters.ids.next());
   });
 
   it('sends the password reset email through Resend when the app address and the email settings are set', () => {
@@ -56,5 +77,16 @@ describe('createContainer', () => {
 
     expect(container.requestPasswordReset).toBeInstanceOf(RequestPasswordReset);
     expect(container.completePasswordReset).toBeInstanceOf(CompletePasswordReset);
+  });
+
+  it('builds the error group use cases', () => {
+    const container = createContainer(createAdapters(database, { production: false, appUrl: 'http://localhost:3000', resend: null }));
+
+    expect(container.syncErrorGroups).toBeInstanceOf(SyncErrorGroups);
+    expect(container.listErrorGroups).toBeInstanceOf(ListErrorGroups);
+    expect(container.getErrorsOverview).toBeInstanceOf(GetErrorsOverview);
+    expect(container.changeErrorGroupsStatus).toBeInstanceOf(ChangeErrorGroupsStatus);
+    expect(container.assignErrorGroups).toBeInstanceOf(AssignErrorGroups);
+    expect(container.mergeErrorGroups).toBeInstanceOf(MergeErrorGroups);
   });
 });

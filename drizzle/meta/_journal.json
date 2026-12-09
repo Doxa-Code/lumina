@@ -43,6 +43,13 @@
       "when": 1796736036435,
       "tag": "0005_project_telemetry_cascade",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796779901697,
+      "tag": "0006_error_group_merged_fingerprints",
+      "breakpoints": true
     }
   ]
 }

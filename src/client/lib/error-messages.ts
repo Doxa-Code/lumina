@@ -6,6 +6,8 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   PASSWORD_RESET_TOKEN_INVALID: 'This link is no longer valid. It was already used or replaced by a newer one.',
   PASSWORD_RESET_TOKEN_EXPIRED: 'This link has expired.',
   TOO_MANY_PASSWORD_RESET_REQUESTS: 'Too many password reset requests from your network. Try again in a few minutes.',
+  ERROR_GROUPS_NOT_FOUND: 'Some of these errors no longer exist. The list was refreshed.',
+  ASSIGNEE_NOT_MEMBER: 'Errors can only be assigned to members of this organization.',
   UNEXPECTED_ERROR: 'Something went wrong on our side. Try again in a few minutes.',
 };
 

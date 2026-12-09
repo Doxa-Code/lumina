@@ -1,0 +1,1 @@
+ALTER TABLE "error_groups" ADD COLUMN "merged_fingerprints" jsonb DEFAULT '[]'::jsonb NOT NULL;

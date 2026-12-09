@@ -8,6 +8,7 @@ import { type PasswordResetEmail, PasswordResetEmailNotSentError } from '../../.
 import { Email } from '../../../domain/email.js';
 import { User } from '../../../domain/user.js';
 import { InMemoryUserRepository } from '../../db/in-memory-user-repository.js';
+import { InMemoryErrorGroupRepository } from '../../../../errors/infra/db/in-memory-error-group-repository.js';
 import { CryptoPasswordResetTokens } from '../auth/crypto-password-reset-tokens.js';
 import { createPasswordResetRouter } from './password-reset-router.js';
 
@@ -44,6 +45,11 @@ async function setup() {
       },
     },
     clock: { now: () => now },
+    errorGroups: new InMemoryErrorGroupRepository(),
+    errorOccurrences: { of: async () => [] },
+    errorFingerprints: { of: () => 'fingerprint' },
+    organizationMembers: { of: async () => [] },
+    ids: { next: () => 'id' },
   });
   const appRouter = router({ passwordReset: createPasswordResetRouter(container) });
 

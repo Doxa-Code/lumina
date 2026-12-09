@@ -261,6 +261,8 @@ export const errorGroups = pgTable('error_groups', {
     .references(() => projects.id, { onDelete: 'cascade' }),
 
   fingerprint: varchar('fingerprint', { length: 64 }).notNull(),
+  /** Fingerprints of the groups merged into this one: their occurrences count here. */
+  mergedFingerprints: jsonb('merged_fingerprints').$type<string[]>().notNull().default([]),
 
   title: varchar('title', { length: 500 }).notNull(),
   type: varchar('type', { length: 255 }),

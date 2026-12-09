@@ -1,6 +1,22 @@
+import { randomUUID } from 'node:crypto';
 import { Resend } from 'resend';
 import type { Database } from './kernel/infra/db/client.js';
 import type { Env } from './kernel/infra/drivers/env/env.js';
+import { AssignErrorGroups } from './modules/errors/application/usecases/assign-error-groups.js';
+import { ChangeErrorGroupsStatus } from './modules/errors/application/usecases/change-error-groups-status.js';
+import type { ErrorFingerprints } from './modules/errors/application/usecases/error-fingerprints.js';
+import type { ErrorGroupRepository } from './modules/errors/application/usecases/error-group-repository.js';
+import type { ErrorOccurrences } from './modules/errors/application/usecases/error-occurrences.js';
+import { GetErrorsOverview } from './modules/errors/application/usecases/get-errors-overview.js';
+import type { IdGenerator } from './modules/errors/application/usecases/id-generator.js';
+import { ListErrorGroups } from './modules/errors/application/usecases/list-error-groups.js';
+import { MergeErrorGroups } from './modules/errors/application/usecases/merge-error-groups.js';
+import type { OrganizationMembers } from './modules/errors/application/usecases/organization-members.js';
+import { SyncErrorGroups } from './modules/errors/application/usecases/sync-error-groups.js';
+import { DrizzleErrorGroupRepository } from './modules/errors/infra/db/drizzle-error-group-repository.js';
+import { DrizzleErrorOccurrences } from './modules/errors/infra/db/drizzle-error-occurrences.js';
+import { DrizzleOrganizationMembers } from './modules/errors/infra/db/drizzle-organization-members.js';
+import { Sha256ErrorFingerprints } from './modules/errors/infra/drivers/hash/sha256-error-fingerprints.js';
 import type { Clock } from './modules/identity/application/usecases/clock.js';
 import { CompletePasswordReset } from './modules/identity/application/usecases/complete-password-reset.js';
 import type { PasswordHasher } from './modules/identity/application/usecases/password-hasher.js';
@@ -28,6 +44,11 @@ export interface Adapters {
   passwordResetTokens: PasswordResetTokens;
   passwordResetMailer: PasswordResetMailer;
   clock: Clock;
+  errorGroups: ErrorGroupRepository;
+  errorOccurrences: ErrorOccurrences;
+  errorFingerprints: ErrorFingerprints;
+  organizationMembers: OrganizationMembers;
+  ids: IdGenerator;
 }
 
 const reportPasswordResetEmailNotSent = (reason: string) => console.error(`Password reset email not sent: ${reason}`);
@@ -55,6 +76,11 @@ export function createAdapters(database: Database, env: Env): Adapters {
     passwordResetTokens: new CryptoPasswordResetTokens(),
     passwordResetMailer: passwordResetMailer(env),
     clock: new SystemClock(),
+    errorGroups: new DrizzleErrorGroupRepository(database),
+    errorOccurrences: new DrizzleErrorOccurrences(database),
+    errorFingerprints: new Sha256ErrorFingerprints(),
+    organizationMembers: new DrizzleOrganizationMembers(database),
+    ids: { next: () => randomUUID() },
   };
 }
 
@@ -78,6 +104,12 @@ export function createContainer(adapters: Adapters) {
       PASSWORD_RESET_REQUEST_WINDOW_SECONDS,
       adapters.clock,
     ),
+    syncErrorGroups: new SyncErrorGroups(adapters.errorGroups, adapters.errorOccurrences, adapters.errorFingerprints, adapters.ids),
+    listErrorGroups: new ListErrorGroups(adapters.errorGroups, adapters.errorOccurrences, adapters.errorFingerprints, adapters.clock),
+    getErrorsOverview: new GetErrorsOverview(adapters.errorGroups, adapters.errorOccurrences, adapters.organizationMembers, adapters.clock),
+    changeErrorGroupsStatus: new ChangeErrorGroupsStatus(adapters.errorGroups),
+    assignErrorGroups: new AssignErrorGroups(adapters.errorGroups, adapters.organizationMembers),
+    mergeErrorGroups: new MergeErrorGroups(adapters.errorGroups),
   };
 }
 
