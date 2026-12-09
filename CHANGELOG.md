@@ -2,6 +2,26 @@
 
 Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.3.1] - 2026-12-09
+
+### Corrigido
+
+- O sistema todo ficava lento ao abrir a tela de erros: para agrupar os erros, o servidor lia para a memória todos os spans com erro já guardados e travava as outras requisições enquanto contava. Agora o banco conta as ocorrências iguais e o servidor só junta os totais.
+- Spans e métricas nunca eram apagados, só os logs, e o banco crescia sem parar. A retenção do projeto passa a valer para logs, traces e métricas, apagando em lotes todo dia às 03:30 UTC. A tela de retenção e os docs dizem isso.
+- A Overview e a tela de Services liam todo o histórico de spans do projeto a cada abertura. Agora mostram as últimas 24 horas, e as telas dizem isso. O filtro por serviço em Requests passou a respeitar o período escolhido.
+
+### Alterado
+
+- A aplicação carrega mais rápido: as respostas vão comprimidas, o navegador guarda os arquivos da aplicação entre visitas e cada tela só é baixada quando é aberta. O que a primeira tela baixa caiu de 1,77 MB para cerca de 170 KB.
+- Depois de um deploy, uma aba aberta antes dele recarrega sozinha quando precisa de uma tela que mudou, em vez de dar erro.
+- As listas de métricas e de requests e os resumos de endpoints ganharam índices próprios no banco.
+- O mapa de dependências entre serviços não lê mais a tabela inteira de spans a cada 10 minutos.
+
+### Deploy
+
+- A migração `0012` cria dois índices (`metrics_project_time_idx` e `spans_project_root_time_idx`) no boot, antes de o servidor subir: a aplicação responde 502 até ela terminar.
+- A primeira execução da retenção (03:30 UTC) apaga de uma vez os spans e métricas guardados além da retenção de cada projeto. Não há como recuperá-los depois.
+
 ## [1.3.0] - 2026-12-09
 
 ### Corrigido
