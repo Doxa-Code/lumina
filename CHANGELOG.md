@@ -6,10 +6,28 @@ Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato seg
 
 ### Corrigido
 
+- No atalho Cmd+K, a busca abria e, ao mesmo tempo, a tela ia para Queries. Agora o atalho só abre a busca.
+- Na Overview, os links de um serviço abriam Requests sem filtrar pelo serviço. Agora abrem já filtrados.
+- Na sidebar, Settings ficava aceso junto com API Keys. Agora só o item da página atual fica aceso.
+- O checkbox marcado não mostrava o check. Agora fica preenchido com a cor da plataforma, com o check dentro (ou um traço quando só parte está marcada).
+- Os selects de Settings, Query Builder e Service Map, e o checkbox de Channels, eram os controles nativos do navegador. Agora seguem o visual da plataforma.
+- Nos blocos de código, uma URL dentro de uma string aparecia cortada e com um marcador `__PLACEHOLDER_n__` no lugar.
 - Os eventos de cada erro eram somados de novo toda vez que a tela de erros abria. Agora são recontados a partir das ocorrências.
 
 ### Alterado
 
+- As páginas internas ganharam um cabeçalho único: título, descrição e ações sempre no mesmo lugar, com uma linha embaixo; as páginas de Settings mostram de onde vêm. O conteúdo ocupa a largura toda da tela, também em Settings e Account.
+- A Overview foi redesenhada: os quatro números principais em destaque, com uma linha de contexto (serviços, spans, erros); uma faixa "Needs attention" com os serviços acima de 1% de erros; e listas de endpoints, erros recentes e serviços em linhas clicáveis, com uma barra que compara cada endpoint com o pior.
+- Services mostra cada serviço com o estado de saúde e quando foi visto pela última vez, e a tabela de resumo usa a tabela da plataforma.
+- Alerts, Metrics e Channels mostram os números do topo no mesmo formato da Overview.
+- A sidebar separa os itens em grupos (visão geral, investigação, usuários e entregas). No celular, o cabeçalho esconde o nome da organização e o botão "New query", para o projeto continuar legível.
+- Saudável, degradado e fora do ar seguem a mesma regra em todas as telas (até 1% de erros, até 5%, acima disso) e usam as cores do tema, inclusive nos nós do Service Map.
+- Quem pede ao sistema menos movimento não vê mais animações de pulsar, girar e deslizar.
+- Login, cadastro e reset de senha ganharam um layout em duas colunas: o formulário à esquerda e, em telas largas, o globo 3D da homepage girando à direita, com as requisições correndo entre os serviços.
+- A fonte da plataforma passou a ser Poppins (aplicação, homepage, docs e status page). Código e dados de máquina (blocos de código, logs, stack traces, JSON e chaves) continuam em fonte monoespaçada.
+- O preto da aplicação passou a ser `#131415` (fundo, sidebar, texto sobre a cor primária, favicon e os pontos do logo). Cards, popovers e áreas `muted` subiram um pouco para continuar destacados sobre o fundo.
+- Os docs (exemplos de instrumentação e Browser SDK) viraram um site público em `/docs`, fora da aplicação e sem login, com o cabeçalho da homepage. Na aplicação, o item "Docs" da sidebar abre o site numa aba nova, e os exemplos usam o endereço do servidor em vez de `localhost:3000`.
+- A lista de source maps enviados saiu da página do Browser SDK e foi para Deployments.
 - No detalhe do trace, a visão "Tree" mostra os spans como um grafo de cima para baixo: um card por span com o ícone da tecnologia, ligado ao span pai por setas, sobre um fundo pontilhado que dá para arrastar. Zoom, travar e ajustar à tela ficam no canto do canvas, e clicar num span abre o detalhe ao lado. Spans com erro aparecem em vermelho. A árvore não recolhe mais subárvores.
 - Na tela Requests, clicar num trace abre o grafo dentro da própria lista, logo abaixo da linha, em vez de trocar de página; o botão no canto do grafo leva à página do trace. O trace aberto fica na URL. A lista passa a mostrar Timestamp (UTC), Entry, Spans, Duration e Issues.
 - A imagem de produção roda no Node 24 e traz a CLI do Passron. Com `PASSRON_TOKEN` no ambiente, a migração e o servidor sobem dentro do `passron gateway`, que entrega as credenciais do projeto `tracklime/production`. Sem o token, o app sobe como antes, com as variáveis do Dokploy.
@@ -19,7 +37,10 @@ Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato seg
 
 ### Adicionado
 
+- Docs em português: um seletor EN/PT no cabeçalho de `/docs` troca todo o conteúdo (features, queries, instrumentação e Browser SDK). Na primeira visita, o idioma segue o do navegador; depois, vale a última escolha. Os nomes do menu cabem numa linha só nos dois idiomas.
+- Ao passar o mouse (ou focar pelo teclado) num ícone da sidebar, o nome do item aparece ao lado.
 - Página Account (`/account`), aberta pelo menu do avatar no cabeçalho: o usuário troca o nome, o e-mail (com a senha atual; o e-mail não pode ser de outra conta) e a senha (com a atual). Trocar a senha encerra as outras sessões; a de quem trocou continua.
+- Uma página de docs para cada feature em `/docs/features`: o que ela faz, onde fica no app e como usar, com exemplos (busca de logs, deploys pela CI, API de contexto do help desk) e links para as features relacionadas. `/docs` abre a lista de todas, agrupadas.
 - Página de cada grupo de erros, aberta pela lista de erros ou pela busca global: a ocorrência mais recente com o usuário final, a sessão do navegador, a release e a pilha; os runbooks que valem para o erro (dá para fixar outros); os tickets do help desk; e o assistente.
 - Help desk: configure em Settings › Help desk o webhook do seu help desk. "Send to help desk" envia o grupo de erros como JSON assinado (`X-Tracklime-Signature`, HMAC-SHA256), com links de volta ao Tracklime, e mostra o ticket que o help desk responder. Um ticket aberto à mão pode ser ligado pelo link.
 - API de contexto: `GET /v1/end-users/:identifier/context`, com uma chave de API `read`, responde o que o usuário final passou (7 dias por padrão). Na tela de API Keys dá para escolher entre chave `ingest` e `read`.

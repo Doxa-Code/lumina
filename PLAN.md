@@ -879,6 +879,51 @@ Pedido: o que falta para o Tracklime ser um centro de observabilidade e de ajuda
 - [ ] `@aws-sdk/s3-request-presigner` entrou nas dependências e talvez não seja usado
 - [ ] O resumo do grupo de erros acha a ocorrência mais recente pela mensagem (igual, ou o começo até o primeiro número): mensagens muito genéricas podem trazer o span de outro grupo do mesmo serviço
 
+### Docs públicos, fora da aplicação (2026-12-08)
+
+- [x] `/docs` é um site público (`pages/docs/docs-layout.tsx`), fora do shell autenticado: cabeçalho no estilo da homepage com "Instrumentation" e "Browser SDK" e os botões de entrar (ou "Open dashboard", logado). `/docs` leva a `/docs/instrumentation`; `/docs/browser` continua no mesmo endereço. Caminhos em `lib/app-paths.ts` (`DOCS_PATH`, `INSTRUMENTATION_DOCS_PATH`, `BROWSER_SDK_PATH`)
+- [x] Na aplicação, o item "Browser SDK" da sidebar virou "Docs", que abre o site numa aba nova; os links de API Keys e do Overview para os exemplos também abrem numa aba nova (a chave recém-criada continua na tela). A homepage ganhou o link "Docs" no cabeçalho. Logo dos públicos em `components/layout/site-logo.tsx`
+- [x] A tabela de source maps enviados, que é dado do projeto, saiu do Browser SDK e foi para a tela de Deployments (`pages/deployments/source-maps-card.tsx`)
+- [x] Os exemplos de instrumentação apontam para a origem que serve os docs, não mais para `localhost:3000` (`instrumentation-example-code.ts`, com teste)
+- [x] Realce de sintaxe do `CodeBlock` numa passada só (`components/ui/highlight-code.ts`, com teste): o `//` de uma URL dentro de uma string virava comentário e o marcador interno `__PLACEHOLDER_n__` aparecia na tela
+- [x] Conferido no build servido localmente: `/docs` e `/docs/browser` abrem sem login, com o cabeçalho e as URLs certas
+- [ ] Sidebar, API Keys, Overview e Deployments (card de source maps) não foram conferidos num browser logado: o backend não subiu nesta conferência
+- [x] Typecheck e lint de volta a zero, com erros que vinham de trabalho pendente em outros módulos: `Database` do kernel ganhou `transaction` (sem depender do schema), o que o repositório de status pages já usava; o assistant tipa os erros com `AppError<ErrorCode>`; os formulários de help desk e status page seguem o dado carregado durante o render, não num efeito; imports e variáveis sem uso removidos
+- [x] Uma página por feature em `/docs/features/:slug` (21 features em 5 grupos: Observe, Investigate, Alert and report, Support, Project), com resumo, onde fica no app, seções e "Read next". `/docs` abre a lista de features. Conteúdo em `pages/docs/feature-docs.ts` (com teste: endereços únicos, links "Read next" válidos, nenhum grupo vazio), conferido contra o glossário, o parser da busca de logs e as telas
+- [x] Docs com barra lateral (Get started + features por grupo); em tela pequena, uma linha de navegação com rolagem abaixo do cabeçalho
+- [x] `/docs/instrumentation` redesenhada (`pages/docs/instrumentation-page.tsx`, no lugar de `InstrumentationExamplesPage.tsx`): sem a segunda barra lateral dentro do layout dos docs; coluna de leitura igual às outras páginas, com "Before you start" (API key em `API_KEYS_PATH` e os endpoints OTLP com a origem real), grade de linguagens, abas dos exemplos, código e notas. Linguagem e exemplo na URL com nuqs (`?language=go&example=go-grpc`), conteúdo em `instrumentation-examples.ts` (com teste: exemplo da URL, volta para o primeiro quando falta ou é de outra linguagem). Conferido no browser em 1440 px e 375 px
+- [x] Docs em largura total (`DocsArticle` sem `max-w-3xl`); as grades de cards de features e "Read next" passam a 3 colunas a partir de `xl`
+- [x] Guia `/docs/queries` (`queries-guide.ts`, `queries-page.tsx`, no "Get started"): busca de logs (palavras, frases, regex, campos, operadores, níveis, limites, receitas), query de alertas e dashboards (datasets, campos, `@atributo`, operadores, cálculo, grupos, exemplos), o que o Query builder aplica hoje e a busca global. Os 25 exemplos de busca de logs conferidos contra o `LogQuery.parse`. Seções com âncora e índice "On this page"; crases viram código inline (`docs-text.ts`, `docs-sections.tsx`, com teste), também nas páginas de feature
+- [x] llms.txt: `/llms.txt` (índice no formato llms.txt), `/llms-full.txt` (tudo num arquivo) e uma versão `.md` de cada página (`/docs/queries.md`, `/docs/features/logs.md`...), gerados do mesmo conteúdo dos docs (`llms-txt.ts`, com teste). Em dev a rota gera a cada requisição pelo Vite; no build, `npm run build:docs-text` grava `dist/docs-text.json`, servido por `kernel/infra/drivers/http/docs-text-router.ts` com a origem de cada requisição no lugar de `DOCS_ORIGIN_SENTINEL` (`shared/docs-origin.ts`). Links na barra lateral dos docs. Conferido no build servido localmente
+- [x] Print da tela do app em cada página de feature (22, em `client/assets/docs-screens/<slug>.webp`, 1,3 MB no total; `docs-screens.ts` com teste de que toda feature tem print). Tirados com uma conta de teste e dados de exemplo enviados por OTLP e tRPC ao banco de dev; a conta, a organização e o projeto foram apagados depois
+- [ ] Os prints envelhecem quando as telas mudam (o cabeçalho das páginas do app estava sendo trocado enquanto eram tirados): refazer com o seed e o script de captura
+- [ ] O Query builder roda um motor próprio (`interface/trpc/routers/queries.router.ts`) que ignora a maior parte dos filtros e agrupamentos, calcula só sobre a duração ou o valor e troca percentis por máximo ou média; o guia documenta isso. Trocar pelo motor das queries de alerta (`alert-query-sql.ts`) acabaria com a diferença
+- [ ] A ingestão de traces grava o `kind` do span deslocado em um (`getSpanKind` indexa `['INTERNAL', 'SERVER', ...]` pelo número do OTLP, em que 1 é INTERNAL e 2 é SERVER): um span SERVER fica CLIENT
+- [ ] A ingestão de traces escreve no log todos os headers da requisição, inclusive o `Authorization` com a API key
+- [ ] As telas do app ainda não têm link "Learn more" para a página da feature correspondente
+- [ ] Os docs ainda vivem no mesmo app (mesmo domínio, mesmo bundle). Se for para um subdomínio próprio (ex.: docs.tracklime.io) ou um gerador de site estático, é outra tarefa
+
+### Docs em português (2026-12-09)
+
+- [x] Seletor EN/PT no cabeçalho dos docs (`docs-locale.ts`, store persistida); sem escolha salva, o idioma vem do navegador (`docsLocaleOf`, com teste). O `lang` da página acompanha o idioma
+- [x] Conteúdo traduzido: as 22 páginas de features (`feature-docs-pt.ts`, seção a seção, herdando o código do inglês), o guia de queries (`queries-guide-pt.ts`, com os comentários dos exemplos), o Browser SDK (textos e comentários dos snippets) e os títulos, descrições e notas dos exemplos de instrumentação (`instrumentation-examples-pt.ts`; o código fica igual). Textos das telas em `docs-copy.tsx`
+- [x] Os rótulos do app (Sidebar, Settings, "Create alert", "Notify me"...) ficam como o app mostra, em inglês
+- [x] Âncoras das seções sem acento (`sectionId` normaliza), para os títulos em português
+- [x] Menu sem quebra de linha: itens com `whitespace-nowrap`, rótulo curto (`navTitle`) para títulos longos, e teste que limita o tamanho dos nomes e dos títulos de grupo nos dois idiomas
+- [x] Conferido no Chromium com `pt-BR`: lista de features, página de feature, instrumentação e troca para EN
+- [ ] `llms.txt`, `llms-full.txt` e os `.md` das páginas continuam só em inglês
+- [ ] O botão "Copy" dos blocos de código vem do `CodeBlock` do app e continua em inglês
+
+### Correção: checkbox e selects no estilo da plataforma (2026-12-08)
+
+- [x] O `Checkbox` marcado não mostrava o check: o ícone vinha de uma classe `bg-[url(...)]` com espaços dentro do SVG, que o Tailwind parte em várias classes e nunca gera. Agora o check (ou o traço, no estado parcial) é um ícone do lucide sobre o input, que fica preenchido com a cor primária; o `className` vai na caixa
+- [x] O último checkbox nativo (Channels, "Enable channel immediately") passou a usar o `Checkbox`
+- [x] Os `<select>` nativos de Settings (environment), Query Builder (agregação, campo, filtros, período) e Service Map (período) viraram `ChoiceSelect`; não sobra nenhum `<select>` nem checkbox nativo em `src/client`
+- [x] `ChoiceSelect` ganhou `placeholder`: um valor que não está entre as opções (ex.: o campo `*` da agregação) mostra o placeholder em vez de um gatilho vazio
+- [x] `Select`: borda primária no hover e aberto, placeholder esmaecido, chevron que gira ao abrir e item selecionado em primária
+- [x] Conferido num screenshot dos componentes renderizados com o CSS do build: desmarcado, marcado, parcial, desabilitado e o placeholder do select
+- [ ] A lista aberta do select e as telas (Settings, Query Builder, Service Map, Channels) não foram abertas num browser logado
+
 ### Conta do usuário: perfil e senha (2026-12-08)
 
 Pedido: faltava uma página para o usuário editar os próprios dados e a senha. Vocabulário novo em `docs/glossary.md` (conta, perfil, nome, renomear, trocar e-mail, trocar senha, senha atual).
@@ -984,3 +1029,58 @@ const sdk = new NodeSDK({
 
 sdk.start();
 ```
+
+### Preto da aplicação em #131415 (2026-12-09)
+
+- [x] `globals.css`: `--background` e `--sidebar` em `210 5% 7.84%` (= `rgb(19, 20, 21)`, conferido no Chrome); `--primary-foreground`, `--success-foreground` e `--warning-foreground` também. Para manter o contraste entre camadas: `--card` 11%, `--popover` 10% (mesmo tom) e `--muted` 14%
+- [x] Favicon e logos (`public/` e `src/client/assets/`): `#0a0a0a` virou `#131415`; borda das células do Heatmap também
+- [ ] Ficaram de fora de propósito: os véus `bg-black/50` e `bg-black/90` de modais e tooltips (são transparência, não cor de fundo), o fundo do `CodeBlock` (`#0d1117`, tema de código) e o rodapé dos e-mails (`#0f0f10`)
+- [ ] Não conferido no app logado: só o token no CSS gerado e a cor resultante
+
+### Nome do item no hover da sidebar (2026-12-09)
+
+- [x] Componente `Tooltip` no design system (`components/ui/tooltip.tsx`, sobre `@radix-ui/react-tooltip`, que já era dependência), no mesmo visual dos popovers: borda, sombra brutalista, texto mono
+- [x] Sidebar: cada ícone mostra o nome do item à direita ao passar o mouse ou focar pelo teclado, no lugar do `title` nativo (que demorava e tinha o visual do sistema). Os dois grupos usam um `SidebarLink` só; o link ganhou `aria-label` com o nome. `TooltipProvider` com 150 ms de espera e troca imediata entre itens vizinhos
+- [x] Conferido num harness com o `Sidebar` real e o CSS da aplicação no Chromium: o nome aparece ao lado do ícone e troca ao descer pela lista (Metrics → API Keys → Docs → Overview)
+- [ ] Não conferido no app logado (só o componente isolado)
+
+### Poppins como fonte da plataforma (2026-12-09)
+
+- [x] Poppins (400, 500, 600, 700, 900) carregada do Google Fonts em `src/client/index.html`, no lugar da Space Grotesk; `font-sans` do Tailwind é Poppins, e o `body` e os títulos usam `font-sans` (os títulos continuam em caixa alta e negrito)
+- [x] `font-mono` continua monoespaçado (Space Mono) e fica só em código e dado de máquina: `code`, `pre`, `kbd` e `samp` pelo CSS base, `CodeBlock`, código no Markdown e nos docs, corpo dos logs e das entradas da linha do tempo, atributos de log e de span, stack trace e breadcrumbs, busca de logs (sintaxe), regras de descarte, campos de JSON e segredos/chaves
+- [x] Saiu o `font-mono` decorativo (133 usos): componentes do design system (input, textarea, select, dropdown, badge, tabela, tabs, paginação, toast, tooltip, descrições de card e dialog), busca do cabeçalho, títulos de seção dos docs e da homepage, números de métricas, serviços, erros e gráficos, horários, IDs e versões
+- [x] Gráficos (Recharts, D3, canvas) não definem fonte própria e herdam a Poppins
+- [x] Conferido no Chromium: título, texto, descrição de card, badge, input e célula de tabela em Poppins (`document.fonts.check` confirma a carga); `pre` em Space Mono; homepage e `/docs/instrumentation` em Poppins
+- [ ] Não conferido no app logado (as telas com dados: logs, traces, métricas); só os componentes isolados e as páginas públicas
+- [ ] Ficaram como estavam: e-mails (fonte do sistema, Poppins não é confiável em cliente de e-mail) e o texto dos SVGs `logo.svg` e `logo-dark.svg` (Space Grotesk, não usados no app)
+
+### Telas de entrada em duas colunas, com o globo 3D (2026-12-09)
+
+- [x] `AuthShell` (login, cadastro e as duas telas de reset de senha): à esquerda o logo (`SiteLogo`), o card do formulário com sombra brutalista primária e um rótulo "Tracklime / Account"; à direita, a partir de `lg`, a chamada da homepage e o globo 3D de serviços dentro da moldura técnica. No celular só a coluna do formulário aparece
+- [x] O globo (`trace-globe.tsx`, `globe-geometry.ts` e o teste) e a moldura (`GlobeFrame`, extraída da homepage) passaram de `pages/landing` para `components/visualizations`, usados pela homepage e pelo `AuthShell`; o three.js continua carregando com `lazy`, depois do formulário
+- [x] Referências pela busca (o Behance quase não devolveu páginas próprias, então só títulos e descrições): Neubrutalism Login Screen Design (Behance), AeroKit UI Login01 Split Screen (Webflow), login escuro da Phylum (Dribbble)
+- [x] Conferido no Chromium com o servidor local: `/login` e `/register` em 1440 px (globo girando à direita) e `/login` em 375 px, sem scroll horizontal e sem erro no console
+- [ ] O chunk do three.js ainda é baixado no celular (o painel só fica escondido por CSS); o loop de animação fica parado porque o canvas não aparece
+- [x] Ícone do `SiteLogo` maior em relação ao nome: de 32 para 44 px, com o espaço até a palavra de 8 para 6 px (o desenho ocupa só a faixa do meio do SVG); cabe nos cabeçalhos de 64 px da homepage e da documentação
+
+### Páginas internas: cabeçalho, KPIs, listas e cores do tema (2026-12-09)
+
+Pedido: melhorar a UI das páginas internas, a partir de um screenshot da Overview (caixas dentro de caixas, cards de KPI com muito vazio, cores cruas). Referências pela busca (o Behance não devolveu páginas próprias, então só títulos e descrições): OpsPulse AI Monitoring Dashboard (Contra; quatro KPIs com P95), Terminal DevOps Monitoring Dashboard (escuro, com verde, âmbar e vermelho só para estado), Interactive Dashboard for CloudOps SaaS (Behance) e Bruddle Neo Brutalism UI kit (Dribbble; bordas fortes sem caixa dentro de caixa).
+
+- [x] Regra de saúde num lugar só (`lib/service-health.ts`, com teste): `errorRateOf`, `healthOf` (até 1% bom, até 5% degradado, acima fora do ar), `rankByErrorRate` e `needsAttention`. Overview, Services, Service Map e o mapa D3 usam essa regra; antes cada tela tinha os seus limites
+- [x] Primitivos novos no design system: `PageHeader` (eyebrow, h1, descrição e ações), `StatTile` (KPI com rótulo, valor grande, contexto e tom), `EmptyState`, `LinkList`/`LinkListItem`/`LinkListSkeleton` (linhas clicáveis encostadas no card, com barra de comparação) e `health-tone.ts` (classes de texto e preenchimento de cada tom)
+- [x] `Card` mais denso: cabeçalho `px-5 py-4`, título `text-base` (era `text-xl`), conteúdo `p-5`
+- [x] `PageHeader` em todas as páginas de lista e de configuração (Overview, Services, Service Map, Requests, Logs, Metrics, Errors, Alerts, Channels, Dashboards, Deployments, Uptime, Runbooks, End users, Status page, Settings e subpáginas, Account). Páginas de detalhe (trace, alerta, grupo de erros, dashboard, linha do tempo) mantêm o cabeçalho próprio, com voltar e estado
+- [x] KPIs com `StatTile` em Overview, Alerts, Metrics e Channels
+- [x] Overview redesenhada (`pages/dashboard/Home.tsx`); links para Requests com `serializeTracesFilters` (usavam `?service=`, que a tela não lê)
+- [x] Services: cards com estado de saúde e "seen", tabela com o `Table` do design system e o nome do serviço como link (era `<table>` crua com `tr onClick`)
+- [x] Layout em largura total (`h-full w-full`; Settings e Account perderam o `max-w-*`); padding responsivo
+- [x] Sidebar em três grupos com divisória; item ativo pelo prefixo mais específico (`active-nav-item.ts`, com teste) e `aria-current`
+- [x] Header: removido o segundo listener de Cmd+K (navegava para /queries junto com a busca); busca numa linha só; no celular só ícones de organização, busca e avatar, com o nome do projeto truncado; erros dos diálogos com `Notice`
+- [x] Cores cruas (`red/green/yellow-500` etc.) trocadas pelos tokens `destructive`, `success` e `warning` em 27 arquivos (fora landing, docs, blocos de código e visualizações categóricas)
+- [x] `prefers-reduced-motion` global em `globals.css`
+- [x] Conferido no Chromium contra o servidor local, com um usuário temporário e 60 spans enviados por OTLP: Overview (com e sem dados, 1440 e 375 px), Services, Service Map, Requests, Errors, Metrics, Alerts, Channels, Settings, API Keys, Help desk, Account, Logs, Dashboards, Deployments, Uptime e Runbooks, sem erro no console e sem scroll horizontal em 375 px. Usuário, organização, projeto e spans apagados do banco de dev no fim
+- [ ] `connected-apps-page.tsx` (de outra sessão) ainda tem o cabeçalho antigo e `max-w-4xl`
+- [ ] Gráficos categóricos (tipos de span, níveis de log, realce de código) continuam com as cores próprias, de propósito
+- [ ] Typecheck e lint não rodaram nesta tarefa (só quando pedidos); testes e build passaram
+
