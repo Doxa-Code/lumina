@@ -176,8 +176,7 @@ describe('RunAlertChecks', () => {
 
   it('skips alerts that are not due yet and alerts that are disabled', async () => {
     await storedAlert();
-    const disabled = await storedAlert();
-    disabled.disable();
+    const disabled = Alert.reconstitute({ ...(await storedAlert()).snapshot(), id: 'disabled-alert', enabled: false });
     await alerts.save(disabled);
 
     await runChecks().execute();

@@ -44,8 +44,7 @@ export class RunAlertChecks {
     const check = AlertCheck.of(threshold, query.calculation.operator, totals, now);
 
     const transition = alert.record(check);
-    await this.alerts.save(alert);
-    await this.alerts.recordCheck(alert.id, check);
+    await this.alerts.recordCheck(alert, check);
     if (transition !== null) {
       await this.alerts.recordTransition(alert, { event: transition, at: now, value: check.worstValue });
     }

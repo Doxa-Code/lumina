@@ -18,11 +18,16 @@ export class InMemoryAlertRepository implements AlertRepository {
   }
 
   async save(alert: Alert): Promise<void> {
-    this.alerts.set(alert.id, Alert.reconstitute(alert.snapshot()));
+    const stored = this.alerts.get(alert.id)?.snapshot();
+    const { definition, updatedAt } = alert.snapshot();
+    this.alerts.set(alert.id, Alert.reconstitute(stored ? { ...stored, definition, updatedAt } : alert.snapshot()));
   }
 
-  async recordCheck(alertId: string, check: AlertCheck): Promise<void> {
-    this.checks.set(alertId, [check, ...(this.checks.get(alertId) ?? [])]);
+  async recordCheck(alert: Alert, check: AlertCheck): Promise<void> {
+    const stored = this.alerts.get(alert.id)?.snapshot();
+    const { state, lastCheckedAt, lastTriggeredAt } = alert.snapshot();
+    if (stored) this.alerts.set(alert.id, Alert.reconstitute({ ...stored, state, lastCheckedAt, lastTriggeredAt }));
+    this.checks.set(alert.id, [check, ...(this.checks.get(alert.id) ?? [])]);
   }
 
   async latestChecks(alertId: string, limit: number): Promise<AlertCheck[]> {

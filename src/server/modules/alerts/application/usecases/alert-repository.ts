@@ -12,9 +12,13 @@ export interface AlertRepository {
   findById(projectId: string, id: string): Promise<Alert | null>;
   /** The enabled alerts of every project: the scheduler picks the ones that are due. */
   findEnabled(): Promise<Alert[]>;
-  /** Inserts the alert, or updates it when it already exists. */
+  /**
+   * Inserts the alert, or updates its definition when it already exists. Its state and whether it is enabled are
+   * left as stored: checks write the state, and enabling or disabling is done on its own.
+   */
   save(alert: Alert): Promise<void>;
-  recordCheck(alertId: string, check: AlertCheck): Promise<void>;
+  /** Records the check and the state the alert reached with it, leaving its definition as stored. */
+  recordCheck(alert: Alert, check: AlertCheck): Promise<void>;
   /** The latest checks of the alert, newest first. */
   latestChecks(alertId: string, limit: number): Promise<AlertCheck[]>;
   recordTransition(alert: Alert, transition: AlertTransitionRecord): Promise<void>;

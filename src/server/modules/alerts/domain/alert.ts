@@ -117,10 +117,6 @@ export class Alert extends AggregateRoot<string> {
     return right();
   }
 
-  disable(): void {
-    this.props = { ...this.props, enabled: false };
-  }
-
   /** Whether the scheduler should check the alert now: it is enabled and its frequency has passed since the last check. */
   isDueAt(now: Date): boolean {
     if (!this.props.enabled) return false;

@@ -181,7 +181,9 @@ export const alertsExtended = pgTable('alerts_extended', {
   severity: varchar('severity', { length: 50, enum: ALERT_SEVERITIES }).notNull().default('warning'),
   notificationChannelIds: jsonb('notification_channel_ids').$type<string[]>().notNull().default([]),
   notificationMessage: text('notification_message'),
-  evaluationInterval: integer('evaluation_interval').notNull().default(60), // in seconds
+  evaluationInterval: integer('evaluation_interval').notNull().default(60), // in seconds: the frequency of the checks
+  /** How many minutes before a check its query reads. */
+  windowMinutes: integer('window_minutes').notNull().default(5),
 
   enabled: boolean('enabled').default(true).notNull(),
   state: varchar('state', { length: 50, enum: ALERT_STATES }).notNull().default('ok'),

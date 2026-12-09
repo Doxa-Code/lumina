@@ -78,8 +78,7 @@ describe('Alert', () => {
   });
 
   it('is never due while disabled', () => {
-    const alert = newAlert();
-    alert.disable();
+    const alert = Alert.reconstitute({ ...newAlert().snapshot(), enabled: false });
     expect(alert.isDueAt(minutesAfter(60))).toBe(false);
   });
 
