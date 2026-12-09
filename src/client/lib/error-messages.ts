@@ -8,6 +8,13 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   TOO_MANY_PASSWORD_RESET_REQUESTS: 'Too many password reset requests from your network. Try again in a few minutes.',
   ERROR_GROUPS_NOT_FOUND: 'Some of these errors no longer exist. The list was refreshed.',
   ASSIGNEE_NOT_MEMBER: 'Errors can only be assigned to members of this organization.',
+  ALERT_NOT_FOUND: 'This alert no longer exists in the project.',
+  ALERT_FIELD_UNKNOWN: 'The query uses a field its dataset does not have. Pick a field from the list or write an attribute as @name.',
+  ALERT_CALCULATION_FIELD_REQUIRED: 'Choose the field the calculation reads.',
+  ALERT_CALCULATION_FIELD_NOT_NUMERIC: 'The calculation needs a field that holds numbers.',
+  ALERT_WINDOW_OUT_OF_RANGE: 'The window must be from 1 minute to 1 day.',
+  ALERT_FREQUENCY_OUT_OF_RANGE: 'The frequency must be from 1 minute to 1 day.',
+  NOTIFICATION_CHANNEL_NOT_FOUND: 'One of the channels no longer exists. Pick the channels again.',
   UNEXPECTED_ERROR: 'Something went wrong on our side. Try again in a few minutes.',
 };
 

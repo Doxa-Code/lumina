@@ -38,3 +38,19 @@ Vocabulário do negócio do Tracklime. Cada conceito tem **um** termo em inglês
 | juntar grupos | merge error groups | Levar grupos para dentro de um grupo destino: as impressões digitais deles passam a contar no destino (`merged fingerprints`) e eles deixam de existir. |
 | sincronizar grupos | sync error groups | Abrir grupos para erros novos e recontar os existentes a partir das ocorrências, sem mexer em status nem responsável. |
 | histograma de erros | error histogram | Ocorrências por hora nas últimas 24 horas, da hora mais antiga para a mais recente. |
+
+## Alertas (`src/server/modules/alerts`)
+
+| Português | English | Significado |
+|---|---|---|
+| alerta | alert | Query cujo cálculo é comparado a um threshold numa janela, com a frequência definida, avisando os canais quando começa a disparar. |
+| query do alerta | alert query | O que o alerta lê: dataset (`traces`, `logs` ou `metrics`), filtros, cálculo e agrupamento. Campo `@chave` lê o atributo `chave` do evento ou do recurso. |
+| cálculo | calculation | Como os eventos de um grupo viram um número: `count`, `avg`, `sum`, `min`, `max`, `p50`, `p95` ou `p99` de um campo numérico (count não lê campo). Escrito como `MAX(@billedDuration)`. |
+| grupo | group | Combinação de valores dos campos de agrupamento; sem agrupamento, um grupo só. |
+| threshold | threshold | Comparação (`>`, `>=`, `<`, `<=`, `=`, `!=`) e número contra os quais o valor de cada grupo é testado. |
+| janela | window | Quantos minutos antes do check a query lê: de 1 minuto a 1 dia. |
+| frequência | frequency | De quantos em quantos minutos o alerta é checado: de 1 minuto a 1 dia. |
+| check | alert check | Uma execução do alerta. Dispara (`triggered`) quando algum grupo passa do threshold; senão passa (`passed`). Sem eventos, count vale 0 e os outros cálculos não têm valor. |
+| prévia do check | check preview | Check feito com a definição ainda não salva, para ver o gráfico, os grupos e se dispararia. Não muda o alerta. |
+| estado do alerta | alert state | `ok` (o último check passou) ou `firing` (disparou). `pending` e `silenced` vêm dos alertas antigos; um alerta `silenced` só registra os checks. |
+| canal de notificação | notification channel | Destino dos avisos do alerta (Slack, e-mail, webhook, PagerDuty, Opsgenie). O alerta avisa quando começa a disparar. |
