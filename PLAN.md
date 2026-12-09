@@ -859,6 +859,26 @@ Referência: baselime.io/product/dashboards. Módulo `dashboards` (`src/server/m
 - [ ] Drill-down para logs leva o período por `from`/`to`; conferir quando a tela de logs nova ler esses parâmetros
 - [ ] `auth.register` sem `organizationName` dá 500 quando o slug da organização gerada já existe, e deixa o usuário gravado sem organização (achado na conferência, fora deste módulo)
 
+### Centro de suporte: do usuário final ao help desk (2026-12-08)
+
+Pedido: o que falta para o Tracklime ser um centro de observabilidade e de ajuda ao suporte (itens 1 a 8). O item 4 (fluxo de trabalho dos erros) ficou com outra sessão.
+
+- [x] 1. Filtros por atributo (`chave=valor`) em traces e logs; páginas de usuário final (`/end-users`, `/end-users/:identifier`) e de sessão do navegador (`/sessions/:sessionId`) com a linha do tempo (módulo `support`)
+- [x] 2. Busca global (⌘K): trace id, span id, e-mail ou texto levam a trace, usuário final, grupo de erros, serviço, requisição ou log
+- [x] 3. Links compartilháveis: período e filtros na URL e botão "Copy link" nas telas de suporte
+- [x] 5. Deploys e versões (módulo `deployments`): `POST /v1/deployments` (chave `ingest`), versão nova detectada nos spans (`service.version`), tela Deployments com requisições, falhas e erros novos depois de cada versão
+- [x] 6. SDK de navegador (módulo `browser`): `/sdk/browser.js` e `/sdk/browser-recorder.js` (erros, requisições, logs, usuário e sessão), source maps (`POST /v1/sourcemaps`) com a pilha simbolizada no span, gravação de sessão (`POST /v1/recordings`, rrweb) com replay na página da sessão; arquivos no S3 (MinIO de development no Dokploy)
+- [x] 7. Uptime (módulo `uptime`): monitores HTTP checados a cada minuto, caem depois de 2 falhas seguidas e avisam os canais dos alertas. Status page pública (módulo `status-pages`) em `/status/:slug`, com 90 dias de uptime e incidentes. Runbooks (módulo `runbooks`) em Markdown, mostrados com os grupos de erros pela regra (texto do erro e/ou serviço) ou fixados à mão
+- [x] 8. Página do grupo de erros (`/error-groups/:id`, link na lista de erros e na busca global) com a ocorrência mais recente (usuário final, sessão, release, pilha), runbooks com fixar/desafixar, help desk e assistente
+- [x] 8. Help desk genérico (módulo `helpdesk`): webhook https por projeto em `/settings/helpdesk`, assinado com HMAC-SHA256 (`X-Tracklime-Signature: sha256=...`), segredo `whsec_` gerado e trocável; "Send to help desk" grava o `ticketUrl` da resposta, e dá para ligar um ticket aberto à mão
+- [x] 8. API de contexto: `GET /v1/end-users/:identifier/context` com chave `read` (a tela de API Keys passou a escolher `ingest` ou `read`)
+- [x] 8. Assistente (módulo `assistant`, Azure AI `gpt-5.4-mini` pela API v1 de chat completions): explica um grupo de erros (com os runbooks) e resume a linha do tempo de um usuário final ou sessão no período da tela. A telemetria vai ao modelo como dado, entre `<telemetry>`. Sem `AZURE_OPENAI_*` o painel some
+- [x] Conferido com o app rodando: 27 passos ponta a ponta (ingestão, grupo de erros, help desk assinado, assistente na Azure, API de contexto com chaves `read`/`ingest`/sem chave, uptime, status page pública, deploy, SDK) e as telas do grupo de erros e do help desk num Chrome logado; dados de teste apagados
+- [ ] MinIO/S3 de produção: sem `S3_*` em produção, source maps e gravações respondem `FILE_STORAGE_UNAVAILABLE`
+- [ ] Variáveis `AZURE_OPENAI_*` e `APP_URL` (links de volta no ticket) na produção
+- [ ] `@aws-sdk/s3-request-presigner` entrou nas dependências e talvez não seja usado
+- [ ] O resumo do grupo de erros acha a ocorrência mais recente pela mensagem (igual, ou o começo até o primeiro número): mensagens muito genéricas podem trazer o span de outro grupo do mesmo serviço
+
 ### Fase 11: Endurecimento da recuperação de senha (concluída em 2026-12-03)
 
 - [x] Pedido responde igual quando o e-mail não sai e antes de gravar/enviar (sem revelar conta por resposta ou tempo)

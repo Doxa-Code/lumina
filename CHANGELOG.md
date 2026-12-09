@@ -19,6 +19,17 @@ Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato seg
 
 ### Adicionado
 
+- Página de cada grupo de erros, aberta pela lista de erros ou pela busca global: a ocorrência mais recente com o usuário final, a sessão do navegador, a release e a pilha; os runbooks que valem para o erro (dá para fixar outros); os tickets do help desk; e o assistente.
+- Help desk: configure em Settings › Help desk o webhook do seu help desk. "Send to help desk" envia o grupo de erros como JSON assinado (`X-Tracklime-Signature`, HMAC-SHA256), com links de volta ao Tracklime, e mostra o ticket que o help desk responder. Um ticket aberto à mão pode ser ligado pelo link.
+- API de contexto: `GET /v1/end-users/:identifier/context`, com uma chave de API `read`, responde o que o usuário final passou (7 dias por padrão). Na tela de API Keys dá para escolher entre chave `ingest` e `read`.
+- Assistente (Azure AI): explica um grupo de erros e resume a linha do tempo de um usuário final ou de uma sessão, para o atendimento. Só aparece quando `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY` e `AZURE_OPENAI_MODEL` estão configurados.
+- Uptime: monitores HTTP checados a cada minuto, com o uptime de 90 dias; quando um monitor cai (2 falhas seguidas) ou volta, os canais de notificação dele são avisados.
+- Status page pública em `/status/<endereço>`: os monitores escolhidos e os incidentes, com atualizações, que a equipe publica.
+- Runbooks: passos em Markdown que aparecem com os grupos de erros cujo texto ou serviço casam com a regra, ou onde forem fixados.
+- SDK de navegador (`/sdk/browser.js`): erros, requisições e logs da aplicação web, com usuário e sessão; source maps para ler a pilha original; gravação da sessão, com replay na página da sessão.
+- Deploys: `POST /v1/deployments` (ou a versão nova vista nos spans) registra cada versão, e a tela Deployments mostra requisições, falhas e erros novos depois de cada uma.
+- Usuários finais e sessões do navegador: a linha do tempo de requisições e logs de uma pessoa ou de uma visita, com filtros por atributo (`chave=valor`) e links que guardam período e filtros.
+- Busca global (⌘K): um trace id, span id, e-mail ou texto leva direto ao trace, usuário final, grupo de erros, serviço, requisição ou log.
 - Dashboards no estilo da Baselime: widget de query, que desenha em linha, área ou barras a mesma query dos alertas (dataset, filtros, cálculo e agrupamento) no período do dashboard (15 minutos a 30 dias, na URL). Clicar num ponto do gráfico abre os traces ou logs daquele intervalo e grupo, e "Create alert" no menu do widget começa um alerta com a query dele. Um dashboard é privado do dono ou compartilhado com o time; só o dono troca, e quando é do time dá para copiar o link.
 - Alertas sobre uma query: escolha o dataset (traces, logs ou métricas), filtros, agrupamento e o cálculo (contagem, média, soma, mínimo, máximo ou percentis de uma coluna ou de um atributo `@chave`), o threshold, a janela e a frequência. "Check alert" mostra antes de salvar se o alerta dispararia, com o gráfico de cada grupo e a faixa do threshold. A página do alerta mostra os últimos checks, o histórico e se o alerta está ligado. Os alertas são checados a cada minuto e avisam os canais quando começam a disparar.
 - Botão "Notify me" no Query Builder e na tela de erros: abre um alerta novo já com a query.
