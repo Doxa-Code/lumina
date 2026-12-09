@@ -64,6 +64,11 @@ export const spans = pgTable(
       table.traceId,
       table.spanId
     ),
+    // The global search finds the trace of a span id.
+    projectSpanIdx: index('spans_project_span_idx').on(table.projectId, table.spanId),
+    // Attribute filters and timelines match attributes by containment (@>), which these indexes answer.
+    attributesIdx: index('spans_attributes_idx').using('gin', table.attributes),
+    resourceAttributesIdx: index('spans_resource_attributes_idx').using('gin', table.resourceAttributes),
   })
 );
 
@@ -111,6 +116,8 @@ export const logs = pgTable(
       table.severityNumber,
       table.timestamp
     ),
+    attributesIdx: index('logs_attributes_idx').using('gin', table.attributes),
+    resourceAttributesIdx: index('logs_resource_attributes_idx').using('gin', table.resourceAttributes),
   })
 );
 

@@ -15,6 +15,10 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   ALERT_WINDOW_OUT_OF_RANGE: 'The window must be from 1 minute to 1 day.',
   ALERT_FREQUENCY_OUT_OF_RANGE: 'The frequency must be from 1 minute to 1 day.',
   NOTIFICATION_CHANNEL_NOT_FOUND: 'One of the channels no longer exists. Pick the channels again.',
+  ATTRIBUTE_FILTER_INVALID: 'Write an attribute filter as key=value, for example enduser.id=42.',
+  TIMELINE_SUBJECT_INVALID: 'Enter an identifier with up to 256 characters.',
+  TIMELINE_PERIOD_INVALID: 'Pick a period that starts before it ends and spans at most 31 days.',
+  SEARCH_TERM_INVALID: 'Type at least 2 characters to search.',
   UNEXPECTED_ERROR: 'Something went wrong on our side. Try again in a few minutes.',
 };
 

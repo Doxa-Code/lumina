@@ -54,3 +54,16 @@ Vocabulário do negócio do Tracklime. Cada conceito tem **um** termo em inglês
 | prévia do check | check preview | Check feito com a definição ainda não salva, para ver o gráfico, os grupos e se dispararia. Não muda o alerta. |
 | estado do alerta | alert state | `ok` (o último check passou) ou `firing` (disparou). `pending` e `silenced` vêm dos alertas antigos; um alerta `silenced` só registra os checks. |
 | canal de notificação | notification channel | Destino dos avisos do alerta (Slack, e-mail, webhook, PagerDuty, Opsgenie). O alerta avisa quando começa a disparar. |
+
+## Suporte (`src/server/modules/support`)
+
+| Português | English | Significado |
+|---|---|---|
+| usuário final | end user | Pessoa que usa a aplicação observada (não confundir com o usuário do Tracklime). A telemetria a nomeia pelos atributos `enduser.id`, `user.id`, `enduser.email` ou `user.email`, nessa ordem de preferência. |
+| sessão do navegador | browser session | Uma visita à aplicação web observada, do SDK do navegador, identificada pelo atributo `session.id`. Não confundir com a sessão de login do Tracklime (`session`). |
+| linha do tempo | timeline | O que um usuário final ou uma sessão do navegador passou num período: requisições (traces) e logs, do mais recente ao mais antigo, com o resumo (primeira e última vez, requisições, falhas, logs de erro, serviços). Mostra até 200 requisições e 200 logs. |
+| período da linha do tempo | timeline period | Intervalo lido pela linha do tempo: por padrão os últimos 7 dias, no máximo 31. |
+| requisição | request | Um trace inteiro, contado pelo span raiz; falhou quando algum span dele terminou com `ERROR`. |
+| filtro por atributo | attribute filter | `chave=valor` que mantém só spans ou logs com esse atributo (ou atributo de recurso). Número e booleano também casam com o valor tipado (`status=500` acha o número 500). |
+| busca global | global search | Caixa única (⌘K) que leva um trace id, um span id, um e-mail ou um texto ao que ele nomeia: trace, usuário final, grupo de erros, serviço, requisição ou log. |
+| termo de busca | search term | O que se digita na busca global: de 2 a 200 caracteres. Classificado como trace id (32 hex), span id (16 hex), e-mail ou texto. |

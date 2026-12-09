@@ -50,6 +50,13 @@
       "when": 1796779901697,
       "tag": "0006_error_group_merged_fingerprints",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796780069426,
+      "tag": "0007_support_attribute_indexes",
+      "breakpoints": true
     }
   ]
 }
