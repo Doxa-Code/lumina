@@ -1,7 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import React, { Suspense, useEffect, useRef } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
+import { PageLoading } from '../ui/page-loading';
 import { trpc } from '../../lib/trpc';
 import { useAuthStore } from '../../stores/authStore';
 import { useProjectStore } from '../../stores/projectStore';
@@ -63,7 +64,9 @@ export function Layout() {
         <Header />
         <main className="flex-1 overflow-auto p-4 md:p-6 lg:p-8">
           <div className="h-full w-full">
-            <Outlet />
+            <Suspense fallback={<PageLoading />}>
+              <Outlet />
+            </Suspense>
           </div>
         </main>
       </div>

@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { Button } from '../../components/ui/button';
+import { PageLoading } from '../../components/ui/page-loading';
 import { SiteLogo } from '../../components/layout/site-logo';
 import { BROWSER_SDK_PATH, FEATURE_DOCS_PATH, INSTRUMENTATION_DOCS_PATH, MCP_DOCS_PATH, QUERIES_DOCS_PATH, featureDocPath } from '../../lib/app-paths';
 import { cn } from '../../lib/utils';
@@ -91,7 +92,9 @@ export function DocsLayout() {
           </DocsNavGroup>
         </nav>
         <main className="min-h-0 min-w-0 flex-1">
-          <Outlet />
+          <Suspense fallback={<PageLoading />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

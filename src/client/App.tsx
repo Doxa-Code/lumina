@@ -1,53 +1,11 @@
-import React from 'react';
+import React, { type ComponentType, Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NuqsAdapter } from 'nuqs/adapters/react-router/v6';
 import { trpc, createTRPCClient } from './lib/trpc';
 import { Layout } from './components/layout/Layout';
-import { LoginPage } from './pages/auth/Login';
-import { RegisterPage } from './pages/auth/Register';
-import { PasswordResetRequestPage } from './pages/auth/password-reset-request-page';
-import { PasswordResetCompletionPage } from './pages/auth/password-reset-completion-page';
-import { HomePage } from './pages/dashboard/Home';
-import { TracesPage } from './pages/traces/TracesPage';
-import { TraceDetailPage } from './pages/traces/TraceDetailPage';
-import { LogsPage } from './pages/logs/LogsPage';
-import { ServicesPage } from './pages/services/ServicesPage';
-import { ServiceMapPage } from './pages/services/ServiceMapPage';
-import { ErrorsPage } from './pages/errors/errors-page';
-import { QueryBuilderPage } from './pages/queries/QueryBuilderPage';
-import { MetricsPage } from './pages/metrics/MetricsPage';
-import { SettingsPage } from './pages/settings/SettingsPage';
-import { ApiKeysPage } from './pages/settings/ApiKeysPage';
-import { TeamMembersPage } from './pages/settings/TeamMembersPage';
-import { DataRetentionPage } from './pages/settings/DataRetentionPage';
-import { SecurityPage } from './pages/settings/SecurityPage';
-import { AlertsPage } from './pages/alerts/AlertsPage';
-import { AlertPage } from './pages/alerts/alert-page';
-import { ChannelsPage } from './pages/alerts/ChannelsPage';
-import { DashboardsPage } from './pages/dashboards/DashboardsPage';
-import { DashboardViewPage } from './pages/dashboards/DashboardViewPage';
-import { DashboardEditPage } from './pages/dashboards/DashboardEditPage';
-import { InstrumentationPage } from './pages/docs/instrumentation-page';
-import { EndUsersPage } from './pages/support/end-users-page';
-import { EndUserPage } from './pages/support/end-user-page';
-import { BrowserSessionPage } from './pages/support/browser-session-page';
-import { DeploymentsPage } from './pages/deployments/deployments-page';
-import { BrowserSdkPage } from './pages/docs/browser-sdk-page';
 import { DocsLayout } from './pages/docs/docs-layout';
-import { FeaturesPage } from './pages/docs/features-page';
-import { FeatureDocPage } from './pages/docs/feature-doc-page';
-import { QueriesPage } from './pages/docs/queries-page';
-import { McpPage } from './pages/docs/mcp-page';
-import { UptimePage } from './pages/uptime/uptime-page';
-import { StatusPageSettingsPage } from './pages/status-pages/status-page-settings-page';
-import { PublicStatusPage } from './pages/status-pages/public-status-page';
-import { RunbooksPage } from './pages/runbooks/runbooks-page';
-import { ErrorGroupPage } from './pages/support/error-group-page';
-import { HelpdeskSettingsPage } from './pages/settings/helpdesk-settings-page';
-import { AccountPage } from './pages/account/account-page';
-import { OAuthConsentPage } from './pages/oauth/oauth-consent-page';
-import { ConnectedAppsPage } from './pages/settings/connected-apps-page';
+import { PageLoading } from './components/ui/page-loading';
 import { OAUTH_AUTHORIZE_PATH } from '../shared/mcp-paths';
 import { useAuthStore } from './stores/authStore';
 import { useProjectStore } from './stores/projectStore';
@@ -73,8 +31,57 @@ import {
   STATUS_PAGE_SETTINGS_PATH,
   UPTIME_PATH,
 } from './lib/app-paths';
-import { LandingPage } from './pages/landing/landing-page';
 import { PASSWORD_RESET_COMPLETION_PATH, PASSWORD_RESET_REQUEST_PATH } from '../shared/password-reset-link';
+
+/** A page whose code downloads the first time it is opened, so the first screen loads only what it shows. */
+function page<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
+  return lazy(() => load().then((module) => ({ default: module[name] })));
+}
+
+const LoginPage = page(() => import('./pages/auth/Login'), 'LoginPage');
+const RegisterPage = page(() => import('./pages/auth/Register'), 'RegisterPage');
+const PasswordResetRequestPage = page(() => import('./pages/auth/password-reset-request-page'), 'PasswordResetRequestPage');
+const PasswordResetCompletionPage = page(() => import('./pages/auth/password-reset-completion-page'), 'PasswordResetCompletionPage');
+const HomePage = page(() => import('./pages/dashboard/Home'), 'HomePage');
+const TracesPage = page(() => import('./pages/traces/TracesPage'), 'TracesPage');
+const TraceDetailPage = page(() => import('./pages/traces/TraceDetailPage'), 'TraceDetailPage');
+const LogsPage = page(() => import('./pages/logs/LogsPage'), 'LogsPage');
+const ServicesPage = page(() => import('./pages/services/ServicesPage'), 'ServicesPage');
+const ServiceMapPage = page(() => import('./pages/services/ServiceMapPage'), 'ServiceMapPage');
+const ErrorsPage = page(() => import('./pages/errors/errors-page'), 'ErrorsPage');
+const QueryBuilderPage = page(() => import('./pages/queries/QueryBuilderPage'), 'QueryBuilderPage');
+const MetricsPage = page(() => import('./pages/metrics/MetricsPage'), 'MetricsPage');
+const SettingsPage = page(() => import('./pages/settings/SettingsPage'), 'SettingsPage');
+const ApiKeysPage = page(() => import('./pages/settings/ApiKeysPage'), 'ApiKeysPage');
+const TeamMembersPage = page(() => import('./pages/settings/TeamMembersPage'), 'TeamMembersPage');
+const DataRetentionPage = page(() => import('./pages/settings/DataRetentionPage'), 'DataRetentionPage');
+const SecurityPage = page(() => import('./pages/settings/SecurityPage'), 'SecurityPage');
+const AlertsPage = page(() => import('./pages/alerts/AlertsPage'), 'AlertsPage');
+const AlertPage = page(() => import('./pages/alerts/alert-page'), 'AlertPage');
+const ChannelsPage = page(() => import('./pages/alerts/ChannelsPage'), 'ChannelsPage');
+const DashboardsPage = page(() => import('./pages/dashboards/DashboardsPage'), 'DashboardsPage');
+const DashboardViewPage = page(() => import('./pages/dashboards/DashboardViewPage'), 'DashboardViewPage');
+const DashboardEditPage = page(() => import('./pages/dashboards/DashboardEditPage'), 'DashboardEditPage');
+const InstrumentationPage = page(() => import('./pages/docs/instrumentation-page'), 'InstrumentationPage');
+const EndUsersPage = page(() => import('./pages/support/end-users-page'), 'EndUsersPage');
+const EndUserPage = page(() => import('./pages/support/end-user-page'), 'EndUserPage');
+const BrowserSessionPage = page(() => import('./pages/support/browser-session-page'), 'BrowserSessionPage');
+const DeploymentsPage = page(() => import('./pages/deployments/deployments-page'), 'DeploymentsPage');
+const BrowserSdkPage = page(() => import('./pages/docs/browser-sdk-page'), 'BrowserSdkPage');
+const FeaturesPage = page(() => import('./pages/docs/features-page'), 'FeaturesPage');
+const FeatureDocPage = page(() => import('./pages/docs/feature-doc-page'), 'FeatureDocPage');
+const QueriesPage = page(() => import('./pages/docs/queries-page'), 'QueriesPage');
+const McpPage = page(() => import('./pages/docs/mcp-page'), 'McpPage');
+const UptimePage = page(() => import('./pages/uptime/uptime-page'), 'UptimePage');
+const StatusPageSettingsPage = page(() => import('./pages/status-pages/status-page-settings-page'), 'StatusPageSettingsPage');
+const PublicStatusPage = page(() => import('./pages/status-pages/public-status-page'), 'PublicStatusPage');
+const RunbooksPage = page(() => import('./pages/runbooks/runbooks-page'), 'RunbooksPage');
+const ErrorGroupPage = page(() => import('./pages/support/error-group-page'), 'ErrorGroupPage');
+const HelpdeskSettingsPage = page(() => import('./pages/settings/helpdesk-settings-page'), 'HelpdeskSettingsPage');
+const AccountPage = page(() => import('./pages/account/account-page'), 'AccountPage');
+const OAuthConsentPage = page(() => import('./pages/oauth/oauth-consent-page'), 'OAuthConsentPage');
+const ConnectedAppsPage = page(() => import('./pages/settings/connected-apps-page'), 'ConnectedAppsPage');
+const LandingPage = page(() => import('./pages/landing/landing-page'), 'LandingPage');
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -115,6 +122,8 @@ export function App() {
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <NuqsAdapter>
+          {/* The layouts hold their own boundary, so a page that downloads keeps the sidebar on screen. */}
+          <Suspense fallback={<PageLoading />}>
           <Routes>
             {/* Open to everyone: a signed-in user sees it too, with a way back to the app. */}
             <Route path={LANDING_PATH} element={<LandingPage />} />
@@ -189,6 +198,7 @@ export function App() {
               <Route path={ACCOUNT_PATH} element={<AccountPage />} />
             </Route>
           </Routes>
+          </Suspense>
           </NuqsAdapter>
         </BrowserRouter>
       </QueryClientProvider>
