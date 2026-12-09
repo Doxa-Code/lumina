@@ -1,5 +1,4 @@
-import { sql } from 'drizzle-orm';
-import { logs, projects } from '../../../../../infrastructure/database/schema/index.js';
+import { logs } from '../../../../../infrastructure/database/schema/index.js';
 import type { Database } from '../../../../kernel/infra/db/client.js';
 import type { LogStore } from '../../application/usecases/log-store.js';
 import type { LogRecord } from '../../domain/log-record.js';
@@ -25,16 +24,5 @@ export class DrizzleLogStore implements LogStore {
         resourceAttributes: record.resourceAttributes,
       })),
     );
-  }
-
-  async deleteExpired(now: Date): Promise<number> {
-    const deleted = await this.db
-      .delete(logs)
-      .where(
-        sql`${logs.timestamp} < ${now.toISOString()}::timestamptz - (
-          SELECT CAST(${projects.retentionDays} AS INTEGER) * interval '1 day' FROM ${projects} WHERE ${projects.id} = ${logs.projectId})`,
-      )
-      .returning({ id: logs.id });
-    return deleted.length;
   }
 }

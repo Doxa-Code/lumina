@@ -29,6 +29,8 @@ Vocabulário do negócio do Tracklime. Cada conceito tem **um** termo em inglês
 | trocar senha | change password | Substituir a senha informando a atual. Encerra a redefinição pendente e as sessões iniciadas antes; quem trocou recebe um token de sessão novo. |
 | senha atual | current password | Senha que o usuário informa para trocar a senha ou o e-mail: prova que é ele, e não alguém com uma sessão aberta. |
 | limite de pedidos por endereço | password reset request limit | Máximo de pedidos de redefinição de senha vindos do mesmo endereço: 10 a cada 15 minutos. Acima disso a resposta é `TOO_MANY_PASSWORD_RESET_REQUESTS`. |
+| retenção | retention | Quantos dias o projeto guarda a telemetria (`retentionDays`, de 1 a 365): logs, spans e métricas mais antigos são apagados uma vez por dia, em lotes. |
+| tipo de telemetria | telemetry kind | Logs, spans ou métricas: o que a retenção do projeto apaga. |
 
 ## Erros (`src/server/modules/errors`)
 
@@ -173,7 +175,6 @@ Vocabulário do negócio do Tracklime. Cada conceito tem **um** termo em inglês
 | histograma de logs | log histogram | Quantos logs da busca caem em cada intervalo do período, separados por nível; o menor intervalo (de 10 segundos a 1 dia) que dê até 60 barras, mais uma quando o período não começa no limite de um intervalo. |
 | valores do campo | field values | Os valores mais frequentes de um campo entre os logs da busca, com a contagem: o painel de campos à esquerda. |
 | regra de descarte | log drop rule | Regra do projeto aplicada na ingestão, antes de gravar: descarta os logs de um serviço (`service`) ou de um nó (`node`, atributo de recurso `host.name` ou `k8s.node.name`), ou remove um campo (`field`) de todos os logs. No máximo 50 por projeto, sem repetir tipo e valor. |
-| retenção | retention | Quantos dias o projeto guarda os logs (`retentionDays`, de 1 a 365). Logs mais antigos são apagados uma vez por dia. |
 
 ## Dashboards (`src/server/modules/dashboards`)
 

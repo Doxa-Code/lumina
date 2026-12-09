@@ -77,9 +77,9 @@ async function main() {
   const container = createContainer(createAdapters(db, env.value));
   const mcpAccess = createMcpAccess(db);
   const appRouter = createAppRouter(container, supportCenter, mcpAccess);
-  const applyLogRetention = async () => {
-    const applied = await container.applyLogRetention.execute();
-    console.log(`[Logs] Retention deleted ${applied.deleted} log(s)`);
+  const applyDataRetention = async () => {
+    const { deleted } = await container.applyDataRetention.execute();
+    console.log(`[Retention] Deleted ${deleted.logs} log(s), ${deleted.spans} span(s) and ${deleted.metrics} metric point(s)`);
   };
   const checkAlerts = async () => {
     const run = await container.runAlertChecks.execute();
@@ -167,7 +167,7 @@ async function main() {
     console.log(`  - MCP: POST http://localhost:${PORT}/mcp (OAuth)`);
 
     // Start background jobs for alerts, SLOs, and anomaly detection
-    startScheduler({ checkAlerts, applyLogRetention });
+    startScheduler({ checkAlerts, applyDataRetention });
     uptimeTimer = setInterval(() => {
       supportCenter.runDueUptimeChecks
         .execute()

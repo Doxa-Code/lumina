@@ -204,18 +204,6 @@ describe('DrizzleLogSearch aggregates', () => {
   });
 });
 
-describe('DrizzleLogStore.deleteExpired', () => {
-  it('deletes the logs older than the retention of their project', async () => {
-    await log({ body: 'kept', minutesAgo: 6 * 24 * 60 });
-    await log({ body: 'expired', minutesAgo: 8 * 24 * 60 });
-    await log({ body: 'kept by a longer retention', minutesAgo: 8 * 24 * 60, project: OTHER_PROJECT });
-
-    expect(await store.deleteExpired(NOW)).toBe(1);
-    const left = await sql<{ body: string }[]>`SELECT body FROM logs ORDER BY body`;
-    expect(left.map((row) => row.body)).toEqual(['kept', 'kept by a longer retention']);
-  });
-});
-
 describe('DrizzleLogDropRuleRepository', () => {
   const rule = (id: string, value: string, projectId = PROJECT) =>
     LogDropRule.reconstitute({ id, projectId, kind: 'service', value, createdAt: new Date(NOW.getTime() + Number(id.slice(-1)) * 1000) });

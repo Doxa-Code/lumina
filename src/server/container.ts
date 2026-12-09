@@ -119,7 +119,6 @@ import { ListSpanLogs } from './modules/tracing/application/usecases/list-span-l
 import type { ServiceCalls } from './modules/tracing/application/usecases/service-calls.js';
 import type { SpanLogs } from './modules/tracing/application/usecases/span-logs.js';
 import { DrizzleTracingTelemetry } from './modules/tracing/infra/db/drizzle-tracing-telemetry.js';
-import { ApplyLogRetention } from './modules/logs/application/usecases/apply-log-retention.js';
 import { DraftLogAlert } from './modules/logs/application/usecases/draft-log-alert.js';
 import { GetLogHistogram } from './modules/logs/application/usecases/get-log-histogram.js';
 import { IngestLogs } from './modules/logs/application/usecases/ingest-logs.js';
@@ -133,6 +132,9 @@ import { SearchLogs } from './modules/logs/application/usecases/search-logs.js';
 import { DrizzleLogDropRuleRepository } from './modules/logs/infra/db/drizzle-log-drop-rule-repository.js';
 import { DrizzleLogSearch } from './modules/logs/infra/db/drizzle-log-search.js';
 import { DrizzleLogStore } from './modules/logs/infra/db/drizzle-log-store.js';
+import { ApplyDataRetention } from './modules/identity/application/usecases/apply-data-retention.js';
+import type { ExpiredTelemetry } from './modules/identity/application/usecases/expired-telemetry.js';
+import { DrizzleExpiredTelemetry } from './modules/identity/infra/db/drizzle-expired-telemetry.js';
 import type { AnyRouter } from '@trpc/server';
 import { AuthenticateMcpRequest } from './modules/mcp/application/usecases/authenticate-mcp-request.js';
 import { ApproveAuthorization, DenyAuthorization, ReviewAuthorizationRequest } from './modules/mcp/application/usecases/authorize-mcp-client.js';
@@ -176,6 +178,7 @@ export interface Adapters {
   logSearch: LogSearch;
   logDropRules: LogDropRuleRepository;
   logStore: LogStore;
+  expiredTelemetry: ExpiredTelemetry;
 }
 
 const reportPasswordResetEmailNotSent = (reason: string) => console.error(`Password reset email not sent: ${reason}`);
@@ -224,6 +227,7 @@ export function createAdapters(database: Database, env: Env): Adapters {
     logSearch: new DrizzleLogSearch(database),
     logDropRules: new DrizzleLogDropRuleRepository(database),
     logStore: new DrizzleLogStore(database),
+    expiredTelemetry: new DrizzleExpiredTelemetry(database),
   };
 }
 
@@ -275,7 +279,7 @@ export function createContainer(adapters: Adapters) {
     removeLogDropRule: new RemoveLogDropRule(adapters.logDropRules),
     draftLogAlert: new DraftLogAlert(),
     ingestLogs: new IngestLogs(adapters.logDropRules, adapters.logStore),
-    applyLogRetention: new ApplyLogRetention(adapters.logStore, adapters.clock),
+    applyDataRetention: new ApplyDataRetention(adapters.expiredTelemetry, adapters.clock),
   };
 }
 

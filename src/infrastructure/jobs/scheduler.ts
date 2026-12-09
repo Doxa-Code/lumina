@@ -12,8 +12,8 @@ interface JobConfig {
 export interface ScheduledWork {
   /** Checks the alerts whose frequency has passed. */
   checkAlerts: () => Promise<void>;
-  /** Deletes the logs older than the retention of their project. */
-  applyLogRetention: () => Promise<void>;
+  /** Deletes the logs, spans and metrics older than the retention of their project. */
+  applyDataRetention: () => Promise<void>;
 }
 
 const jobsOf = (work: ScheduledWork): JobConfig[] => [
@@ -24,9 +24,9 @@ const jobsOf = (work: ScheduledWork): JobConfig[] => [
     enabled: true,
   },
   {
-    name: 'Log Retention',
+    name: 'Data Retention',
     schedule: '30 3 * * *', // Every day at 03:30 UTC
-    handler: work.applyLogRetention,
+    handler: work.applyDataRetention,
     enabled: true,
   },
   {

@@ -6,7 +6,6 @@ import type { LogField, LogQuery } from '../../domain/log-query.js';
 import type { LogRecord } from '../../domain/log-record.js';
 import type { LogSearchPeriod } from '../../domain/log-search-period.js';
 import type { FieldValue, LogCursor, LogFieldCount, LogView } from '../dto/log-search-dto.js';
-import { ApplyLogRetention } from './apply-log-retention.js';
 import { DraftLogAlert } from './draft-log-alert.js';
 import { GetLogHistogram } from './get-log-histogram.js';
 import { IngestLogs } from './ingest-logs.js';
@@ -88,15 +87,9 @@ class FakeDropRules implements LogDropRuleRepository {
 
 class FakeLogStore implements LogStore {
   inserted: LogRecord[] = [];
-  expiredAt: Date | null = null;
 
   async insert(_projectId: string, records: readonly LogRecord[]) {
     this.inserted.push(...records);
-  }
-
-  async deleteExpired(now: Date) {
-    this.expiredAt = now;
-    return 7;
   }
 }
 
@@ -244,14 +237,6 @@ describe('IngestLogs', () => {
     const result = await new IngestLogs(new FakeDropRules([dropRule('service', 'checkout')]), store).execute({ projectId: 'p1', records: [record('checkout')] });
     expect(result).toEqual({ stored: 0, dropped: 1 });
     expect(store.inserted).toEqual([]);
-  });
-});
-
-describe('ApplyLogRetention', () => {
-  it('deletes the expired logs as of now', async () => {
-    const store = new FakeLogStore();
-    expect(await new ApplyLogRetention(store, clock).execute()).toEqual({ deleted: 7 });
-    expect(store.expiredAt).toEqual(NOW);
   });
 });
 
