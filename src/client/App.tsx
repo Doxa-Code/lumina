@@ -29,9 +29,13 @@ import { DashboardsPage } from './pages/dashboards/DashboardsPage';
 import { DashboardViewPage } from './pages/dashboards/DashboardViewPage';
 import { DashboardEditPage } from './pages/dashboards/DashboardEditPage';
 import { InstrumentationExamplesPage } from './pages/docs/InstrumentationExamplesPage';
+import { EndUsersPage } from './pages/support/end-users-page';
+import { EndUserPage } from './pages/support/end-user-page';
+import { BrowserSessionPage } from './pages/support/browser-session-page';
+import { DeploymentsPage } from './pages/deployments/deployments-page';
 import { useAuthStore } from './stores/authStore';
 import { useProjectStore } from './stores/projectStore';
-import { LANDING_PATH, OVERVIEW_PATH } from './lib/app-paths';
+import { DEPLOYMENTS_PATH, END_USERS_PATH, LANDING_PATH, OVERVIEW_PATH } from './lib/app-paths';
 import { LandingPage } from './pages/landing/landing-page';
 import { PASSWORD_RESET_COMPLETION_PATH, PASSWORD_RESET_REQUEST_PATH } from '../shared/password-reset-link';
 
@@ -125,6 +129,10 @@ export function App() {
               <Route path="/settings/retention" element={<DataRetentionPage />} />
               <Route path="/settings/security" element={<SecurityPage />} />
               <Route path="/docs/instrumentation" element={<InstrumentationExamplesPage />} />
+              <Route path={END_USERS_PATH} element={<EndUsersPage />} />
+              <Route path={`${END_USERS_PATH}/:identifier`} element={<EndUserPage />} />
+              <Route path="/sessions/:sessionId" element={<BrowserSessionPage />} />
+              <Route path={DEPLOYMENTS_PATH} element={<DeploymentsPage />} />
             </Route>
           </Routes>
           </NuqsAdapter>

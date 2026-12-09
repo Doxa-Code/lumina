@@ -12,3 +12,6 @@ export const endUserPath = (identifier: string) => `${END_USERS_PATH}/${encodeUR
 export const browserSessionPath = (sessionId: string) => `/sessions/${encodeURIComponent(sessionId)}`;
 
 export const tracePath = (traceId: string) => `/traces/${traceId}`;
+
+/** The versions that went out, with the failures after each. */
+export const DEPLOYMENTS_PATH = '/deployments';

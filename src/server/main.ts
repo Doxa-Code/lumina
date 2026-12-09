@@ -11,6 +11,9 @@ import { createAppRouter } from './router.js';
 import { createContext } from './modules/identity/infra/drivers/trpc/create-context.js';
 import { authMiddleware } from './modules/identity/infra/drivers/http/auth-middleware.js';
 import { createTracesRouter } from '../infrastructure/otlp/http/traces.js';
+import { createDeploymentHttpRouter } from './modules/deployments/infra/drivers/http/deployment-http-router.js';
+import { firstSeenVersions } from './modules/deployments/application/usecases/detect-deployments.js';
+import { requireApiKey } from './modules/identity/infra/drivers/http/require-api-key.js';
 import { createLogsRouter } from '../infrastructure/otlp/http/logs.js';
 import { createMetricsRouter } from '../infrastructure/otlp/http/metrics.js';
 import { startScheduler, stopScheduler } from '../infrastructure/jobs/scheduler.js';
@@ -91,7 +94,12 @@ async function main() {
   });
 
   // OTLP endpoints on same server
-  app.use(createTracesRouter());
+  app.use(
+    createTracesRouter({
+      onSpansStored: (projectId, storedSpans) => supportCenter.detectDeployments.execute(projectId, firstSeenVersions(storedSpans)),
+    }),
+  );
+  app.use(createDeploymentHttpRouter(supportCenter.reportDeployment, requireApiKey(supportCenter.apiKeyCredentials, 'ingest')));
   app.use(createLogsRouter());
   app.use(createMetricsRouter());
 

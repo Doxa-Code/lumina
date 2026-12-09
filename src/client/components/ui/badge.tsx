@@ -15,6 +15,8 @@ const badgeVariants = cva('inline-flex items-center gap-1 border-2 px-2 py-0.5 t
   defaultVariants: { tone: 'neutral' },
 });
 
+export type BadgeTone = NonNullable<VariantProps<typeof badgeVariants>['tone']>;
+
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement>, VariantProps<typeof badgeVariants> {}
 
 /** A short label: a status, a count, an applied filter. */

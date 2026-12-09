@@ -164,7 +164,19 @@ function extractErrorInfo(span: OTLPSpan): { type: string; message: string } | n
   return { type: errorType, message: errorMessage };
 }
 
-export function createTracesRouter(): Router {
+/** The service, version and start of each span stored by a request. */
+export interface StoredSpan {
+  serviceName: string;
+  serviceVersion?: string | null;
+  startTime: Date;
+}
+
+export interface TracesRouterOptions {
+  /** Runs after the spans of a request are stored; a failure is logged and never fails the ingestion. */
+  onSpansStored?: (projectId: string, spans: StoredSpan[]) => Promise<void>;
+}
+
+export function createTracesRouter(options: TracesRouterOptions = {}): Router {
   const router = createRouter();
 
   router.post('/v1/traces', async (req: Request, res: Response) => {
@@ -295,6 +307,10 @@ export function createTracesRouter(): Router {
       if (spansToInsert.length > 0) {
         await db.insert(spans).values(spansToInsert).onConflictDoNothing();
         console.log('[OTLP Traces] Inserted', spansToInsert.length, 'spans');
+        await options.onSpansStored?.(
+          project.id,
+          spansToInsert.map((row) => ({ serviceName: row.serviceName, serviceVersion: row.serviceVersion, startTime: row.startTime })),
+        ).catch((error: unknown) => console.error('[OTLP Traces] After storing spans:', error));
       }
 
       if (errorsToProcess.size > 0) {

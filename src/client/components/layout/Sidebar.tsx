@@ -12,9 +12,11 @@ import {
   Home,
   LayoutDashboard,
   Network,
+  Users,
+  Rocket,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { OVERVIEW_PATH } from '../../lib/app-paths';
+import { DEPLOYMENTS_PATH, END_USERS_PATH, OVERVIEW_PATH } from '../../lib/app-paths';
 
 const navigation = [
   { name: 'Overview', href: OVERVIEW_PATH, icon: Home, exact: true },
@@ -25,6 +27,8 @@ const navigation = [
   { name: 'Logs', href: '/logs', icon: FileText },
   { name: 'Metrics', href: '/metrics', icon: BarChart3 },
   { name: 'Errors', href: '/errors', icon: AlertTriangle },
+  { name: 'End users', href: END_USERS_PATH, icon: Users },
+  { name: 'Deployments', href: DEPLOYMENTS_PATH, icon: Rocket },
   { name: 'Queries', href: '/queries', icon: Search },
 ];
 

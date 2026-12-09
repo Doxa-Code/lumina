@@ -68,6 +68,16 @@ Vocabulário do negócio do Tracklime. Cada conceito tem **um** termo em inglês
 | busca global | global search | Caixa única (⌘K) que leva um trace id, um span id, um e-mail ou um texto ao que ele nomeia: trace, usuário final, grupo de erros, serviço, requisição ou log. |
 | termo de busca | search term | O que se digita na busca global: de 2 a 200 caracteres. Classificado como trace id (32 hex), span id (16 hex), e-mail ou texto. |
 
+## Deploys (`src/server/modules/deployments`)
+
+| Português | English | Significado |
+|---|---|---|
+| deploy | deployment | Uma versão de um serviço posta no ar. Um por serviço e versão no projeto. |
+| deploy registrado | reported deployment | Deploy informado pela CI (`POST /v1/deployments`, chave com `ingest`) ou por um membro na tela, com commit, ambiente e descrição opcionais. Registrar uma versão já conhecida a completa. |
+| deploy detectado | detected deployment | Deploy que ninguém registrou: a telemetria trouxe um `service.version` nunca visto, e o deploy fica no instante do primeiro span dessa versão. |
+| impacto do deploy | deployment impact | Compara a taxa de requisições que falharam na hora antes e na hora depois do deploy: piorou, melhorou, sem mudança ou tráfego insuficiente (menos de 20 requisições de um lado). Conta como mudança 2 pontos e 50% a mais (ou a menos). |
+| erros novos do deploy | new error groups of a deployment | Grupos de erros do serviço vistos pela primeira vez na hora depois do deploy. |
+
 ## Tracing distribuído (`src/server/modules/tracing`)
 
 | Português | English | Significado |
