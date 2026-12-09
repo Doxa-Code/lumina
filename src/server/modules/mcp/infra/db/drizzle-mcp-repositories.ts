@@ -8,6 +8,9 @@ import { MCP_SCOPES, type McpScope } from '../../domain/mcp-scopes.js';
 import { CLIENT_AUTHENTICATIONS, type ClientAuthentication, OAuthClient } from '../../domain/oauth-client.js';
 import { mcpConnections, oauthAuthorizationCodes, oauthClients } from './schema.js';
 
+/** Client ids are UUIDs: anything else, sent by an unknown client, is not looked up (Postgres would refuse it). */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /** Scopes as stored: anything unknown (a scope since removed) is dropped. */
 const storedScopes = (scopes: unknown): McpScope[] => (Array.isArray(scopes) ? MCP_SCOPES.filter((scope) => scopes.includes(scope)) : []);
 /** An unknown method is read as the strictest one: the client must authenticate with a secret it no longer can. */
@@ -18,6 +21,7 @@ export class DrizzleOAuthClientRepository implements OAuthClientRepository {
   constructor(private readonly database: Database) {}
 
   async findById(id: string): Promise<OAuthClient | null> {
+    if (!UUID.test(id)) return null;
     const [row] = await this.database.select().from(oauthClients).where(eq(oauthClients.id, id)).limit(1);
     return row ? OAuthClient.restore({ ...row, authentication: storedAuthentication(row.authentication) }) : null;
   }

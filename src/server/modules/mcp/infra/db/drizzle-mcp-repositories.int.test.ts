@@ -59,6 +59,7 @@ describe('DrizzleOAuthClientRepository', () => {
     const client = await saveClaude();
     expect((await new DrizzleOAuthClientRepository(drizzle(sql)).findById(CLIENT))?.snapshot()).toEqual(client.snapshot());
     expect(await new DrizzleOAuthClientRepository(drizzle(sql)).findById(ADA)).toBeNull();
+    expect(await new DrizzleOAuthClientRepository(drizzle(sql)).findById('not-a-uuid')).toBeNull();
   });
 });
 
