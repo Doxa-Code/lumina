@@ -791,6 +791,21 @@ Fica para depois:
 - [ ] Grupo resolvido que volta a ter ocorrências não reabre sozinho (regressão)
 - [ ] O cabeçalho do app (seletor de organização e ambiente) estoura a largura no celular; não é desta tela
 
+### Distributed tracing no modelo da Baselime (2026-12-08)
+
+Referência: baselime.io/product/distributed-tracing. Já havia ingestão OTLP, waterfall, árvore em canvas, service map sem arestas e docs de instrumentação. Faltava ir de qualquer span aos logs dele, ver os efeitos downstream e ver quem chama quem.
+
+- [x] Módulo `src/server/modules/tracing` no layout obrigatório; termos na seção "Tracing distribuído" do glossário
+- [x] Dependência entre serviços (`ServiceDependency`): chamadas de um serviço a outro tiradas dos pares pai → filho de spans, com total, falhas (span do callee com `ERROR`), taxa de erro e duração média. Chamada dentro do mesmo serviço não conta. Período de no máximo 7 dias (`SERVICE_MAP_PERIOD_INVALID`, 400)
+- [x] Procedures novas: `services.dependencies({ from, to })` e `spans.logs({ traceId, spanId })` (até 100 logs, do mais antigo ao mais novo, com aviso quando há mais). Leitura em `DrizzleTracingTelemetry` (self-join de `spans` pelo índice único projeto + trace + span), com teste de integração. Sem migração
+- [x] Service map desenha as arestas (setas na direção da chamada) e o painel do serviço lista upstream e downstream com chamadas, % de erros e latência média. Aresta para serviço sem nó no período fica de fora
+- [x] Detalhe do span: aba Logs com os logs do span (antes era um placeholder) e bloco "Downstream" na aba Span: quantos spans abaixo, serviços tocados, quantos falharam, onde a falha começou (o span com erro mais fundo) e o mais lento, com clique que abre esse span. Vale na visão Tree e na Waterfall
+- [x] Conferido no app logado (servidor numa porta própria, num worktree do HEAD) com um trace de 4 spans em 4 serviços e logs correlacionados: downstream, salto para a origem da falha, logs do span, estado sem logs, 3 arestas no mapa e o painel do serviço. Dados de teste apagados no fim
+- [ ] Clicar num log na aba Logs do trace ainda não abre o span dele (a correlação log → span do item 4 das decisões técnicas)
+- [ ] Os logs do span não têm link para a tela de Logs filtrada pelo trace: a tela de Logs está sendo reescrita no módulo `logs`
+- [ ] No service map, as setas ficam curtas quando os nós são grandes (distância fixa de 150 px no layout de força do componente `ServiceMap`)
+- [ ] Alertas sobre traces e análise em tempo real (perguntas da página da Baselime) não entraram
+
 ### Fase 11: Endurecimento da recuperação de senha (concluída em 2026-12-03)
 
 - [x] Pedido responde igual quando o e-mail não sai e antes de gravar/enviar (sem revelar conta por resposta ou tempo)

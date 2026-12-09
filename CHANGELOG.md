@@ -17,6 +17,9 @@ Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato seg
 
 ### Adicionado
 
+- Service map com as dependências entre serviços: uma seta de quem chama para quem é chamado, mais grossa quanto mais chamadas. Clicar num serviço lista o que ele chama e quem o chama, com chamadas, porcentagem de erros e latência média no período.
+- Logs do span: no detalhe de um span, a aba Logs mostra os logs emitidos dentro dele (mesmo trace id e span id), do mais antigo ao mais novo.
+- Downstream do span: no detalhe de um span, quantos spans vieram abaixo dele, os serviços que eles tocam, quantos falharam, onde a falha começou e qual foi o mais lento; um clique abre esse span.
 - Tela de erros nova: card com o total de erros das últimas 24 horas, a variação contra as 24 horas anteriores e um histograma por hora; abas Active, Ignored e Resolved com contagem; filtro por serviço e busca; seleção de vários erros para resolver, ignorar, reabrir ou juntar; ordenação por última vez vista, primeira vez vista ou eventos; histograma de 24 horas e responsável em cada erro; paginação. Aba, filtros, ordem e página ficam na URL.
 - Juntar erros: os erros selecionados passam para o que tem mais eventos, e as ocorrências futuras deles contam lá.
 - Atribuir um erro a um membro da organização.
