@@ -184,3 +184,20 @@ Vocabulário do negócio do Tracklime. Cada conceito tem **um** termo em inglês
 | período do dashboard | dashboard range | Quanto tempo antes de agora os widgets leem: 15m, 1h, 6h, 12h, 24h (padrão), 7d ou 30d. Fica no endereço da tela (`?range=`), então o link compartilhado mostra o mesmo período. |
 | drill-down | drill-down | Abrir, a partir de um ponto do gráfico de um widget de query, os traces ou logs daquele intervalo, com os filtros da query e os valores do grupo do ponto. |
 | alerta a partir do widget | widget alert | Alerta criado com a query de um widget de query, mais o threshold, a janela, a frequência e a severidade escolhidos. |
+
+## MCP (`src/server/modules/mcp`)
+
+| Português | English | Significado |
+|---|---|---|
+| servidor MCP | MCP server | Endereço `/mcp` que deixa um assistente (Claude, uma IDE) usar o Tracklime pelo Model Context Protocol, agindo como o usuário que o conectou. |
+| operação da plataforma | platform operation | Uma procedure tRPC que o servidor MCP oferece como ferramenta (`traces.list` vira `traces_list`). Toda procedure entra, menos as de login, cadastro, senha e as do próprio consentimento. |
+| cliente OAuth | OAuth client | Aplicação que se registrou sozinha (registro dinâmico, RFC 7591) para pedir acesso: tem nome, redirect URIs e, se for confidencial, um segredo. |
+| cliente público / confidencial | public / confidential client | O público prova quem é só pelo PKCE; o confidencial também pelo segredo (`client_secret_post` ou `client_secret_basic`). |
+| redirect URI | redirect URI | Para onde o código volta: https, http só para a própria máquina (localhost) ou o esquema próprio de um app desktop. Comparada exatamente como foi registrada. |
+| pedido de autorização | authorization request | O que o cliente manda para `/oauth/authorize`: cliente, redirect URI, desafio PKCE (S256), escopo e state. |
+| consentimento | consent | Tela em que o usuário vê o cliente e os escopos e permite ou nega a conexão. |
+| escopo | scope | O que a conexão pode fazer: `read` (consultas) e `write` (alterações). `read` vem sempre junto. |
+| código de autorização | authorization code | Prova de uso único de que o usuário permitiu, trocada pelos tokens em até 10 minutos. Só o hash é guardado. |
+| conexão MCP | MCP connection | Acesso que um usuário deu a um cliente: escopos, token de acesso (1 hora) e token de renovação (30 dias). Aparece em "Connected apps", onde o usuário pode revogá-la. |
+| token de acesso / de renovação | access token / refresh token | O de acesso autentica cada pedido ao `/mcp`; o de renovação troca os dois por novos. Só os hashes são guardados. |
+| revogar conexão | revoke connection | Apagar a conexão: os tokens dela deixam de valer na hora. |
