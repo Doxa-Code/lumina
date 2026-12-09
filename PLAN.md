@@ -879,6 +879,21 @@ Pedido: o que falta para o Tracklime ser um centro de observabilidade e de ajuda
 - [ ] `@aws-sdk/s3-request-presigner` entrou nas dependências e talvez não seja usado
 - [ ] O resumo do grupo de erros acha a ocorrência mais recente pela mensagem (igual, ou o começo até o primeiro número): mensagens muito genéricas podem trazer o span de outro grupo do mesmo serviço
 
+### Conta do usuário: perfil e senha (2026-12-08)
+
+Pedido: faltava uma página para o usuário editar os próprios dados e a senha. Vocabulário novo em `docs/glossary.md` (conta, perfil, nome, renomear, trocar e-mail, trocar senha, senha atual).
+
+- [x] Domínio: `User.rename` (1 a 255 caracteres, sem espaços nas pontas), `User.changeEmail` (e-mail novo começa não verificado) e `User.changePassword` (encerra a redefinição pendente e as sessões iniciadas antes); o `updatePassword` sem uso saiu
+- [x] `UserRepository.findById` (contrato no fake e no Postgres) e `PasswordHasher.verify`
+- [x] Casos de uso `UpdateProfile` (trocar o e-mail pede a senha atual e recusa e-mail de outro usuário) e `ChangePassword` (pede a senha atual); erros novos `USER_NAME_INVALID`, `USER_NOT_FOUND`, `CURRENT_PASSWORD_INCORRECT`, `EMAIL_TAKEN` e `USER_CHANGED_MEANWHILE`, com mensagem no client
+- [x] Procedures protegidas `account.updateProfile` e `account.changePassword`; a troca de senha responde um token de sessão novo, porque a senha nova encerra também a sessão de quem trocou
+- [x] Tela `/account` (`pages/account/account-page.tsx`), aberta pelo menu do avatar no cabeçalho (que ganhou "Account" e "Sign out"): card de perfil (o campo de senha atual aparece só quando o e-mail muda) e card de senha; erros do servidor aparecem sob o campo certo (`account-form.ts`, com teste)
+- [x] Conferido no build servido localmente com um usuário de teste (apagado depois): pela API, todos os casos de erro e a sessão antiga respondendo 401 depois da troca; no browser, login → menu → `/account`, erro de senha atual sob o campo, troca de senha e, depois de recarregar, o perfil salvo com o token novo
+- [ ] Sem limite de tentativas da senha atual: quem tem uma sessão aberta pode tentar senhas em `account.changePassword` (o bcrypt com custo 12 só torna isso lento)
+- [ ] Dois usuários trocando para o mesmo e-mail ao mesmo tempo: a unique do banco barra o segundo, mas a resposta é 500 (`UNEXPECTED_ERROR`) em vez de `EMAIL_TAKEN`
+- [ ] Não há verificação de e-mail: o e-mail trocado fica `emailVerified = false` e nada o verifica ainda
+- [ ] Avatar: a coluna existe, mas não há upload (precisaria do S3)
+
 ### Fase 11: Endurecimento da recuperação de senha (concluída em 2026-12-03)
 
 - [x] Pedido responde igual quando o e-mail não sai e antes de gravar/enviar (sem revelar conta por resposta ou tempo)
