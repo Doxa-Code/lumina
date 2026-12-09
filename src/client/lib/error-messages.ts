@@ -56,6 +56,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   HELPDESK_TICKET_URL_INVALID: 'Paste the full link of the ticket, starting with https://.',
   ASSISTANT_UNAVAILABLE: 'The assistant is not set up on this server.',
   ASSISTANT_FAILED: 'The assistant could not answer now. Try again in a moment.',
+  ASSISTANT_QUESTION_INVALID: 'Write a question of up to 2,000 characters.',
   OAUTH_CLIENT_NOT_FOUND: 'This app is not registered with Tracklime. Start the connection again from the app.',
   OAUTH_REDIRECT_URI_NOT_REGISTERED: 'This app asked to send you to an address it did not register, so the connection was stopped.',
   OAUTH_AUTHORIZATION_REQUEST_INVALID: 'This app sent an incomplete connection request. Start the connection again from the app.',
