@@ -2,6 +2,17 @@
 
 Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.4.2] - 2026-12-09
+
+### Removido
+
+- As tabelas `spans`, `logs` e `metrics` do Postgres: a telemetria mora só no ClickHouse desde a 1.4.0, e os últimos 30 dias já foram copiados e conferidos. Isso libera o espaço que elas ocupavam no Postgres.
+- O script de cópia do Postgres para o ClickHouse (`dist/copy-telemetry.cjs`), que só servia para a migração.
+
+### Deploy
+
+- A migração `0014_drop_telemetry_tables` roda no boot e apaga as três tabelas. Não tem volta: o que não foi copiado para o ClickHouse se perde.
+
 ## [1.4.1] - 2026-12-09
 
 ### Corrigido
