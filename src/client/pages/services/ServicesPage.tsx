@@ -100,7 +100,7 @@ export function ServicesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Services" description="Overview of all services sending telemetry data" />
+      <PageHeader title="Services" description="Services that sent telemetry in the last 24 hours" />
 
       {isLoading ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" aria-busy="true">

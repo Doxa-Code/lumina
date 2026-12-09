@@ -160,6 +160,7 @@ Vocabulário do negócio do Tracklime. Cada conceito tem **um** termo em inglês
 | período do mapa de serviços | service map period | Intervalo lido pelo mapa de serviços: começa antes de terminar e dura no máximo 7 dias. |
 | logs do span | span logs | Logs emitidos dentro de um span: mesmo `trace_id` e `span_id`. |
 | efeitos downstream | downstream | Os spans abaixo de um span na árvore do trace (filhos, netos...): quantos são, os serviços que tocam, quantos falharam e o mais lento. |
+| período do resumo | summary period | O período que os resumos de serviços e endpoints leem: o pedido, ou por padrão as últimas 24 horas. |
 
 ## Logs (`src/server/modules/logs`)
 

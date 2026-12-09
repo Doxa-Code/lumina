@@ -5,6 +5,16 @@ import { spans } from '../../../infrastructure/database/schema/index.js';
 import { eq, and, desc, gte, lte, sql, like, or, inArray } from 'drizzle-orm';
 import { attributeFiltersSchema } from '../../../shared/attribute-filter.js';
 import { hasAllAttributes } from '../../../server/modules/support/infra/db/attribute-conditions.js';
+import { summaryPeriod } from '../../../server/modules/tracing/domain/summary-period.js';
+
+const periodInput = {
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
+};
+
+/** The period of a summary: the one asked for, or by default the last 24 hours. */
+const summaryPeriodOf = (input: { from?: string; to?: string }) =>
+  summaryPeriod(new Date(), input.from ? new Date(input.from) : undefined, input.to ? new Date(input.to) : undefined);
 
 export const tracesRouter = router({
   list: projectProcedure
@@ -54,6 +64,8 @@ export const tracesRouter = router({
           .where(
             and(
               eq(spans.projectId, projectId),
+              input.from ? gte(spans.startTime, new Date(input.from)) : undefined,
+              input.to ? lte(spans.startTime, new Date(input.to)) : undefined,
               eq(spans.serviceName, input.serviceName)
             )
           )
@@ -211,23 +223,12 @@ export const tracesRouter = router({
     }),
 
   services: projectProcedure
-    .input(
-      z.object({
-        from: z.string().datetime().optional(),
-        to: z.string().datetime().optional(),
-      })
-    )
+    .input(z.object(periodInput))
     .query(async ({ ctx, input }) => {
       const projectId = ctx.project!.id;
+      const period = summaryPeriodOf(input);
 
-      const conditions = [eq(spans.projectId, projectId)];
-
-      if (input.from) {
-        conditions.push(gte(spans.startTime, new Date(input.from)));
-      }
-      if (input.to) {
-        conditions.push(lte(spans.startTime, new Date(input.to)));
-      }
+      const conditions = [eq(spans.projectId, projectId), gte(spans.startTime, period.from), lte(spans.startTime, period.to)];
 
       const result = await db
         .select({
@@ -255,15 +256,17 @@ export const tracesRouter = router({
       }));
     }),
 
-  // Get slowest endpoints
+  // The slowest endpoints of the period (by default the last 24 hours)
   slowestEndpoints: projectProcedure
     .input(
       z.object({
         limit: z.number().min(1).max(20).default(10),
+        ...periodInput,
       })
     )
     .query(async ({ ctx, input }) => {
       const projectId = ctx.project!.id;
+      const period = summaryPeriodOf(input);
 
       const result = await db
         .select({
@@ -278,6 +281,8 @@ export const tracesRouter = router({
         .where(
           and(
             eq(spans.projectId, projectId),
+            gte(spans.startTime, period.from),
+            lte(spans.startTime, period.to),
             sql`${spans.parentSpanId} IS NULL`
           )
         )
@@ -296,15 +301,17 @@ export const tracesRouter = router({
       }));
     }),
 
-  // Get endpoints with most errors
+  // The endpoints with the most errors in the period (by default the last 24 hours)
   errorEndpoints: projectProcedure
     .input(
       z.object({
         limit: z.number().min(1).max(20).default(10),
+        ...periodInput,
       })
     )
     .query(async ({ ctx, input }) => {
       const projectId = ctx.project!.id;
+      const period = summaryPeriodOf(input);
 
       const result = await db
         .select({
@@ -319,6 +326,8 @@ export const tracesRouter = router({
         .where(
           and(
             eq(spans.projectId, projectId),
+            gte(spans.startTime, period.from),
+            lte(spans.startTime, period.to),
             sql`${spans.parentSpanId} IS NULL`
           )
         )

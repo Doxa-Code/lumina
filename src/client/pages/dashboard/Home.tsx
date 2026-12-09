@@ -155,7 +155,7 @@ export function HomePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Overview" title={currentProject.name} description="Health and performance of every service in this project" />
+      <PageHeader eyebrow="Overview" title={currentProject.name} description="Health and performance of every service in the last 24 hours" />
 
       <section aria-label="Key numbers" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile
@@ -224,7 +224,7 @@ export function HomePage() {
           )}
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <Panel icon={Clock} title="Slowest endpoints" description="Highest average latency">
+            <Panel icon={Clock} title="Slowest endpoints" description="Highest average latency in the last 24 hours">
               {slowest.isLoading ? (
                 <LinkListSkeleton />
               ) : !slowest.data?.length ? (
@@ -246,7 +246,7 @@ export function HomePage() {
               )}
             </Panel>
 
-            <Panel icon={AlertTriangle} title="Error-prone endpoints" description="Most errors">
+            <Panel icon={AlertTriangle} title="Error-prone endpoints" description="Most errors in the last 24 hours">
               {errorProne.isLoading ? (
                 <LinkListSkeleton />
               ) : !errorProne.data?.length ? (
@@ -290,7 +290,7 @@ export function HomePage() {
               )}
             </Panel>
 
-            <Panel icon={Server} title="Services" description="Every service sending telemetry" viewAll={{ to: '/services', label: 'View all services' }}>
+            <Panel icon={Server} title="Services" description="Services that sent telemetry in the last 24 hours" viewAll={{ to: '/services', label: 'View all services' }}>
               {services.isLoading ? (
                 <LinkListSkeleton />
               ) : (

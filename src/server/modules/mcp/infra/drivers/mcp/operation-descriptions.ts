@@ -32,9 +32,9 @@ export const OPERATION_DESCRIPTIONS: Readonly<Record<string, string>> = {
 
   'traces.list': 'Searches traces (root spans) by period, service, status, text and attribute filters (key=value), newest first, paginated by limit and offset.',
   'traces.get': 'One trace by its 32-hex trace id: every span with timing, status, attributes and events (the waterfall).',
-  'traces.services': 'The services that sent spans in a period, with request count, error rate and latency.',
-  'traces.slowestEndpoints': 'The endpoints (span names) with the highest latency lately.',
-  'traces.errorEndpoints': 'The endpoints (span names) that fail the most lately.',
+  'traces.services': 'The services that sent spans in a period (by default the last 24 hours), with request count, error rate and latency.',
+  'traces.slowestEndpoints': 'The endpoints (span names) with the highest latency in a period, by default the last 24 hours.',
+  'traces.errorEndpoints': 'The endpoints (span names) that fail the most in a period, by default the last 24 hours.',
   'traces.recentErrors': 'The latest spans that ended with status ERROR.',
   'traces.stats': 'Request count, error count and latency percentiles over time, in buckets of the given interval.',
   'spans.logs': 'The logs emitted inside one span (by trace id and span id).',
