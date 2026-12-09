@@ -19,6 +19,7 @@ Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato seg
 
 ### Adicionado
 
+- Página Account (`/account`), aberta pelo menu do avatar no cabeçalho: o usuário troca o nome, o e-mail (com a senha atual; o e-mail não pode ser de outra conta) e a senha (com a atual). Trocar a senha encerra as outras sessões; a de quem trocou continua.
 - Página de cada grupo de erros, aberta pela lista de erros ou pela busca global: a ocorrência mais recente com o usuário final, a sessão do navegador, a release e a pilha; os runbooks que valem para o erro (dá para fixar outros); os tickets do help desk; e o assistente.
 - Help desk: configure em Settings › Help desk o webhook do seu help desk. "Send to help desk" envia o grupo de erros como JSON assinado (`X-Tracklime-Signature`, HMAC-SHA256), com links de volta ao Tracklime, e mostra o ticket que o help desk responder. Um ticket aberto à mão pode ser ligado pelo link.
 - API de contexto: `GET /v1/end-users/:identifier/context`, com uma chave de API `read`, responde o que o usuário final passou (7 dias por padrão). Na tela de API Keys dá para escolher entre chave `ingest` e `read`.
