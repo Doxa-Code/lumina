@@ -92,6 +92,13 @@
       "when": 1796790976257,
       "tag": "0012_telemetry_read_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796793644792,
+      "tag": "0013_span_kind_otlp_numbers",
+      "breakpoints": true
     }
   ]
 }
