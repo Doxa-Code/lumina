@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attributeFilterCandidates, formatAttributeFilter, parseAttributeFilter } from './attribute-filter';
+import { attributeFilterCandidates, attributeFiltersSchema, formatAttributeFilter, parseAttributeFilter } from './attribute-filter';
 
 describe('parseAttributeFilter', () => {
   it('reads key=value, trimming both sides', () => {
@@ -42,5 +42,20 @@ describe('attributeFilterCandidates', () => {
 
   it('matches any other value as text only', () => {
     expect(attributeFilterCandidates({ key: 'enduser.id', value: 'ada-42' })).toEqual(['ada-42']);
+  });
+});
+
+describe('attributeFiltersSchema', () => {
+  it('reads up to 10 filters written key=value', () => {
+    expect(attributeFiltersSchema.parse(['enduser.id=42', 'http.route=/cart'])).toEqual([
+      { key: 'enduser.id', value: '42' },
+      { key: 'http.route', value: '/cart' },
+    ]);
+    expect(attributeFiltersSchema.parse(undefined)).toEqual([]);
+  });
+
+  it('refuses a filter that is not key=value, and more than 10', () => {
+    expect(attributeFiltersSchema.safeParse(['enduser.id']).success).toBe(false);
+    expect(attributeFiltersSchema.safeParse(Array.from({ length: 11 }, (_, index) => `k${index}=v`)).success).toBe(false);
   });
 });

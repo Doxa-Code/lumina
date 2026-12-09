@@ -3,6 +3,8 @@ import { router, projectProcedure } from '../../../server/kernel/infra/drivers/t
 import { db } from '../../../infrastructure/database/connection.js';
 import { spans } from '../../../infrastructure/database/schema/index.js';
 import { eq, and, desc, gte, lte, sql, like, or, inArray } from 'drizzle-orm';
+import { attributeFiltersSchema } from '../../../shared/attribute-filter.js';
+import { hasAllAttributes } from '../../../server/modules/support/infra/db/attribute-conditions.js';
 
 export const tracesRouter = router({
   list: projectProcedure
@@ -13,12 +15,35 @@ export const tracesRouter = router({
         serviceName: z.string().optional(),
         statusCode: z.enum(['UNSET', 'OK', 'ERROR']).optional(),
         search: z.string().optional(),
+        attributes: attributeFiltersSchema,
         limit: z.number().min(1).max(100).default(50),
         offset: z.number().min(0).default(0),
       })
     )
     .query(async ({ ctx, input }) => {
       const projectId = ctx.project!.id;
+
+      // A trace matches the attribute filters when any of its spans has them, not only the root span.
+      const attributeCondition = hasAllAttributes([spans.attributes, spans.resourceAttributes], input.attributes);
+      let attributeTraceIds: string[] | null = null;
+      if (attributeCondition) {
+        const matching = await db
+          .selectDistinct({ traceId: spans.traceId })
+          .from(spans)
+          .where(
+            and(
+              eq(spans.projectId, projectId),
+              input.from ? gte(spans.startTime, new Date(input.from)) : undefined,
+              input.to ? lte(spans.startTime, new Date(input.to)) : undefined,
+              attributeCondition
+            )
+          )
+          .limit(1000);
+        attributeTraceIds = matching.map((r) => r.traceId);
+        if (attributeTraceIds.length === 0) {
+          return [];
+        }
+      }
 
       // If filtering by serviceName, first find all traceIds that contain that service
       let filteredTraceIds: string[] | null = null;
@@ -51,6 +76,9 @@ export const tracesRouter = router({
       }
       if (filteredTraceIds) {
         conditions.push(inArray(spans.traceId, filteredTraceIds));
+      }
+      if (attributeTraceIds) {
+        conditions.push(inArray(spans.traceId, attributeTraceIds));
       }
       if (input.statusCode) {
         conditions.push(eq(spans.statusCode, input.statusCode));

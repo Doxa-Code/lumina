@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { ValidationError } from './app-error.js';
 import { type Either, left, right } from './either.js';
 
@@ -43,3 +44,20 @@ export function attributeFilterCandidates(filter: AttributeFilter): Array<string
   if (/^-?\d+(\.\d+)?$/.test(value) && Number.isFinite(Number(value))) return [value, Number(value)];
   return [value];
 }
+
+/** At most this many attribute filters at once. */
+export const MAX_ATTRIBUTE_FILTERS = 10;
+
+/** The attribute filters of a list, as the procedures receive them: `key=value` texts. */
+export const attributeFiltersSchema = z
+  .array(z.string())
+  .max(MAX_ATTRIBUTE_FILTERS)
+  .default([])
+  .transform((texts, context) =>
+    texts.flatMap((text) => {
+      const parsed = parseAttributeFilter(text);
+      if (parsed.ok) return [parsed.value];
+      context.addIssue({ code: z.ZodIssueCode.custom, message: parsed.error.message });
+      return [];
+    }),
+  );

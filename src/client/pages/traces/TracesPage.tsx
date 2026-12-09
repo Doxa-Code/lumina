@@ -6,6 +6,7 @@ import { Search, Play, ChevronRight, ChevronLeft } from 'lucide-react';
 import { trpc } from '../../lib/trpc';
 import { useProjectStore } from '../../stores/projectStore';
 import { useTracesFilters, PAGE_SIZE } from '../../hooks/useTracesFilters';
+import { AttributeFilterBar } from '../../components/support/attribute-filter-bar';
 import { useOpenTrace } from '../../hooks/use-open-trace';
 import { useToast } from '../../hooks/useToast';
 import { TracesFilters } from '../../components/traces/TracesFilters';
@@ -25,6 +26,7 @@ export function TracesPage() {
       search: filters.search || undefined,
       serviceName: filters.serviceName ?? undefined,
       statusCode: filters.status ?? undefined,
+      attributes: filters.attr,
       limit: PAGE_SIZE + 1,
       offset,
     },
@@ -129,6 +131,8 @@ export function TracesPage() {
           />
         </div>
       </div>
+
+      <AttributeFilterBar filters={filters.attr} onChange={(attr) => setFilters({ attr, page: 1 })} />
 
       <Card>
         <TraceList

@@ -1,4 +1,4 @@
-import { parseAsString, parseAsStringLiteral, parseAsBoolean, parseAsInteger, useQueryStates, createSerializer } from 'nuqs';
+import { parseAsArrayOf, parseAsString, parseAsStringLiteral, parseAsBoolean, parseAsInteger, useQueryStates, createSerializer } from 'nuqs';
 
 export const statusOptions = ['UNSET', 'OK', 'ERROR'] as const;
 export type StatusCode = typeof statusOptions[number];
@@ -11,6 +11,8 @@ export const tracesFiltersParsers = {
   status: parseAsStringLiteral(statusOptions),
   from: parseAsString,
   to: parseAsString,
+  /** Attribute filters, key=value. */
+  attr: parseAsArrayOf(parseAsString).withDefault([]),
   live: parseAsBoolean.withDefault(false),
   page: parseAsInteger.withDefault(1),
 };

@@ -27,6 +27,7 @@ import {
 } from '../../components/ui/popover';
 import { Label } from '../../components/ui/label';
 import { useLogsFilters, severityOptions, PAGE_SIZE } from '../../hooks/useLogsFilters';
+import { AttributeFilterBar } from '../../components/support/attribute-filter-bar';
 import {
   BarChart,
   Bar,
@@ -399,6 +400,7 @@ export function LogsPage() {
       search: filters.search || undefined,
       severityNumber: filters.severity ?? undefined,
       serviceName: filters.serviceName ?? undefined,
+      attributes: filters.attr,
       limit: PAGE_SIZE,
     },
     {
@@ -452,11 +454,12 @@ export function LogsPage() {
       search: '',
       severity: null,
       serviceName: null,
+      attr: [],
     });
   };
 
   const hasActiveFilters =
-    filters.serviceName || filters.severity !== null || filters.search;
+    filters.serviceName || filters.severity !== null || filters.search || filters.attr.length > 0;
 
   if (!currentProject) {
     return (
@@ -559,6 +562,8 @@ export function LogsPage() {
           ))}
         </div>
       </div>
+
+      <AttributeFilterBar filters={filters.attr} onChange={(attr) => setFilters({ attr })} />
 
       <Card>
         {/* Tabs */}

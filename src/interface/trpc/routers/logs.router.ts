@@ -3,6 +3,8 @@ import { router, projectProcedure } from '../../../server/kernel/infra/drivers/t
 import { db } from '../../../infrastructure/database/connection.js';
 import { logs } from '../../../infrastructure/database/schema/index.js';
 import { eq, and, desc, gte, lte, sql, like } from 'drizzle-orm';
+import { attributeFiltersSchema } from '../../../shared/attribute-filter.js';
+import { hasAllAttributes } from '../../../server/modules/support/infra/db/attribute-conditions.js';
 
 export const logsRouter = router({
   list: projectProcedure
@@ -14,6 +16,7 @@ export const logsRouter = router({
         severityNumber: z.number().min(1).max(24).optional(),
         traceId: z.string().optional(),
         search: z.string().optional(),
+        attributes: attributeFiltersSchema,
         limit: z.number().min(1).max(100).default(50),
         offset: z.number().min(0).default(0),
       })
@@ -40,6 +43,10 @@ export const logsRouter = router({
       }
       if (input.search) {
         conditions.push(like(logs.body, `%${input.search}%`));
+      }
+      const attributeCondition = hasAllAttributes([logs.attributes, logs.resourceAttributes], input.attributes);
+      if (attributeCondition) {
+        conditions.push(attributeCondition);
       }
 
       const result = await db

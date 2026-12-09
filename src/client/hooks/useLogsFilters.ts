@@ -1,4 +1,4 @@
-import { parseAsString, parseAsBoolean, parseAsInteger, useQueryStates, createSerializer } from 'nuqs';
+import { parseAsArrayOf, parseAsString, parseAsBoolean, parseAsInteger, useQueryStates, createSerializer } from 'nuqs';
 
 export const severityOptions = [
   { label: 'All', value: undefined },
@@ -14,6 +14,8 @@ export const logsFiltersParsers = {
   search: parseAsString.withDefault(''),
   serviceName: parseAsString,
   severity: parseAsInteger,
+  /** Attribute filters, key=value. */
+  attr: parseAsArrayOf(parseAsString).withDefault([]),
   live: parseAsBoolean.withDefault(false),
 };
 
