@@ -764,6 +764,14 @@ Fica para depois:
 - [x] Referências do Dribbble pela busca (o site bloqueia acesso automatizado, então só títulos e descrições): 3D Cloud Monitoring Dashboard (Jamie Fang), Globe network animation (Milkinside), Neo Brutalist Hero Section (Rokas), Website Monitoring Hero (Morva Labs)
 - [ ] Links antigos para `/` de quem estava logado agora abrem a homepage, não o painel
 
+### Árvore do trace como grafo (2026-12-08)
+
+- [x] A visão "Tree" do detalhe do trace virou um grafo de cima para baixo, no modelo do print de referência: um card por span (ícone colorido da tecnologia, primeira palavra apagada e o resto em destaque), conectores ortogonais com cantos arredondados e fundo pontilhado
+- [x] Layout por contorno (`components/traces/trace-tree-layout.ts`): pai centrado sobre os filhos, irmãos em ordem de início e subárvores encaixadas, para um irmão pequeno ficar colado a um vizinho cujos filhos se espalham por baixo. Rótulo do span em `span-label.ts`. Os dois com teste
+- [x] Span com erro fica com borda e texto vermelhos; o selecionado, com borda na cor primária. Duração, tecnologia e erro vão no tooltip e no `aria-label` do nó
+- [x] Sem expandir/recolher subárvore (o print não tem); zoom e tela cheia da página continuam valendo
+- [ ] Conferir com um trace real grande (centenas de spans) no app logado: a verificação visual foi num harness isolado com spans de exemplo
+
 ### Fase 11: Endurecimento da recuperação de senha (concluída em 2026-12-03)
 
 - [x] Pedido responde igual quando o e-mail não sai e antes de gravar/enviar (sem revelar conta por resposta ou tempo)

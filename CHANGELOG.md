@@ -6,6 +6,7 @@ Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato seg
 
 ### Alterado
 
+- No detalhe do trace, a visão "Tree" mostra os spans como um grafo de cima para baixo: um card por span com o ícone da tecnologia, ligado ao span pai por conectores, sobre um fundo pontilhado. Spans com erro aparecem em vermelho. A árvore não recolhe mais subárvores.
 - A imagem de produção roda no Node 24 e traz a CLI do Passron. Com `PASSRON_TOKEN` no ambiente, a migração e o servidor sobem dentro do `passron gateway`, que entrega as credenciais do projeto `tracklime/production`. Sem o token, o app sobe como antes, com as variáveis do Dokploy.
 - Em desenvolvimento, as credenciais ficam no Passron (`tracklime/development`) e o `.env` guarda só placeholders: rode o app e os testes de integração com `passron run -- <comando>`.
 
