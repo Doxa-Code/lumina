@@ -7,8 +7,8 @@ import { CollapsibleSection } from '../ui/collapsible-section';
 
 interface Search {
   query: string;
-  from: string;
-  to: string;
+  from: Date;
+  to: Date;
 }
 
 interface LogFieldsPanelProps {
@@ -83,7 +83,7 @@ function FieldValues({ field, search, onAddClause }: { field: PanelField; search
   const values = trpc.logs.fieldValues.useQuery({ ...search, field: field.name }, { retry: false });
 
   if (values.isLoading) return <p className="text-sm text-muted-foreground">Loading...</p>;
-  if (values.error) return <p className="text-sm text-destructive">Could not read the values.</p>;
+  if (values.error) return <p className="text-sm text-muted-foreground">Fix the search to see the values.</p>;
   if (!values.data || values.data.values.length === 0) return <p className="text-sm text-muted-foreground">No values in this search.</p>;
 
   const top = values.data.values[0].count;

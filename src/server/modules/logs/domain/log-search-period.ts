@@ -4,7 +4,7 @@ import { type Either, left, right } from '../../../../shared/either.js';
 const HOUR_MS = 60 * 60 * 1000;
 /** Longer periods would read too many logs for one screen. */
 export const MAX_LOG_SEARCH_DAYS = 31;
-/** The histogram never has more bars than this. */
+/** The histogram has at most this many bars, plus one when the period does not start on a bucket boundary. */
 export const MAX_HISTOGRAM_BUCKETS = 60;
 
 /** Bucket sizes, in seconds, that read well on a time axis. */

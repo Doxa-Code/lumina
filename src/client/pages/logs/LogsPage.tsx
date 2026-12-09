@@ -59,7 +59,7 @@ function LogsExplorer() {
 
   const absolute = filters.from !== null;
   const period = useMemo(() => periodOf({ range: filters.range, from: filters.from, to: filters.to }, now), [filters.range, filters.from, filters.to, now]);
-  const search = { query, ...period };
+  const search = useMemo(() => ({ query, from: new Date(period.from), to: new Date(period.to) }), [query, period]);
 
   const logs = trpc.logs.search.useInfiniteQuery(
     { ...search, limit: PAGE_SIZE },
@@ -153,7 +153,7 @@ function LogsExplorer() {
       <Card>
         <div className="flex items-center justify-between border-b-2 border-border px-4 py-2 text-xs text-muted-foreground">
           <span>
-            {total === undefined ? 'Counting...' : `${formatNumber(total)} logs`}
+            {histogram.error ? 'No count for this search' : total === undefined ? 'Counting...' : `${formatNumber(total)} logs`}
             {histogram.data && ` from ${period.from.slice(0, 19).replace('T', ' ')} to ${period.to.slice(0, 19).replace('T', ' ')} UTC`}
           </span>
           {filters.live && <span className="font-medium text-green-600">Live: searching every {LIVE_INTERVAL_MS / 1000}s</span>}

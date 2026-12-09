@@ -113,7 +113,7 @@ Vocabulário do negócio do Tracklime. Cada conceito tem **um** termo em inglês
 | cláusula | clause | Uma condição da busca de logs: texto, expressão regular, comparação de campo, campo existe ou nível. |
 | campo | field | O que uma cláusula lê de um log: `service`, `message`, `trace_id`, `span_id`, `level` ou um atributo (do log ou do recurso; `@chave` força o atributo). Chave com ponto também acha o valor aninhado (`order.id` lê `{"order":{"id":7}}`). |
 | período da busca | log search period | Intervalo lido pela busca de logs: por padrão a última hora; no máximo 31 dias. |
-| histograma de logs | log histogram | Quantos logs da busca caem em cada intervalo do período, separados por nível; no máximo 60 barras, com o menor intervalo que couber (de 10 segundos a 1 dia). |
+| histograma de logs | log histogram | Quantos logs da busca caem em cada intervalo do período, separados por nível; o menor intervalo (de 10 segundos a 1 dia) que dê até 60 barras, mais uma quando o período não começa no limite de um intervalo. |
 | valores do campo | field values | Os valores mais frequentes de um campo entre os logs da busca, com a contagem: o painel de campos à esquerda. |
 | regra de descarte | log drop rule | Regra do projeto aplicada na ingestão, antes de gravar: descarta os logs de um serviço (`service`) ou de um nó (`node`, atributo de recurso `host.name` ou `k8s.node.name`), ou remove um campo (`field`) de todos os logs. No máximo 50 por projeto, sem repetir tipo e valor. |
 | retenção | retention | Quantos dias o projeto guarda os logs (`retentionDays`, de 1 a 365). Logs mais antigos são apagados uma vez por dia. |

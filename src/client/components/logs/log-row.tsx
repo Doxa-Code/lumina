@@ -65,7 +65,11 @@ function LogFields({ log, onAddClause }: { log: LogRowData; onAddClause: (clause
   return (
     <div className="space-y-3 border-t border-border/50 bg-muted/30 px-4 py-3 pl-11">
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <FilterButtons label={`service ${log.serviceName}`} include={fieldClause('service', log.serviceName)} exclude={fieldClause('service', log.serviceName, true)} onAddClause={onAddClause} />
+        <span className="flex items-center gap-1 font-mono">
+          <span className="text-muted-foreground">service</span>
+          <span>{log.serviceName}</span>
+          <FilterButtons label={`service ${log.serviceName}`} include={fieldClause('service', log.serviceName)} exclude={fieldClause('service', log.serviceName, true)} onAddClause={onAddClause} />
+        </span>
         {log.traceId && (
           <>
             <Link to={`/traces/${log.traceId}`} className="font-mono text-primary hover:underline">
