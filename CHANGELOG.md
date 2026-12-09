@@ -6,9 +6,14 @@ Todas as mudanças relevantes do Tracklime ficam registradas aqui. O formato seg
 
 ### Alterado
 
-- No detalhe do trace, a visão "Tree" mostra os spans como um grafo de cima para baixo: um card por span com o ícone da tecnologia, ligado ao span pai por conectores, sobre um fundo pontilhado. Spans com erro aparecem em vermelho. A árvore não recolhe mais subárvores.
+- No detalhe do trace, a visão "Tree" mostra os spans como um grafo de cima para baixo: um card por span com o ícone da tecnologia, ligado ao span pai por setas, sobre um fundo pontilhado que dá para arrastar. Zoom, travar e ajustar à tela ficam no canto do canvas, e clicar num span abre o detalhe ao lado. Spans com erro aparecem em vermelho. A árvore não recolhe mais subárvores.
+- Na tela Requests, clicar num trace abre o grafo dentro da própria lista, logo abaixo da linha, em vez de trocar de página; o botão no canto do grafo leva à página do trace. O trace aberto fica na URL. A lista passa a mostrar Timestamp (UTC), Entry, Spans, Duration e Issues.
 - A imagem de produção roda no Node 24 e traz a CLI do Passron. Com `PASSRON_TOKEN` no ambiente, a migração e o servidor sobem dentro do `passron gateway`, que entrega as credenciais do projeto `tracklime/production`. Sem o token, o app sobe como antes, com as variáveis do Dokploy.
 - Em desenvolvimento, as credenciais ficam no Passron (`tracklime/development`) e o `.env` guarda só placeholders: rode o app e os testes de integração com `passron run -- <comando>`.
+
+### Adicionado
+
+- Aba "Traces" no Query Builder, quando a fonte é traces: lista os traces do intervalo da query, que também abrem dentro da linha. Filtros de serviço (igual), status (igual) e nome (contém) valem; os outros são avisados na tela.
 
 ## [1.2.0] - 2026-12-08
 

@@ -769,8 +769,13 @@ Fica para depois:
 - [x] A visão "Tree" do detalhe do trace virou um grafo de cima para baixo, no modelo do print de referência: um card por span (ícone colorido da tecnologia, primeira palavra apagada e o resto em destaque), conectores ortogonais com cantos arredondados e fundo pontilhado
 - [x] Layout por contorno (`components/traces/trace-tree-layout.ts`): pai centrado sobre os filhos, irmãos em ordem de início e subárvores encaixadas, para um irmão pequeno ficar colado a um vizinho cujos filhos se espalham por baixo. Rótulo do span em `span-label.ts`. Os dois com teste
 - [x] Span com erro fica com borda e texto vermelhos; o selecionado, com borda na cor primária. Duração, tecnologia e erro vão no tooltip e no `aria-label` do nó
-- [x] Sem expandir/recolher subárvore (o print não tem); zoom e tela cheia da página continuam valendo
-- [ ] Conferir com um trace real grande (centenas de spans) no app logado: a verificação visual foi num harness isolado com spans de exemplo
+- [x] Sem expandir/recolher subárvore (o print não tem)
+- [x] Segunda rodada, pelo print completo: ícones de worker (fetch), durable object e queue; setas na ponta dos conectores; card com borda, sombra e texto em semibold; nó de 288 px
+- [x] `TraceCanvas` (`components/traces/trace-canvas.tsx`): nome da entrada com a barra na cor primária e o início em UTC até o milissegundo; canvas pontilhado que arrasta; zoom in/out, travar e ajustar à tela flutuando no canto inferior esquerdo (`trace-canvas-zoom.ts`, com teste); detalhe do span clicado ao lado. A página do trace usa o canvas na visão Tree; o zoom da página ficou só para o Waterfall
+- [x] Trace aberto dentro da lista (`components/traces/trace-list.tsx`): na tela Requests, a linha (Timestamp UTC, Entry, Spans, Duration, Issues) abre o trace logo abaixo dela, com botão para a página do trace. O trace aberto fica na URL (`?trace=<id>`, `hooks/use-open-trace.ts`). As colunas Service, Environment e Status saíram da lista; o serviço aparece ao lado do nome
+- [x] Query Builder: aba "Traces" quando a fonte é traces, com a mesma lista. Usa o `traces.list` existente: a query entra pelo intervalo de tempo e pelos filtros que a lista entende (service =, status =, name contém); os outros aparecem num aviso (`pages/queries/query-trace-filters.ts`, com teste). Sem mudança no servidor
+- [ ] Filtrar a lista de traces por qualquer filtro da query exige mudar o `traces.list`, que ainda está no layout legado (`src/interface`): migrar o módulo antes
+- [ ] Conferir com um trace real grande (centenas de spans) no app logado: a verificação visual e de interação foi num harness isolado, com spans de exemplo e o tRPC simulado
 
 ### Fase 11: Endurecimento da recuperação de senha (concluída em 2026-12-03)
 
