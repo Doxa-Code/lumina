@@ -58,14 +58,9 @@ export const metricsRouter = router({
           avgValue: sql<number>`AVG(COALESCE(${metrics.valueDouble}, ${metrics.valueInt}))`,
           minValue: sql<number>`MIN(COALESCE(${metrics.valueDouble}, ${metrics.valueInt}))`,
           maxValue: sql<number>`MAX(COALESCE(${metrics.valueDouble}, ${metrics.valueInt}))`,
-          lastValue: sql<number>`(
-            SELECT COALESCE(value_double, value_int)
-            FROM metrics m2
-            WHERE m2.metric_name = ${metrics.metricName}
-              AND m2.project_id = ${ctx.project!.id}
-            ORDER BY timestamp DESC
-            LIMIT 1
-          )`,
+          // The newest point of this metric in the period. (A subquery here compared the inner row with itself and
+          // gave the newest point of any metric.)
+          lastValue: sql<number>`(ARRAY_AGG(COALESCE(${metrics.valueDouble}, ${metrics.valueInt}) ORDER BY ${metrics.timestamp} DESC))[1]`,
           lastSeen: sql<Date>`MAX(${metrics.timestamp})`,
         })
         .from(metrics)

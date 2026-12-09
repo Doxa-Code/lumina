@@ -9,6 +9,7 @@ import { Input } from '../../components/ui/input';
 import { trpc } from '../../lib/trpc';
 import { useProjectStore } from '../../stores/projectStore';
 import { timeAgo } from '../../lib/utils';
+import { formatMetricValue } from '../../lib/metric-value';
 import {
   AreaChart,
   Area,
@@ -24,6 +25,7 @@ import {
 interface MetricSummary {
   name: string;
   type: string;
+  unit: string | null;
   count: number;
   lastValue: number;
   avgValue: number;
@@ -91,11 +93,13 @@ function Sparkline({ data, color }: { data: MetricDataPoint[]; color: string }) 
 function TimeSeriesChart({
   data,
   color,
-  metricType
+  metricType,
+  unit,
 }: {
   data: MetricDataPoint[];
   color: string;
   metricType: string;
+  unit: string | null;
 }) {
   if (!data || data.length === 0) {
     return (
@@ -111,11 +115,7 @@ function TimeSeriesChart({
     return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
   };
 
-  const formatValue = (value: number) => {
-    if (value >= 1000000) return `${(value / 1000000).toFixed(1)}M`;
-    if (value >= 1000) return `${(value / 1000).toFixed(1)}K`;
-    return value.toFixed(2);
-  };
+  const formatValue = (value: number) => formatMetricValue(value, unit);
 
   return (
     <div className="h-64">
@@ -142,7 +142,7 @@ function TimeSeriesChart({
             fontSize={11}
             tickLine={false}
             axisLine={false}
-            width={50}
+            width={72}
           />
           <Tooltip
             contentStyle={{
@@ -279,31 +279,37 @@ function MetricDetailPanel({
 
         <div className="p-6 space-y-6">
           {/* Stats cards */}
-          <div className="grid grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 [&>*]:min-w-0">
             <Card>
               <CardContent className="pt-4 pb-4">
                 <div className="text-xs text-muted-foreground">Current</div>
-                <div className="text-xl font-bold" style={{ color: colors.chart }}>
-                  {metric.lastValue.toFixed(2)}
+                <div className="truncate text-xl font-bold tabular-nums" style={{ color: colors.chart }} title={String(metric.lastValue)}>
+                  {formatMetricValue(metric.lastValue, metric.unit)}
                 </div>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="pt-4 pb-4">
                 <div className="text-xs text-muted-foreground">Average</div>
-                <div className="text-xl font-bold">{metric.avgValue.toFixed(2)}</div>
+                <div className="truncate text-xl font-bold tabular-nums" title={String(metric.avgValue)}>
+                  {formatMetricValue(metric.avgValue, metric.unit)}
+                </div>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="pt-4 pb-4">
                 <div className="text-xs text-muted-foreground">Min</div>
-                <div className="text-xl font-bold">{metric.minValue.toFixed(2)}</div>
+                <div className="truncate text-xl font-bold tabular-nums" title={String(metric.minValue)}>
+                  {formatMetricValue(metric.minValue, metric.unit)}
+                </div>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="pt-4 pb-4">
                 <div className="text-xs text-muted-foreground">Max</div>
-                <div className="text-xl font-bold">{metric.maxValue.toFixed(2)}</div>
+                <div className="truncate text-xl font-bold tabular-nums" title={String(metric.maxValue)}>
+                  {formatMetricValue(metric.maxValue, metric.unit)}
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -326,6 +332,7 @@ function MetricDetailPanel({
                   data={dataPoints || []}
                   color={colors.chart}
                   metricType={metric.type}
+                  unit={metric.unit}
                 />
               )}
             </CardContent>
@@ -358,7 +365,7 @@ function MetricDetailPanel({
               <CardTitle className="text-sm">Data Points Summary</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 gap-4 text-sm">
+              <div className="grid grid-cols-1 gap-x-8 gap-y-3 text-sm sm:grid-cols-2 [&>div]:gap-4 [&>div>span:last-child]:whitespace-nowrap">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Total Points</span>
                   <span>{metric.count.toLocaleString()}</span>
@@ -372,7 +379,7 @@ function MetricDetailPanel({
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Range</span>
                       <span>
-                        {stats.min.toFixed(2)} - {stats.max.toFixed(2)}
+                        {formatMetricValue(stats.min, metric.unit)} – {formatMetricValue(stats.max, metric.unit)}
                       </span>
                     </div>
                     <div className="flex justify-between">
@@ -421,14 +428,14 @@ function MetricCard({
     >
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <CardTitle className="text-base truncate">{metric.name}</CardTitle>
+          <div className="flex min-w-0 items-center gap-2">
+            <CardTitle className="text-base truncate" title={metric.name}>{metric.name}</CardTitle>
             <span className={`text-xs px-2 py-0.5 rounded ${colors.bg} ${colors.text}`}>
               {metric.type}
             </span>
           </div>
           {trend !== 0 && (
-            <span className={`text-xs ${trendColor}`}>
+            <span className={`shrink-0 text-xs ${trendColor}`}>
               {trend > 0 ? '+' : ''}{trend.toFixed(1)}%
             </span>
           )}
@@ -440,24 +447,30 @@ function MetricCard({
           <Sparkline data={sparklineData || []} color={colors.chart} />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-4 [&>*]:min-w-0">
           <div>
             <div className="text-xs text-muted-foreground mb-1">Current</div>
-            <div className="text-2xl font-semibold" style={{ color: colors.chart }}>
-              {metric.lastValue.toFixed(2)}
+            <div className="truncate text-2xl font-semibold tabular-nums" style={{ color: colors.chart }} title={String(metric.lastValue)}>
+              {formatMetricValue(metric.lastValue, metric.unit)}
             </div>
           </div>
           <div>
             <div className="text-xs text-muted-foreground mb-1">Average</div>
-            <div className="text-2xl font-semibold">{metric.avgValue.toFixed(2)}</div>
+            <div className="truncate text-2xl font-semibold tabular-nums" title={String(metric.avgValue)}>
+              {formatMetricValue(metric.avgValue, metric.unit)}
+            </div>
           </div>
           <div>
             <div className="text-xs text-muted-foreground mb-1">Min</div>
-            <div className="text-lg">{metric.minValue.toFixed(2)}</div>
+            <div className="truncate text-lg tabular-nums" title={String(metric.minValue)}>
+              {formatMetricValue(metric.minValue, metric.unit)}
+            </div>
           </div>
           <div>
             <div className="text-xs text-muted-foreground mb-1">Max</div>
-            <div className="text-lg">{metric.maxValue.toFixed(2)}</div>
+            <div className="truncate text-lg tabular-nums" title={String(metric.maxValue)}>
+              {formatMetricValue(metric.maxValue, metric.unit)}
+            </div>
           </div>
         </div>
         <div className="mt-4 pt-4 border-t flex items-center justify-between text-xs text-muted-foreground">
@@ -661,11 +674,11 @@ export function MetricsPage() {
                         </span>
                       </td>
                       <td className="text-right py-2" style={{ color: colors.chart }}>
-                        {metric.lastValue.toFixed(2)}
+                        {formatMetricValue(metric.lastValue, metric.unit)}
                       </td>
-                      <td className="text-right py-2">{metric.avgValue.toFixed(2)}</td>
-                      <td className="text-right py-2">{metric.minValue.toFixed(2)}</td>
-                      <td className="text-right py-2">{metric.maxValue.toFixed(2)}</td>
+                      <td className="text-right py-2">{formatMetricValue(metric.avgValue, metric.unit)}</td>
+                      <td className="text-right py-2">{formatMetricValue(metric.minValue, metric.unit)}</td>
+                      <td className="text-right py-2">{formatMetricValue(metric.maxValue, metric.unit)}</td>
                       <td className="text-right py-2">{metric.count.toLocaleString()}</td>
                       <td className="text-right py-2 text-muted-foreground">
                         {timeAgo(metric.lastSeen)}
