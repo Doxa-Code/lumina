@@ -20,7 +20,7 @@ import { ManageDashboards } from './modules/dashboards/application/usecases/mana
 import { ReadWidgetData } from './modules/dashboards/application/usecases/read-widget-data.js';
 import type { WidgetTelemetry } from './modules/dashboards/application/usecases/widget-telemetry.js';
 import { DrizzleDashboardRepository } from './modules/dashboards/infra/db/drizzle-dashboard-repository.js';
-import { DrizzleWidgetTelemetry } from './modules/dashboards/infra/db/drizzle-widget-telemetry.js';
+import { ClickHouseWidgetTelemetry } from './modules/dashboards/infra/db/clickhouse-widget-telemetry.js';
 import { AlertQuerySeries } from './modules/dashboards/infra/drivers/alerts/alert-query-series.js';
 import { ChannelAlertNotifier } from './modules/alerts/infra/drivers/notifications/channel-alert-notifier.js';
 import { sendNotification } from '../infrastructure/jobs/notification-sender.js';
@@ -217,7 +217,7 @@ export function createAdapters(database: Database, telemetry: TelemetryDatabase,
     alerts: new DrizzleAlertRepository(database),
     alertQueries: new DrizzleAlertQueryRunner(database),
     dashboards: new DrizzleDashboardRepository(database),
-    widgetTelemetry: new DrizzleWidgetTelemetry(database),
+    widgetTelemetry: new ClickHouseWidgetTelemetry(telemetry, database),
     notificationChannels: channels,
     alertNotifier: new ChannelAlertNotifier(
       (projectId, ids) => channels.enabledChannels(projectId, ids),

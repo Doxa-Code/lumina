@@ -124,3 +124,37 @@ export function logRow(log: TestLog) {
     attribute_values: attributeValuesOf(attributes, resourceAttributes),
   };
 }
+
+export interface TestMetric {
+  projectId: string;
+  metricName: string;
+  timestamp: Date;
+  value?: number | null;
+  serviceName?: string;
+  metricType?: string;
+  histogramCount?: number | null;
+  histogramSum?: number | null;
+  attributes?: Record<string, unknown>;
+  resourceAttributes?: Record<string, unknown>;
+}
+
+export function metricRow(metric: TestMetric) {
+  const attributes = metric.attributes ?? {};
+  const resourceAttributes = metric.resourceAttributes ?? {};
+  return {
+    project_id: metric.projectId,
+    service_name: metric.serviceName ?? 'shop',
+    metric_name: metric.metricName,
+    metric_type: metric.metricType ?? 'gauge',
+    unit: '',
+    description: '',
+    timestamp: utcMilliseconds(metric.timestamp),
+    value: metric.value ?? null,
+    histogram_count: metric.histogramCount ?? null,
+    histogram_sum: metric.histogramSum ?? null,
+    histogram_buckets: '',
+    attributes: JSON.stringify(attributes),
+    resource_attributes: JSON.stringify(resourceAttributes),
+    attribute_values: attributeValuesOf(attributes, resourceAttributes),
+  };
+}
