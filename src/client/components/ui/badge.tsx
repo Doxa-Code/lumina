@@ -2,12 +2,12 @@ import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../../lib/utils';
 
-const badgeVariants = cva('inline-flex items-center gap-1 border-2 px-2 py-0.5 text-xs font-mono', {
+const badgeVariants = cva('inline-flex items-center gap-1 border-2 px-2 py-0.5 text-xs', {
   variants: {
     tone: {
       neutral: 'border-border bg-muted text-foreground',
-      danger: 'border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-400',
-      success: 'border-green-500/40 bg-green-500/10 text-green-700 dark:text-green-400',
+      danger: 'border-destructive/40 bg-destructive/10 text-destructive',
+      success: 'border-success/40 bg-success/10 text-success',
       warning: 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400',
       info: 'border-primary/40 bg-primary/10 text-primary',
     },
