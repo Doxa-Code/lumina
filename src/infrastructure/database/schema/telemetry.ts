@@ -10,6 +10,7 @@ import {
   index,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 import { projects } from '../../../server/modules/identity/infra/db/schema';
 
 export const spans = pgTable(
@@ -66,6 +67,10 @@ export const spans = pgTable(
     ),
     // The global search finds the trace of a span id.
     projectSpanIdx: index('spans_project_span_idx').on(table.projectId, table.spanId),
+    // Traces are their root spans: the trace list and the endpoint summaries read only those, newest first.
+    projectRootTimeIdx: index('spans_project_root_time_idx')
+      .on(table.projectId, table.startTime)
+      .where(sql`${table.parentSpanId} IS NULL`),
     // Attribute filters and timelines match attributes by containment (@>), which these indexes answer.
     attributesIdx: index('spans_attributes_idx').using('gin', table.attributes),
     resourceAttributesIdx: index('spans_resource_attributes_idx').using('gin', table.resourceAttributes),
@@ -150,6 +155,8 @@ export const metrics = pgTable(
     ingestedAt: timestamp('ingested_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => ({
+    // The metric list and stats read every metric of the project in a period.
+    projectTimeIdx: index('metrics_project_time_idx').on(table.projectId, table.timestamp),
     projectNameTimeIdx: index('metrics_project_name_time_idx').on(
       table.projectId,
       table.metricName,

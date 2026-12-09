@@ -1,0 +1,2 @@
+CREATE INDEX IF NOT EXISTS "metrics_project_time_idx" ON "metrics" USING btree ("project_id","timestamp");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "spans_project_root_time_idx" ON "spans" USING btree ("project_id","start_time") WHERE "spans"."parent_span_id" IS NULL;

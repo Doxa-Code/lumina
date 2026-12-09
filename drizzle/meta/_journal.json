@@ -85,6 +85,13 @@
       "when": 1796785999028,
       "tag": "0011_mcp_connections",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796790976257,
+      "tag": "0012_telemetry_read_indexes",
+      "breakpoints": true
     }
   ]
 }
