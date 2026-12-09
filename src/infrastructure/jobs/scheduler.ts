@@ -1,5 +1,4 @@
 import cron, { ScheduledTask } from 'node-cron';
-import { aggregateServiceDependencies } from './service-dependency-aggregator.js';
 
 interface JobConfig {
   name: string;
@@ -27,12 +26,6 @@ const jobsOf = (work: ScheduledWork): JobConfig[] => [
     name: 'Data Retention',
     schedule: '30 3 * * *', // Every day at 03:30 UTC
     handler: work.applyDataRetention,
-    enabled: true,
-  },
-  {
-    name: 'Service Dependency Aggregation',
-    schedule: '*/10 * * * *', // Every 10 minutes
-    handler: aggregateServiceDependencies,
     enabled: true,
   },
 ];
