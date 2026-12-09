@@ -36,7 +36,7 @@ export function AssigneeMenu({ assignees, assigneeId, onAssign, subject }: Assig
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="gap-2 px-2 normal-case" aria-label={`Assignee of ${subject}: ${assignee?.name ?? 'unassigned'}`}>
           {assignee ? (
-            <span className="flex h-6 w-6 items-center justify-center bg-primary font-mono text-[10px] text-primary-foreground" title={assignee.name}>
+            <span className="flex h-6 w-6 items-center justify-center bg-primary text-[10px] text-primary-foreground" title={assignee.name}>
               {initialsOf(assignee.name)}
             </span>
           ) : (

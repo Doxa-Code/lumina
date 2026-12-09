@@ -23,9 +23,9 @@ export function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTable
 }
 
 export function TableHead({ className, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {
-  return <th className={cn('h-10 px-4 text-left align-middle font-mono text-xs font-bold uppercase text-muted-foreground', className)} {...props} />;
+  return <th className={cn('h-10 px-4 text-left align-middle text-xs font-bold uppercase text-muted-foreground', className)} {...props} />;
 }
 
 export function TableCell({ className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn('px-4 py-2 align-middle font-mono', className)} {...props} />;
+  return <td className={cn('px-4 py-2 align-middle', className)} {...props} />;
 }

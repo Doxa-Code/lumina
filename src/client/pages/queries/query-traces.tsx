@@ -24,7 +24,7 @@ export function QueryTraces({ timeRange, filters, onCopySuccess }: QueryTracesPr
       {ignored.length > 0 && (
         <p className="text-sm text-muted-foreground">
           The trace list leaves out {ignored.length === 1 ? 'this filter' : 'these filters'}:{' '}
-          <span className="font-mono text-foreground">{ignored.join(', ')}</span>. It filters traces by service
+          <span className="text-foreground">{ignored.join(', ')}</span>. It filters traces by service
           (equals), status (equals) and name (contains).
         </p>
       )}

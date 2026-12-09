@@ -34,7 +34,7 @@ export function AlertChart({ title, rows, groups, threshold, from, to }: AlertCh
 
   return (
     <div className="border-2 border-border bg-card p-4">
-      <h2 className="mb-4 font-mono text-sm">{title}</h2>
+      <h2 className="mb-4 text-sm">{title}</h2>
       {rows.length === 0 ? (
         <p className="py-16 text-center text-sm text-muted-foreground">No events matched the query in this window.</p>
       ) : (

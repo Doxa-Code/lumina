@@ -264,23 +264,22 @@ export function FlameGraph({ spans, onSpanClick, className }: FlameGraphProps) {
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
                 <div className="text-muted-foreground">Service</div>
-                <div className="font-mono">{selectedSpan.serviceName}</div>
+                <div>{selectedSpan.serviceName}</div>
               </div>
               <div>
                 <div className="text-muted-foreground">Duration</div>
-                <div className="font-mono">{formatDuration(selectedSpan.duration)}</div>
+                <div>{formatDuration(selectedSpan.duration)}</div>
               </div>
               {selectedSpan.kind && (
                 <div>
                   <div className="text-muted-foreground">Kind</div>
-                  <div className="font-mono">{selectedSpan.kind}</div>
+                  <div>{selectedSpan.kind}</div>
                 </div>
               )}
               {selectedSpan.status && (
                 <div>
                   <div className="text-muted-foreground">Status</div>
                   <div className={cn(
-                    'font-mono',
                     selectedSpan.status === 'ERROR' ? 'text-red-500' : 'text-green-500'
                   )}>
                     {selectedSpan.status}

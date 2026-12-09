@@ -140,7 +140,7 @@ export function QueryCalculationFields({ query, onChange }: QueryFieldsProps) {
           />
         )}
       </div>
-      <p className="font-mono text-sm text-muted-foreground">{calculationTextOf(query.calculation)}</p>
+      <p className="text-sm text-muted-foreground">{calculationTextOf(query.calculation)}</p>
     </>
   );
 }

@@ -135,7 +135,7 @@ function AlertEditor({ alert, initial }: { alert: AlertView | null; initial: Ale
             {(alert?.definition.description ?? draft.description) && (
               <p className="mt-1 text-muted-foreground">{alert?.definition.description ?? draft.description}</p>
             )}
-            {alert?.lastTriggeredAt && <p className="mt-1 font-mono text-xs text-muted-foreground">Last triggered {timeAgo(alert.lastTriggeredAt.toISOString())}</p>}
+            {alert?.lastTriggeredAt && <p className="mt-1 text-xs text-muted-foreground">Last triggered {timeAgo(alert.lastTriggeredAt.toISOString())}</p>}
           </div>
         </div>
         {alert && (
@@ -224,7 +224,7 @@ function AlertHistory({ history }: { history: AlertView['history'] }) {
       ) : (
         <ol className="space-y-2">
           {history.map((transition) => (
-            <li key={`${transition.event}-${transition.at.toISOString()}`} className="flex items-center justify-between gap-4 font-mono text-sm">
+            <li key={`${transition.event}-${transition.at.toISOString()}`} className="flex items-center justify-between gap-4 text-sm">
               <Badge tone={transition.event === 'triggered' ? 'danger' : 'success'}>{transition.event}</Badge>
               <span className="text-muted-foreground">{transition.value ?? '—'}</span>
               <span className="text-muted-foreground">{transition.at.toLocaleString()}</span>

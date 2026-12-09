@@ -113,7 +113,7 @@ export function AlertDefinitionPanel({ draft, onChange, channels, onCheck, onSav
               <label key={channel.id} className="flex cursor-pointer items-center gap-3 text-sm">
                 <Checkbox checked={draft.channelIds.includes(channel.id)} onChange={(event) => toggleChannel(channel.id, event.target.checked)} />
                 <span>{channel.name}</span>
-                <span className="font-mono text-xs uppercase text-muted-foreground">{channel.type}</span>
+                <span className="text-xs uppercase text-muted-foreground">{channel.type}</span>
               </label>
             ))
           )}

@@ -29,7 +29,7 @@ export function TraceListWidget({ traces: data }: TraceListWidgetProps) {
           <div className="flex items-center justify-between gap-2">
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-xs font-mono truncate">{trace.name}</span>
+                <span className="text-xs truncate">{trace.name}</span>
                 <span className="text-xs bg-primary/20 text-primary px-1.5 py-0.5 rounded font-medium shrink-0">
                   {trace.serviceName}
                 </span>
@@ -42,7 +42,7 @@ export function TraceListWidget({ traces: data }: TraceListWidgetProps) {
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <span className="text-sm font-mono">
+              <span className="text-sm">
                 {trace.durationMs === null ? '—' : formatDuration(trace.durationMs)}
               </span>
               <ExternalLink className="h-3 w-3 text-muted-foreground" />

@@ -33,7 +33,7 @@ export function Tabs<V extends string>({ items, value, onValueChange, className,
           >
             {item.label}
             {item.count !== undefined && (
-              <span className="min-w-[2rem] bg-secondary px-2 py-0.5 text-center font-mono text-xs text-muted-foreground group-data-[state=active]:bg-primary/15 group-data-[state=active]:text-primary">
+              <span className="min-w-[2rem] bg-secondary px-2 py-0.5 text-center text-xs text-muted-foreground group-data-[state=active]:bg-primary/15 group-data-[state=active]:text-primary">
                 {item.count}
               </span>
             )}

@@ -261,7 +261,7 @@ export function Heatmap({ data, timeBuckets = 24, onCellClick, className }: Heat
       .attr('width', legendWidth)
       .attr('height', legendHeight)
       .style('fill', 'url(#legend-gradient)')
-      .attr('stroke', '#000')
+      .attr('stroke', '#131415')
       .attr('stroke-width', 1);
 
     legend.append('g')
@@ -301,19 +301,19 @@ export function Heatmap({ data, timeBuckets = 24, onCellClick, className }: Heat
             <div className="space-y-1 text-sm">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Time Range:</span>
-                <span className="font-mono">
+                <span>
                   {new Date(selectedBucket.timeStart).toLocaleTimeString()} - {new Date(selectedBucket.timeEnd).toLocaleTimeString()}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Latency Range:</span>
-                <span className="font-mono">
+                <span>
                   {LATENCY_BUCKETS.find(b => b.min === selectedBucket.latencyMin)?.label}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Request Count:</span>
-                <span className="font-mono font-bold">{selectedBucket.count.toLocaleString()}</span>
+                <span className="font-bold">{selectedBucket.count.toLocaleString()}</span>
               </div>
             </div>
           </div>

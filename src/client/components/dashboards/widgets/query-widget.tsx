@@ -142,7 +142,7 @@ function DrillDownPanel({ query, slice, values, groups, page, onClose }: DrillDo
                 <Link to={drill.path} className="flex items-center gap-2 px-1 py-1 text-sm hover:bg-accent">
                   <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: seriesColorOf(groups.indexOf(group)) }} aria-hidden />
                   <span className="min-w-0 flex-1 truncate">{groupNameOf(group)}</span>
-                  <span className="font-mono text-xs text-muted-foreground">{values[group]}</span>
+                  <span className="text-xs text-muted-foreground">{values[group]}</span>
                   <ArrowRight className="h-3 w-3 shrink-0" aria-label={`Open the ${page}`} />
                 </Link>
               </li>

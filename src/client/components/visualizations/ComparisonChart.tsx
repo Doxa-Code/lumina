@@ -71,12 +71,12 @@ function ComparisonTooltip({ active, payload, chartMode, current, baseline, form
             <div className="flex items-center gap-2">
               <div className="w-3 h-3 rounded" style={{ backgroundColor: current.color || '#3b82f6' }} />
               <span className="text-gray-300">{current.label}:</span>
-              <span className="font-mono">{formatValue(data.current)}</span>
+              <span>{formatValue(data.current)}</span>
             </div>
             <div className="flex items-center gap-2">
               <div className="w-3 h-3 rounded" style={{ backgroundColor: baseline.color || '#94a3b8' }} />
               <span className="text-gray-300">{baseline.label}:</span>
-              <span className="font-mono">{formatValue(data.baseline)}</span>
+              <span>{formatValue(data.baseline)}</span>
             </div>
           </>
         )}
@@ -84,7 +84,7 @@ function ComparisonTooltip({ active, payload, chartMode, current, baseline, form
           <div className="flex items-center gap-2">
             <span className="text-gray-300">Difference:</span>
             <span className={cn(
-              'font-mono font-bold',
+              'font-bold',
               data.difference > 0 ? 'text-red-400' : data.difference < 0 ? 'text-green-400' : 'text-gray-400'
             )}>
               {data.difference > 0 ? '+' : ''}{formatValue(data.difference)}
@@ -93,7 +93,7 @@ function ComparisonTooltip({ active, payload, chartMode, current, baseline, form
           <div className="flex items-center gap-2">
             <span className="text-gray-300">Change:</span>
             <span className={cn(
-              'font-mono font-bold',
+              'font-bold',
               data.percentChange > 0 ? 'text-red-400' : data.percentChange < 0 ? 'text-green-400' : 'text-gray-400'
             )}>
               {data.percentChange > 0 ? '+' : ''}{data.percentChange.toFixed(1)}%
@@ -191,16 +191,16 @@ export function ComparisonChart({
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
           <div className="space-y-1">
             <div className="text-xs text-muted-foreground">{current.label} Avg</div>
-            <div className="text-lg font-bold font-mono">{formatValue(stats.avgCurrent)}</div>
+            <div className="text-lg font-bold">{formatValue(stats.avgCurrent)}</div>
           </div>
           <div className="space-y-1">
             <div className="text-xs text-muted-foreground">{baseline.label} Avg</div>
-            <div className="text-lg font-bold font-mono">{formatValue(stats.avgBaseline)}</div>
+            <div className="text-lg font-bold">{formatValue(stats.avgBaseline)}</div>
           </div>
           <div className="space-y-1">
             <div className="text-xs text-muted-foreground">Avg Difference</div>
             <div className={cn(
-              'text-lg font-bold font-mono',
+              'text-lg font-bold',
               stats.avgDifference > 0 ? 'text-red-500' : stats.avgDifference < 0 ? 'text-green-500' : ''
             )}>
               {stats.avgDifference > 0 ? '+' : ''}{formatValue(stats.avgDifference)}
@@ -209,7 +209,7 @@ export function ComparisonChart({
           <div className="space-y-1">
             <div className="text-xs text-muted-foreground">Avg Change</div>
             <div className={cn(
-              'text-lg font-bold font-mono',
+              'text-lg font-bold',
               stats.avgPercentChange > 0 ? 'text-red-500' : stats.avgPercentChange < 0 ? 'text-green-500' : ''
             )}>
               {stats.avgPercentChange > 0 ? '+' : ''}{stats.avgPercentChange.toFixed(1)}%

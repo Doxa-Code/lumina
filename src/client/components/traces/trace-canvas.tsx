@@ -101,7 +101,7 @@ export function TraceCanvas({ entry, startTime, spans, pageHref, onCopySuccess, 
       <div className="relative min-w-0 flex-1">
         <div className="pointer-events-none absolute left-4 top-3 z-10">
           <p className="border-l-2 border-primary pl-2 font-sans text-sm font-medium">{entry}</p>
-          <p className="mt-1 pl-2.5 font-mono text-xs text-muted-foreground">{traceTimestamp(startTime)}</p>
+          <p className="mt-1 pl-2.5 text-xs text-muted-foreground">{traceTimestamp(startTime)}</p>
         </div>
 
         {pageHref && (

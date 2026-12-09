@@ -32,8 +32,8 @@ export function ErrorGroupRow({ group, selected, onToggle, assignees, onAssign }
             {group.title}
           </Link>
         </p>
-        <p className="mt-1 truncate font-mono text-sm text-muted-foreground">{group.services.join(', ')}</p>
-        <div className="mt-2 flex flex-wrap items-center gap-2 font-mono text-xs text-muted-foreground">
+        <p className="mt-1 truncate text-sm text-muted-foreground">{group.services.join(', ')}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           {group.type && (
             <span className="inline-flex items-center gap-1 bg-secondary px-2 py-0.5">
               <Tag className="h-3 w-3" aria-hidden />
@@ -56,10 +56,10 @@ export function ErrorGroupRow({ group, selected, onToggle, assignees, onAssign }
         className="hidden md:flex"
       />
 
-      <span className="hidden font-mono tabular-nums md:block">{group.eventCount.toLocaleString()}</span>
+      <span className="hidden tabular-nums md:block">{group.eventCount.toLocaleString()}</span>
 
       <div className="flex items-center justify-end gap-3 md:justify-start">
-        <span className="font-mono text-sm tabular-nums md:hidden">{group.eventCount.toLocaleString()}</span>
+        <span className="text-sm tabular-nums md:hidden">{group.eventCount.toLocaleString()}</span>
         <AssigneeMenu assignees={assignees} assigneeId={group.assigneeId} onAssign={onAssign} subject={group.title} />
       </div>
     </li>

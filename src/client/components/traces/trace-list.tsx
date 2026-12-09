@@ -91,8 +91,8 @@ export function TraceList({ traces, isLoading, emptyMessage, openTraceId, onTogg
                       <span className="truncate border-l-2 border-primary pl-2 font-medium">{trace.name}</span>
                       <span className="truncate text-xs text-muted-foreground">{trace.serviceName}</span>
                     </span>
-                    <span className="font-mono text-muted-foreground">{trace.spanCount}</span>
-                    <span className="font-mono text-muted-foreground">{formatDuration(trace.durationMs || 0)}</span>
+                    <span className="text-muted-foreground">{trace.spanCount}</span>
+                    <span className="text-muted-foreground">{formatDuration(trace.durationMs || 0)}</span>
                     {trace.errorCount > 0 ? (
                       <span className="text-destructive">
                         {trace.errorCount} {trace.errorCount === 1 ? 'error' : 'errors'}

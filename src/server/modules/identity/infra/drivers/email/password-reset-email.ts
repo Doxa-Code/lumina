@@ -34,10 +34,10 @@ export function renderPasswordResetEmail(recipientName: string, link: string): R
         <p style="margin: 0 0 16px 0;">${INTRODUCTION}</p>
         <p style="margin: 0 0 24px 0;">${INSTRUCTIONS}</p>
         <p style="margin: 0 0 24px 0;">
-          <a href="${safeLink}" style="display: inline-block; padding: 12px 24px; background: #00ff80; color: #000000; font-weight: 700; text-decoration: none; border-radius: 4px;">Choose a new password</a>
+          <a href="${safeLink}" style="display: inline-block; padding: 12px 24px; background: #a8e840; color: #000000; font-weight: 700; text-decoration: none; border-radius: 4px;">Choose a new password</a>
         </p>
         <p style="margin: 0 0 8px 0; color: #a1a1aa; font-size: 13px;">If the button does not work, copy this address into your browser:</p>
-        <p style="margin: 0 0 24px 0; font-size: 13px; word-break: break-all;"><a href="${safeLink}" style="color: #00ff80;">${safeLink}</a></p>
+        <p style="margin: 0 0 24px 0; font-size: 13px; word-break: break-all;"><a href="${safeLink}" style="color: #a8e840;">${safeLink}</a></p>
         <p style="margin: 0; color: #a1a1aa; font-size: 13px;">${NOT_REQUESTED}</p>
       </div>
       <div style="padding: 16px 24px; background: #0f0f10; text-align: center; color: #71717a; font-size: 12px;">

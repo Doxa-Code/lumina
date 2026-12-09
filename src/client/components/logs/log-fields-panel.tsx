@@ -47,7 +47,7 @@ export function LogFieldsPanel({ search, onAddClause }: LogFieldsPanelProps) {
           onAddClause={onAddClause}
           title={
             <span className="flex min-w-0 flex-1 items-center justify-between gap-2 normal-case tracking-normal">
-              <span className="truncate font-mono font-normal">{field.key}</span>
+              <span className="truncate font-normal">{field.key}</span>
               <span className="text-xs font-normal text-muted-foreground">{formatNumber(field.count)}</span>
             </span>
           }
@@ -95,7 +95,7 @@ function FieldValues({ field, search, onAddClause }: { field: PanelField; search
         return (
           <li key={value.value} className="group relative flex items-center gap-1 text-sm">
             <span className="absolute inset-y-0 left-0 bg-primary/10" style={{ width: `${(value.count / top) * 100}%` }} aria-hidden />
-            <span className="relative min-w-0 flex-1 truncate px-1 font-mono" title={value.value}>
+            <span className="relative min-w-0 flex-1 truncate px-1" title={value.value}>
               {value.value === '' ? '(empty)' : value.value}
             </span>
             <span className="relative text-xs text-muted-foreground">{formatNumber(value.count)}</span>

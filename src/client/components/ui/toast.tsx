@@ -51,7 +51,7 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
           toast.type === 'info' && 'text-foreground'
         )}
       />
-      <span className="text-sm font-mono">{toast.message}</span>
+      <span className="text-sm">{toast.message}</span>
       <button
         onClick={() => onDismiss(toast.id)}
         className="ml-2 text-muted-foreground hover:text-foreground hover:bg-accent p-1 border border-transparent hover:border-border"

@@ -18,7 +18,7 @@ const CONNECTIONS: { from: number; to: number; failing?: boolean }[] = [
   { from: 11, to: 4, failing: true }, { from: 12, to: 7 }, { from: 13, to: 10 }, { from: 14, to: 0 },
 ];
 
-/** A color of the design system, read from its CSS variable (`--primary: 150 100% 50%`). */
+/** A color of the design system, read from its CSS variable (`--primary: 83 78.5% 58%`). */
 function tokenColor(variable: string): THREE.Color {
   const value = getComputedStyle(document.documentElement).getPropertyValue(variable).trim();
   return new THREE.Color(`hsl(${value.split(/\s+/).join(', ')})`);
@@ -285,7 +285,7 @@ export function TraceGlobe() {
 
   if (!supported) {
     return (
-      <div className="flex h-full w-full items-center justify-center font-mono text-xs uppercase text-muted-foreground">
+      <div className="flex h-full w-full items-center justify-center text-xs uppercase text-muted-foreground">
         3D view unavailable in this browser
       </div>
     );

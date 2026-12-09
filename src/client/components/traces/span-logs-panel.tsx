@@ -34,7 +34,7 @@ export function SpanLogsPanel({ traceId, spanId }: SpanLogsPanelProps) {
         {spanLogs.data.logs.map((log) => (
           <li key={log.id} className="overflow-hidden rounded-lg border bg-background p-3">
             <div className="mb-1 flex items-center gap-2 text-xs">
-              <span className="font-mono text-muted-foreground">{spanLogTime(log.timestamp.toISOString())}</span>
+              <span className="text-muted-foreground">{spanLogTime(log.timestamp.toISOString())}</span>
               <span className={`font-medium ${getSeverityColor(log.severityNumber)}`}>{log.severityText || 'INFO'}</span>
               <span className="truncate text-muted-foreground">{log.serviceName}</span>
             </div>

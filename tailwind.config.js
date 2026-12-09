@@ -54,7 +54,7 @@ export default {
         DEFAULT: '0',
       },
       fontFamily: {
-        sans: ['Space Grotesk', 'Inter', 'sans-serif'],
+        sans: ['Poppins', 'sans-serif'],
         mono: ['Space Mono', 'JetBrains Mono', 'Fira Code', 'monospace'],
       },
       boxShadow: {

@@ -42,13 +42,13 @@ export function LogRow({ log, expanded, onToggle, onAddClause }: LogRowProps) {
         onClick={onToggle}
       >
         <Chevron className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-        <time className="shrink-0 font-mono text-xs text-muted-foreground" dateTime={new Date(log.timestamp).toISOString()}>
+        <time className="shrink-0 text-xs text-muted-foreground" dateTime={new Date(log.timestamp).toISOString()}>
           {utcTime(log.timestamp)}
         </time>
         <Badge tone={level.tone} className="w-14 shrink-0 justify-center uppercase">
           {level.name}
         </Badge>
-        <span className="w-32 shrink-0 truncate font-mono text-xs text-primary" title={log.serviceName}>
+        <span className="w-32 shrink-0 truncate text-xs text-primary" title={log.serviceName}>
           {log.serviceName}
         </span>
         <span className={`min-w-0 flex-1 font-mono text-sm ${expanded ? 'whitespace-pre-wrap break-all' : 'truncate'}`}>{log.body || '(empty)'}</span>
@@ -65,14 +65,14 @@ function LogFields({ log, onAddClause }: { log: LogRowData; onAddClause: (clause
   return (
     <div className="space-y-3 border-t border-border/50 bg-muted/30 px-4 py-3 pl-11">
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="flex items-center gap-1 font-mono">
+        <span className="flex items-center gap-1">
           <span className="text-muted-foreground">service</span>
           <span>{log.serviceName}</span>
           <FilterButtons label={`service ${log.serviceName}`} include={fieldClause('service', log.serviceName)} exclude={fieldClause('service', log.serviceName, true)} onAddClause={onAddClause} />
         </span>
         {log.traceId && (
           <>
-            <Link to={`/traces/${log.traceId}`} className="font-mono text-primary hover:underline">
+            <Link to={`/traces/${log.traceId}`} className="text-primary hover:underline">
               View trace {log.traceId.slice(0, 8)}
             </Link>
             <Button type="button" variant="outline" size="sm" className="h-7" onClick={() => onAddClause(fieldClause('trace_id', log.traceId ?? ''))}>
